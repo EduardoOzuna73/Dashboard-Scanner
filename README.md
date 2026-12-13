@@ -1,1 +1,1 @@
-# Dashboard-Scanner
+Dashboard Scanner
