@@ -424,6 +424,18 @@ main{max-width:1100px}
 .edraw .leg{font:12px system-ui;color:#8a949c;margin-top:6px}
 .edraw [role=button]{cursor:pointer}
 </style>
+<style id="modernDials">
+.cluster{background:linear-gradient(rgba(127,216,255,.04) 1px,transparent 1px) 0 0/30px 30px,linear-gradient(90deg,rgba(127,216,255,.04) 1px,transparent 1px) 0 0/30px 30px,radial-gradient(1000px 520px at 50% -5%,#10243a 0%,#060b11 62%,#03060a 100%);border:1px solid #2a4c63;border-radius:28px;box-shadow:inset 0 0 70px rgba(40,140,210,.12),0 0 0 4px #070d14,0 20px 50px rgba(0,0,0,.65)}
+.rg{background:linear-gradient(180deg,rgba(60,110,150,.20),rgba(8,14,20,0) 60%);border:1px solid rgba(120,185,225,.18);border-radius:24px;padding:6px 4px 2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.cluster.analog .rg .rl{fill:#bcdcee}.cluster.analog .rg .ru{fill:#93b8d0}.cluster.analog .rg .rt{fill:#d2e6f3}
+.rg .dvb{fill:#040910;stroke:#3a6a88;stroke-width:1.4;opacity:1}
+.rg .tk{stroke:#cfe3f1}.rg .tk2{stroke:#56718a}
+.lamp{border-radius:999px;border-color:#2b4a5e;color:#6c8aa0;background:rgba(8,18,28,.65);padding:6px 16px}
+.lamp::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:9px;opacity:.55;vertical-align:1px}
+.lamp.on::before{opacity:1}
+.ch{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
+h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
+</style>
 </head>
 <body>
 <main>
@@ -450,6 +462,7 @@ main{max-width:1100px}
 <div id="tabMnu" class="hide"></div>
 <div id="tabLive">
 <div class="row"><button class="p goTest">Run component self-test</button><button id="dashStyle" type="button" aria-pressed="true">Dials: needle</button></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><radialGradient id="gDisc" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#17304a"/><stop offset=".55" stop-color="#0a1522"/><stop offset="1" stop-color="#04080d"/></radialGradient><linearGradient id="gRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe0ec"/><stop offset=".45" stop-color="#3d5062"/><stop offset="1" stop-color="#a9bccb"/></linearGradient></defs></svg>
 <div class="cluster">
 <div class="lamps"><span class="lamp am" id="lp-mil">CHECK ENGINE</span><span class="lamp" id="lp-bat">BATTERY</span><span class="lamp" id="lp-ect">COOLANT HOT</span><span class="lamp am" id="lp-fuel">LOW FUEL</span><span class="lamp gr" id="lp-link">LINK</span></div>
 <div class="row3"><div class="col" id="cl-l"></div><div class="col mid" id="cl-m"></div><div class="col" id="cl-r"></div></div>
@@ -1504,7 +1517,7 @@ STEP.fpr=20;Object.defineProperty(STEP,"frail",{get(){return profile.value==="du
 GAUGES.forEach(([id,l,u])=>{
   const c=CLS[id]||"s",d=document.createElement("div");
   d.className="rg "+c+" idle";d.id="rg-"+id;d.style.setProperty("--a",NEON[id]);
-  d.innerHTML='<svg viewBox="0 0 200 200" role="img" aria-label="'+l+'"><g id="sg-'+id+'"></g><g id="dl-'+id+'"></g><text class="rl" x="100" y="'+(c==="xl"?70:74)+'" text-anchor="middle">'+l.toUpperCase()+'</text><text class="rv" id="gn-'+id+'" x="100" y="'+(c==="s"?116:114)+'" text-anchor="middle" style="font-size:'+(FS[id]||46)+'px">\u2014</text><text class="ru" x="100" y="'+(c==="s"?136:138)+'" text-anchor="middle">'+u+'</text>'+NDL(id)+'</svg>';
+  d.innerHTML='<svg viewBox="0 0 200 214" role="img" aria-label="'+l+'"><g id="sg-'+id+'"></g><g id="dl-'+id+'"></g><text class="rl" x="100" y="'+(c==="xl"?70:74)+'" text-anchor="middle">'+l.toUpperCase()+'</text><text class="rv" id="gn-'+id+'" x="100" y="'+(c==="s"?116:114)+'" text-anchor="middle" style="font-size:'+(FS[id]||46)+'px">\u2014</text><text class="ru" x="100" y="'+(c==="s"?136:138)+'" text-anchor="middle">'+u+'</text>'+NDL(id)+'</svg>';
   $(PLACE[id]||"cl-s").appendChild(d);
 });
 function drawScale(id){
@@ -1543,18 +1556,20 @@ function anDraw(id){
     const A=document.createElementNS(NSVG,"g");A.setAttribute("id","an-"+id);A.setAttribute("class","an");
     const E=(t,at,tx)=>{const e=document.createElementNS(NSVG,t);for(const k in at)e.setAttribute(k,at[k]);if(tx!=null)e.textContent=tx;A.appendChild(e);return e};
     const zs=zonesFor(id);
-    if(zs.length)zs.forEach(([a,b,k])=>{const lo=Math.max(a,mn),hi=Math.min(b,mx);if(hi>lo)E("path",{d:anArc(88,ang(lo),ang(hi)),fill:"none",stroke:COL[k],"stroke-width":6,opacity:.9})});
-    else E("path",{d:anArc(88,135,405),fill:"none",stroke:NEON[id]||"#ffb000","stroke-width":6,opacity:.55});
+    E("circle",{cx:100,cy:100,r:97,fill:"url(#gDisc)",stroke:"url(#gRim)","stroke-width":3});E("circle",{cx:100,cy:100,r:92,fill:"none",stroke:"#03060a","stroke-width":1});E("path",{d:anArc(84,135,405),fill:"none",stroke:"#14212c","stroke-width":10,"stroke-linecap":"round"});
+    if(zs.length)zs.forEach(([a,b,k])=>{const lo=Math.max(a,mn),hi=Math.min(b,mx);if(hi>lo)E("path",{d:anArc(84,ang(lo),ang(hi)),fill:"none",stroke:COL[k],"stroke-width":9,opacity:.3})});
+    else E("path",{d:anArc(84,135,405),fill:"none",stroke:NEON[id]||"#ffb000","stroke-width":9,opacity:.2});
     let st=STEP[id];if(!(st>0))st=anNice(mx-mn);
     const sub=4,total=Math.round((mx-mn)/st*sub);
-    for(let i=0;i<=total&&i<400;i++){const v=mn+i*st/sub,a=ang(v)*Math.PI/180,major=i%sub===0,r1=major?70:76;
-      E("line",{x1:(100+r1*Math.cos(a)).toFixed(1),y1:(100+r1*Math.sin(a)).toFixed(1),x2:(100+81*Math.cos(a)).toFixed(1),y2:(100+81*Math.sin(a)).toFixed(1),"class":major?"tk":"tk2","stroke-width":major?2.2:1.2});
+    for(let i=0;i<=total&&i<400;i++){const v=mn+i*st/sub,a=ang(v)*Math.PI/180,major=i%sub===0,r1=major?64:70;
+      E("line",{x1:(100+r1*Math.cos(a)).toFixed(1),y1:(100+r1*Math.sin(a)).toFixed(1),x2:(100+77*Math.cos(a)).toFixed(1),y2:(100+77*Math.sin(a)).toFixed(1),"class":major?"tk":"tk2","stroke-width":major?2.2:1.2});
       if(major&&(big||i===0||i>=total-sub+1&&Math.abs(v-mx)<st*0.01)){const t=E("text",{x:(100+56*Math.cos(a)).toFixed(1),y:(100+56*Math.sin(a)+3.5).toFixed(1),"text-anchor":"middle","class":"rt"},id==="rpm"?Math.round(v/10)/100:Math.round(v*100)/100)}}
-    E("rect",{x:66,y:134,width:68,height:34,rx:6,"class":"dvb"});
+    E("path",{id:"vg-"+id,d:anArc(84,135,405),fill:"none",stroke:"#7fd8ff","stroke-width":16,"stroke-linecap":"round",pathLength:100,"stroke-dasharray":"0 100",opacity:0});E("path",{id:"va-"+id,d:anArc(84,135,405),fill:"none",stroke:"#7fd8ff","stroke-width":8,"stroke-linecap":"round",pathLength:100,"stroke-dasharray":"0 100",opacity:0});
+    E("rect",{x:63,y:142,width:74,height:32,rx:16,"class":"dvb"});
     svg.insertBefore(A,svg.firstChild);
     let N=$("ndl-"+id);if(!N){N=document.createElementNS(NSVG,"g");N.setAttribute("id","ndl-"+id);N.setAttribute("class","an ndl");N.setAttribute("transform","rotate(135 100 100)");
-      const P=document.createElementNS(NSVG,"polygon");P.setAttribute("points","184,100 104,95 92,100 104,105");P.setAttribute("fill","var(--a)");P.setAttribute("stroke","#000");P.setAttribute("stroke-width","1.4");N.appendChild(P);
-      const H=document.createElementNS(NSVG,"circle");H.setAttribute("cx",100);H.setAttribute("cy",100);H.setAttribute("r",7);H.setAttribute("fill","#0b0e11");H.setAttribute("stroke","var(--a)");H.setAttribute("stroke-width",2.5);N.appendChild(H);svg.insertBefore(N,A.nextSibling)}
+      const P=document.createElementNS(NSVG,"polygon");P.setAttribute("points","176,100 108,96.4 94,100 108,103.6");P.setAttribute("fill","#f4f9fd");P.setAttribute("stroke","#03060a");P.setAttribute("stroke-width","1");N.appendChild(P);
+      const H=document.createElementNS(NSVG,"circle");H.setAttribute("cx",100);H.setAttribute("cy",100);H.setAttribute("r",8.5);H.setAttribute("fill","url(#gDisc)");H.setAttribute("stroke","#9fd0ee");H.setAttribute("stroke-width",2);N.appendChild(H);const D=document.createElementNS(NSVG,"circle");D.setAttribute("cx",100);D.setAttribute("cy",100);D.setAttribute("r",3);D.setAttribute("fill","var(--a)");N.appendChild(D);svg.insertBefore(N,A.nextSibling)}
   }catch(e){}
 }
 function anLayout(on){
@@ -1563,7 +1578,7 @@ function anLayout(on){
     const o=v.getAttribute("data-o").split("|");
     const xl=rg.classList.contains("xl");
     if(!l.getAttribute("data-t"))l.setAttribute("data-t",l.textContent);
-    if(on){const sz=xl?25:rg.classList.contains("l")?23:21;l.setAttribute("y",126);v.setAttribute("y",157);u.setAttribute("y",183);v.style.fontSize=sz+"px";l.style.fontSize="10px";
+    if(on){const sz=xl?25:rg.classList.contains("l")?23:21;l.setAttribute("y",128);v.setAttribute("y",164);u.setAttribute("y",189);v.style.fontSize=sz+"px";l.style.fontSize="10px";
       if(!xl){l.textContent=l.getAttribute("data-t")+(u.textContent?" "+u.textContent:"");u.style.display="none"}}
     else{l.setAttribute("y",o[0]);v.setAttribute("y",o[1]);u.setAttribute("y",o[2]);v.style.fontSize=o[3];l.style.fontSize="";l.textContent=l.getAttribute("data-t");u.style.display=""}})}catch(e){}
 }
@@ -1584,6 +1599,7 @@ function setGauge(id,val){
   const zz=zonesFor(id);let z=null;
   if(val!=null&&zz.length)z=zz.find(([a,b])=>val>=a&&val<b)||(val<zz[0][0]?zz[0]:zz[zz.length-1]);
   const col=z?COL[z[2]]:(NEON[id]||"#ffb000");
+  {const va=$("va-"+id),vg=$("vg-"+id);if(va&&vg){const on=val!=null&&p>0.004;for(const e of [va,vg]){e.setAttribute("stroke-dasharray",(p*100).toFixed(1)+" 100");e.setAttribute("stroke",col);e.setAttribute("opacity",on?(e===va?1:0.22):0)}}}
   gn.style.fill=col;gn.style.filter="drop-shadow(0 0 0px "+col+")";
   gn.textContent=val==null?"\u2014":(/^o2/.test(id)?val.toFixed(2):(id.startsWith("cu")&&g[4]-g[3]<=20)?val.toFixed(1):(id==="volt"||id==="maf")?val.toFixed(1):Math.round(val));
 }
@@ -5186,7 +5202,7 @@ function capFor(id){
   const ring=$("rg-"+id);if(!ring||!ring.querySelector)return null;
   const svg=ring.querySelector("svg");if(!svg)return null;
   t=document.createElementNS("http://www.w3.org/2000/svg","text");
-  t.setAttribute("class","rn");t.setAttribute("id","rn-"+id);t.setAttribute("x","100");t.setAttribute("y","180");t.setAttribute("text-anchor","middle");
+  t.setAttribute("class","rn");t.setAttribute("id","rn-"+id);t.setAttribute("x","100");t.setAttribute("y","211");t.setAttribute("text-anchor","middle");
   svg.appendChild(t);return t;
 }
 function rangeRender(){
