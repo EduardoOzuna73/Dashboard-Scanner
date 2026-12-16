@@ -7129,6 +7129,7 @@ const MN_GROUPS=[
  ["System tests","Battery, cooling, 4WD, emissions readiness, starting, throttle and pedal",[
   ["Battery and charging","Battery voltage and alternator output","S","More tests","battery alternator charging voltage"],
   ["Cooling system","Thermostat, warm-up and fan","S","More tests","cooling thermostat coolant fan overheating"],
+  ["Fan clutch","Does the belt-driven fan lock when hot (F-150 and diesel trucks)","S","More tests","fan clutch mechanical fan clutch overheating idle roar"],
   ["Emissions readiness","Will it pass an emissions test","S","More tests","emissions readiness monitors inspection smog"],
   ["Fuel system","Pump prime, pressure under load and fuel trims in one run","S","More tests","fuel pump filter pressure weak clogged restricted trim supply"],
   ["Starting and idle","Cranking and idle quality","S","More tests","start idle crank"],
@@ -7190,6 +7191,8 @@ profile.addEventListener("change",()=>{if(fuS.run)fuFinish();fuS.res=null;fuS.hi
 // ---- More tests (battery, 4WD, cooling, readiness, start and idle, throttle, speed check, rest voltage) ----
 var xtS={sim:{on:false,mode:"ok"},id:"bat",run:null,res:{},hist:[],msg:"",iv:null,H:null,gps:{v:null,acc:null,ts:0,err:"",id:null}};
 function xtDiesel(){return profile.value==="duramax"}
+function xtFanOk(){return profile.value==="f150"||profile.value==="duramax"}
+function xtAvail(t){return !(t.id==="fwd"&&isCar())&&!(t.id==="fan"&&!xtFanOk())}
 function xtMed(a){a=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null}
 function xtSd(a){a=a.filter(v=>v!=null&&isFinite(v));if(a.length<2)return 0;const m=a.reduce((s,v)=>s+v,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length)}
 function xtCol(l){return l>=0.8?"#ff6a5a":l>=0.4?"#ffc400":"#3ddc84"}
@@ -7252,7 +7255,7 @@ const XT=[
   E.push(xtE(1,"Check by hand",XT_HAND4,""));
   return xtFin(E,"THE 4WD SYSTEM RESPONDED.","A FEW THINGS TO LOOK AT.","FOUND A 4WD PROBLEM.")}},
 {id:"cool",name:"Cooling system",scale:8,simDur:80,max:1500,every:1,
- note:"Graphs the coolant temperature from a cold start. It looks for a thermostat stuck open (never warms up, wastes fuel), a thermostat that sticks or swings, and an engine that overheats, especially while idling or towing. It only reads temperature.",
+ note:"Graphs the coolant temperature from a cold start. It looks for a thermostat stuck open (never warms up, wastes fuel), a thermostat that sticks or swings, and an engine that overheats, especially while idling or towing. It only reads temperature. If your truck has a belt-driven fan, also run the Fan clutch test.",
  steps:"Start with a cold engine (sat for several hours) and tap Start, then start the engine. Idle for about 3 minutes, drive normally for about 6 minutes, then sit at idle for a couple of minutes (parked, in Park). Tap Stop. In a hurry? A 10 minute run is enough. Towing: run this while towing to watch for overheating.",
  modes:[["ok","Healthy"],["open","Thermostat stuck open"],["hot","Overheats at idle"],["swing","Thermostat sticking"],["gasket","Bad head gasket"]],
  sim:function(m,e){const t=e*8;let ect=195-85*Math.exp(-t/130);if(m==="open")ect=162-52*Math.exp(-t/130);if(m==="swing"&&t>300)ect+=20*Math.sin((t-300)/40);if(m==="hot"&&t>480)ect+=(t-480)*0.25;if(m==="gasket"&&t>230){const ph=(t-230)%110;ect+=Math.min(30,(t-230)*0.08)+(ph<18?30*Math.sin(ph/18*Math.PI):0)}const idle=t<200||t>480,spd=idle?0:46+4*Math.sin(t/30);return{ect:ect+0.4*xtNz(e,1),spd:spd,rpm:idle?720:1800}},
@@ -7276,6 +7279,41 @@ const XT=[
   if(hot>=235)E.push(xtE(3,"Peak coolant "+Math.round(hot)+"°F","This is overheating territory.","Stop and let it cool. Check coolant level, fan and thermostat before driving further."));else if(hot>=225)E.push(xtE(2,"Peak coolant "+Math.round(hot)+"°F","High. Pay attention to it when towing or in summer.",""));
   if(!E.some(e=>e.sev>=2))E.push(xtE(0,"No cooling problem seen","Peak temperature "+Math.round(hot)+"°F.",""));
   return xtFin(E,"THE COOLING SYSTEM LOOKS NORMAL.","A FEW THINGS TO LOOK AT.","FOUND A COOLING PROBLEM.")}},
+{id:"fan",name:"Fan clutch",scale:8,simDur:80,max:900,every:1,
+ note:"For trucks with a belt-driven (mechanical) fan and a fan clutch. The clutch lets the fan slip when the engine is cool and locks it when the air behind the radiator is hot. The scanner cannot see the clutch itself, so this test watches the coolant temperature: it should hold steady at idle, and it should fall when you hold the engine at 2,000 to 2,500 rpm, because a locked fan then pulls a lot of air. It is a sign, not proof. It only reads temperature and rpm. Some diesels use a computer-controlled clutch: if it is not locking, the cause can also be the controller or its wiring.",
+ steps:"Warm the truck up first until the coolant is at its normal temperature (about 190 to 215°F). Park it, parking brake on, hood closed, A/C on max (it adds heat in front of the radiator). Tap Start. Step 1: idle for 3 minutes. Step 2: hold 2,000 to 2,500 rpm for 1 minute. Step 3: back to idle for 1 minute. Then tap Stop. Listen: when the clutch locks you hear a loud roar from the fan. Stay clear of the fan and belt at all times.",
+ modes:[["ok","Healthy clutch"],["weak","Weak (locks late)"],["free","Not locking (free-spinning)"],["lock","Stuck locked on"]],
+ sim:function(m,e){const t=e*8,rev=t>=280&&t<400;let ect;
+  if(m==="free")ect=t<280?195+t*0.12:t<400?228.6-Math.min(2,(t-280)*0.02)+(t-280)*0.03:230.2+(t-400)*0.08;
+  else if(m==="weak")ect=t<280?195+t*0.11:t<400?225.8-Math.min(4.5,(t-280)*0.05):221.3+(t-400)*0.04;
+  else if(m==="lock")ect=t<400?192-Math.min(24,t*0.09)-(t>=280?Math.min(8,(t-280)*0.1):0):160+Math.min(3,(t-400)*0.03);
+  else ect=t<220?195+t*0.1:t<280?217-(t-220)*0.12:t<400?209.8-Math.min(12,(t-280)*0.2):197.8+Math.min(10,(t-400)*0.06);
+  return{ect:ect+0.4*xtNz(e,1),rpm:rev?2200+40*xtNz(e,2):720+10*xtNz(e,3),spd:0}},
+ read:function(){return{ect:LIVE.ect,rpm:LIVE.rpm,spd:LIVE.spd}},
+ tiles:[["ect","COOLANT °F",s=>s.ect==null?"no reading":String(Math.round(s.ect))],["rpm","ENGINE RPM",s=>s.rpm==null?"no reading":String(Math.round(s.rpm))],["spd","SPEED mph",s=>s.spd==null?"—":String(Math.round(s.spd))]],
+ rows:[{k:"ect",t:"Coolant (°F) · green band is the normal running range",lo:140,hi:250,c:"#ff8c00",band:[185,215]},{k:"rpm",t:"Engine rpm (idle, then 2,000 to 2,500, then idle)",lo:0,hi:3000,c:"#7fd8ff"}],
+ an:function(h){const E=[];if(h.every(p=>p.ect==null))return{head:"The truck did not report coolant temperature.",ev:[xtE(1,"No coolant reading","The fan clutch could not be judged.","")],lvl:0.2};
+  const fr=h.findIndex(p=>p.rpm!=null&&p.rpm>=1700),idle1=h.filter((p,i)=>p.ect!=null&&(fr<0||i<fr)&&(p.rpm==null||p.rpm<1200)&&p.t>=5);
+  let st=null,en=null,pk=null,d1=0,rise=0,climbing=false,lockEv=false;
+  if(idle1.length>=3){st=xtMed(idle1.slice(0,5).map(p=>p.ect));en=xtMed(idle1.slice(-5).map(p=>p.ect));pk=Math.max.apply(null,idle1.map(p=>p.ect));d1=idle1[idle1.length-1].t-idle1[0].t;rise=en-st;lockEv=pk>=205&&pk-en>=5;climbing=!lockEv&&rise>=8&&en>=220}
+  if(st!=null&&st<185)E.push(xtE(1,"Engine was not fully warm at the start ("+Math.round(st)+"°F)","The clutch only locks when the air behind the radiator is hot, so a cool engine can make a bad clutch look fine.","Warm the truck up until the temperature is steady, then run the test again."));
+  if(d1<90)E.push(xtE(1,"The idle part was short ("+xtFmt(d1)+")","Idle for about 3 minutes first so the heat can build up behind the radiator.",""));
+  else if(en<180&&st>=185)E.push(xtE(2,"Fell to "+Math.round(en)+"°F at idle","The temperature dropped well below normal while idling. A clutch that is stuck locked on keeps the fan at full speed and over-cools the engine (loud roar even when cold, slow warm-up, weak heater, poor mileage). A thermostat stuck open does the same.","Listen for a loud fan roar when the engine is cold. With the engine off and cool, spin the fan by hand: a clutch stuck on has a lot of drag. Also check the thermostat."));
+  else if(lockEv)E.push(xtE(0,"The fan locked in at idle (peak "+Math.round(pk)+"°F, then fell "+Math.round(pk-en)+"°F)","The temperature climbed, then came back down while the truck was still idling. That is what a clutch that locks when hot looks like.",""));
+  else if(climbing)E.push(xtE(en>=230?3:2,"Climbed "+Math.round(rise)+"°F at idle (to "+Math.round(en)+"°F)","The temperature kept rising at idle and never came back down. A fan clutch that is not locking (free-spinning) does this, because there is little airflow with the truck standing still. A low coolant level, a clogged radiator or condenser, a weak water pump or a dragging brake can look the same.","Do not keep idling it hot. Check the coolant level (engine cold), clean the radiator and A/C condenser fins, and do the hand checks below."));
+  else E.push(xtE(0,"Held steady at idle ("+Math.round(en)+"°F)","The temperature stayed in a normal range while the truck stood still.",""));
+  let drop=null,bef=null;
+  if(fr>=0){let lr=fr;for(let i=fr;i<h.length;i++)if(h[i].rpm!=null&&h[i].rpm>=1700)lr=i;const rt=h[lr].t-h[fr].t;bef=idle1.length?xtMed(idle1.slice(-5).map(p=>p.ect)):h[fr].ect;
+   const win=h.filter((p,i)=>i>=fr&&p.t<=h[lr].t+45&&p.ect!=null);if(bef!=null&&win.length){drop=bef-Math.min.apply(null,win.map(p=>p.ect))}
+   if(rt<30)E.push(xtE(1,"The rev was short ("+xtFmt(rt)+")","Hold 2,000 to 2,500 rpm for a full minute so a locked fan has time to cool the engine.",""));
+   else if(drop==null)E.push(xtE(1,"Revving could not be judged","There was no coolant reading during the rev.",""));
+   else if(drop>=6)E.push(xtE(0,"Revving cooled it by "+Math.round(drop)+"°F","At 2,000 to 2,500 rpm a locked fan pulls a lot of air and the temperature fell. That is a good sign for the clutch.",""));
+   else if(bef<205)E.push(xtE(1,"Too cool to judge the revving ("+Math.round(bef)+"°F before it)","A healthy clutch stays unlocked until it is hot, so a small drop here is normal.","For a real answer, run it again when the coolant is 210°F or more (A/C on, idle longer)."));
+   else if(drop>=3)E.push(xtE(2,"Revving cooled it only "+Math.round(drop)+"°F","A little help, but less than a fully locked fan gives. The clutch may be weak or only part-locking.","Listen for the fan roar when hot and do the hand checks below."));
+   else E.push(xtE(bef>=215?3:2,"Revving did not cool it (only "+Math.round(Math.max(0,drop))+"°F)","The temperature stayed up even with the engine speeding the fan. A clutch that does not lock behaves this way.","Listen for the fan roar when hot. With the engine off and cool, spin the fan by hand: if it spins freely for several turns, the clutch is likely dead."))}
+  else E.push(xtE(1,"The rev step was not done","Without the rev the test can only judge the idle part.","Run it again and hold 2,000 to 2,500 rpm for 1 minute after the idle."));
+  E.push(xtE(1,"Confirm by hand (engine off and cool)","1) Spin the fan by hand: a little drag is normal; spinning freely for many turns means the clutch has lost its fluid. A lot of drag when cold means it is stuck on. 2) Look for oily streaks on the clutch face (silicone leak). 3) Wiggle the fan: play means a worn bearing. 4) Hot and running: a good clutch roars at idle after a few minutes. Stay clear of the fan and belt.",""));
+  return xtFin(E,"THE FAN CLUTCH LOOKS GOOD.","A FEW THINGS TO LOOK AT.","THE FAN CLUTCH MAY NOT BE LOCKING.")}},
 {id:"fuel",name:"Fuel system",scale:1,simDur:60,max:150,every:0.25,
  note:"One run that checks the whole fuel supply: whether the pump primes when the key goes on, fuel pressure at idle and under load, and whether the engine has to add fuel (fuel trims) when it is working. A clogged filter or a weak pump shows up as pressure that sags or trims that climb when you ask for power. It only reads; it changes nothing. Not every truck reports fuel pressure. If yours does not, the app says so and judges from the trims alone.",
  steps:"1) Park on level ground, key OFF. Tap Start. 2) Turn the key to ON (do not crank) and listen for the pump hum for about 3 seconds. 3) Start the engine and let it idle for 15 seconds. 4) Hold the engine at about 2500 rpm for 15 seconds (in Park or Neutral, or a steady hard pull on a safe road with a helper). 5) Let it idle for 15 seconds and tap Stop.",
@@ -7515,9 +7553,9 @@ function xtBody(){
   xtSyncBtn();xtUi();xtDraw();xtShow();
 }
 function xtBuild(host){
-  if(!host)return;host.textContent="";const H={},root=xtMk("div");root.className="clim trp";host.appendChild(root);xtS.H=H;if(xtS.id==="fwd"&&isCar())xtS.id="bat";
+  if(!host)return;host.textContent="";const H={},root=xtMk("div");root.className="clim trp";host.appendChild(root);xtS.H=H;if(!xtAvail(XTD(xtS.id)))xtS.id="bat";
   const bar=xtMk("div");bar.className="acbar";root.appendChild(bar);H.pick=[];
-  for(const t of XT.filter(t=>!(t.id==="fwd"&&isCar()))){const b=xtMk("button",null,t.name);b.onclick=()=>{if(xtS.run)xtFinish(true);xtS.id=t.id;xtS.msg="";xtBody()};bar.appendChild(b);H.pick.push([t.id,b])}
+  for(const t of XT.filter(xtAvail)){const b=xtMk("button",null,t.name);b.onclick=()=>{if(xtS.run)xtFinish(true);xtS.id=t.id;xtS.msg="";xtBody()};bar.appendChild(b);H.pick.push([t.id,b])}
   H.body=xtMk("div");root.appendChild(H.body);xtBody();
 }
 function xtLive(){
@@ -7798,6 +7836,68 @@ XTSC.cool=(K,car)=>{const S=K.svg,tx=K.txt;
     const sev={},ln=[];if(gk){sev.gasket=3;sev.reservoir=bursting||low?3:2;sev.tail=2;ln.push("Temperature is spiking: combustion gas may be pushing coolant out (possible head gasket). Check the coolant tank for bubbles.")}
     if(bursting)ln.push("Pressure relief opened: coolant is being blown out of the tank.");else if(low&&gk)ln.push("Coolant level has dropped: the engine will overheat. Let it cool, then check the level.");if(t!=null){if(t>=235){sev.radiator=3;sev.fan=2;sev.pump=2;ln.push("Coolant "+Math.round(t)+" °F: overheating. Pull over safely and let it cool.")}else if(t>=225){sev.radiator=2;sev.fan=2;ln.push("Coolant "+Math.round(t)+" °F: getting too hot.")}}
     return{sev:sev,lines:ln}}}};
+XTSC.fan=(K,car)=>{const S=K.svg,tx=K.txt,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1);
+  const spir=(cx,cy,r0,r1,tn)=>{let d="";const n=tn*24;for(let i=0;i<=n;i++){const a=i/24*Math.PI*2,r=r0+(r1-r0)*i/n;d+=(i?"L":"M")+(cx+r*Math.cos(a)).toFixed(1)+" "+(cy+r*Math.sin(a)).toFixed(1)}return d};
+  M(S,"rect",{x:24,y:24,width:404,height:322,rx:14,fill:"#10161a",stroke:"#25323b","stroke-width":1.5});M(S,"rect",{x:440,y:24,width:396,height:322,rx:14,fill:"#10161a",stroke:"#25323b","stroke-width":1.5});
+  K.part("radiator","Radiator","Cools the coolant with air. The fan pulls that air through the fins when the truck is slow. Clogged fins, bugs or a dirty A/C condenser in front of it make overheating worse and can look like a bad fan clutch. Clean them before blaming the clutch.",g=>{const o=M(g,"rect",{x:44,y:46,width:364,height:280,rx:10,fill:"#14202a",stroke:"#5c6770","stroke-width":3});for(let x=58;x<400;x+=9)M(g,"path",{d:"M"+x+" 60 V312",stroke:"#2c3d49","stroke-width":2});for(let y=70;y<312;y+=34)M(g,"path",{d:"M52 "+y+" H400",stroke:"#10161a","stroke-opacity":.6,"stroke-width":1.5});tx(g,226,338,"RADIATOR AND FAN SHROUD (looking from the engine)",8.5,"#9aa6af");return[o]});
+  M(S,"circle",{cx:226,cy:186,r:118,fill:"#05080a","fill-opacity":.92,stroke:"url(#qCh)","stroke-width":7});
+  const fan=K.spin(226,186,104,"#9fe8ff");M(fan,"circle",{cx:226,cy:186,r:36,fill:"url(#qSt)",stroke:"#2b343b","stroke-width":2});M(fan,"path",{d:spir(226,186,4,29,3),fill:"none",stroke:"#d9a520","stroke-width":2.2});M(fan,"circle",{cx:226,cy:186,r:4,fill:"#2a3238"});
+  fan.style.transformBox="view-box";fan.style.transformOrigin="226px 186px";
+  K.part("fan","Fan blades","The blades pull air through the radiator. They are bolted to the front of the clutch. When the clutch is unlocked they turn slowly; when it locks they turn almost as fast as the water pump. A cracked blade or one that is bent or loose is a problem on its own: check them by hand with the engine off.",g=>{const o=M(g,"circle",{cx:226,cy:186,r:112,fill:"#000","fill-opacity":0,stroke:"#5c6770","stroke-width":2});return[o]});
+  K.part("clutch","Fan clutch","A thermal clutch filled with silicone fluid. A heat-sensing coil on its front face opens a valve when the air behind the radiator is hot (about 170 to 190°F air). Then fluid fills the working chamber, the drive disc grips the housing and the fan locks to the pump speed: a loud roar. When cool, the fluid drains back and the fan slips. Failed free-spinning: overheats at idle and in traffic, fine on the highway. Stuck locked on: loud, slow to warm, weak heater, poor mileage. Hand check: engine off and cool, the fan should have a little drag; it should not spin freely for many turns.",g=>{const o=M(g,"circle",{cx:226,cy:186,r:34,fill:"#000","fill-opacity":0,stroke:"#d9a520","stroke-width":2});return[o]});
+  /* ---- right: cutaway of the clutch ---- */
+  tx(S,640,46,"FAN CLUTCH CUTAWAY (side view)",9,"#9aa6af");
+  K.part("pump","Water pump and pulley","The belt turns the water pump, and the pump shaft drives the fan clutch. It also pushes the coolant. A worn bearing gives a squeal or a wobbling pulley; a weak pump gives a heater that blows cold and overheating that revving does not fix.",g=>{const o=M(g,"rect",{x:458,y:148,width:44,height:76,rx:8,fill:"#151a1f",stroke:"#5c6770","stroke-width":3});M(g,"circle",{cx:480,cy:186,r:15,fill:"#0a0d10",stroke:"url(#qCh)","stroke-width":3});M(g,"circle",{cx:480,cy:186,r:5,fill:"#cfd8de",stroke:"#2b343b"});tx(g,480,242,"WATER PUMP",8.5);return[o]});
+  M(S,"rect",{x:502,y:178,width:104,height:16,rx:3,fill:"url(#qSt)",stroke:"#2b343b"});
+  K.part("body","Clutch housing and drive disc","The outer housing carries the fan blades. The drive disc inside is bolted to the pump shaft. When silicone fluid fills the narrow gap between them, the disc drags the housing around and the fan follows. With the fluid drained to the reservoir, the disc spins freely and the fan barely turns.",g=>{const o=M(g,"rect",{x:548,y:96,width:114,height:180,rx:12,fill:"url(#qSt)",stroke:"#3a454e","stroke-width":2.5});M(g,"rect",{x:558,y:106,width:94,height:160,rx:6,fill:"#05080a"});M(g,"rect",{x:548,y:170,width:14,height:32,fill:"#2b343b",stroke:"#6d7882"});
+    M(g,"rect",{x:550,y:72,width:20,height:24,fill:"#9fe8ff","fill-opacity":.55,stroke:"#9fe8ff"});M(g,"rect",{x:550,y:276,width:20,height:24,fill:"#9fe8ff","fill-opacity":.55,stroke:"#9fe8ff"});
+    for(const yy of [124,140,156,172,188,204,220,236])M(g,"path",{d:"M562 "+yy+" H594 M614 "+yy+" H648",stroke:"#2b343b","stroke-width":1.2,"stroke-dasharray":"2 3"});
+    M(g,"rect",{x:596,y:118,width:13,height:136,rx:2,fill:"url(#qSt)",stroke:"#2b343b"});tx(g,602,292,"DRIVE DISC",8,"#9aa6af");tx(g,556,310,"WORKING CHAMBER (fluid when locked)",8,"#9aa6af","start");return[o]});
+  const fw1=M(S,"rect",{x:610,y:120,width:36,height:132,fill:"#ffb000",opacity:.1}),fw2=M(S,"rect",{x:562,y:120,width:32,height:132,fill:"#ffb000",opacity:.1}),fr=M(S,"rect",{x:612,y:108,width:34,height:11,rx:3,fill:"#ffb000",opacity:.85});
+  const dsk=M(S,"path",{d:"M602 124 V250",stroke:"#05080a","stroke-width":2,class:"fsf",fill:"none"});K.F.push(dsk);
+  tx(S,629,102,"FLUID",7.5,"#ffd27a");
+  M(S,"path",{d:"M770 186 L646 124",stroke:"#cfd8de","stroke-width":2.5,"stroke-linecap":"round",fill:"none"});M(S,"rect",{x:640,y:118,width:12,height:12,rx:2,fill:"url(#qGold)",stroke:"#5a420a"});
+  K.part("coil","Heat-sensing coil","A flat coil of two metals bonded together on the front face. As the air behind the radiator warms it winds or unwinds and turns the valve through the small rod. That is how the clutch knows the engine is hot. A coil that is stuck, bent or covered in dirt keeps the valve in one position.",g=>{const o=M(g,"circle",{cx:770,cy:186,r:38,fill:"#151a1f",stroke:"#5c6770","stroke-width":3});M(g,"path",{d:spir(770,186,5,32,3),fill:"none",stroke:"#ffd27a","stroke-width":2.4});tx(g,770,244,"HEAT-SENSING",8.5);tx(g,770,256,"COIL",8.5);return[o]});
+  const hot=M(S,"path",{d:"M826 110 C800 112 784 130 776 150",fill:"none",stroke:"#ff8a3d","stroke-width":4,"stroke-linecap":"round",class:"fsf"});K.F.push(hot);hot.style.opacity=0;
+  /* ---- HUD ---- */
+  const card=(x,w)=>M(S,"rect",{x:x,y:354,width:w,height:74,rx:12,fill:"#0b1115",stroke:"#25323b","stroke-width":1.5});card(24,196);card(228,196);card(432,236);card(676,160);
+  const arc=(cx,cy,r,a0,a1)=>{const p=a=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];const A=p(a0),B=p(a1);return"M"+A[0].toFixed(1)+" "+A[1].toFixed(1)+" A"+r+" "+r+" 0 1 1 "+B[0].toFixed(1)+" "+B[1].toFixed(1)};
+  const mkG=(x0,title,unit)=>{const cx=x0+40,cy=393,d=arc(cx,cy,26,150,390);M(S,"path",{d:d,fill:"none",stroke:"#1d2830","stroke-width":8,"stroke-linecap":"round"});
+    const gw=M(S,"path",{d:d,pathLength:100,fill:"none",stroke:"#7fd8ff","stroke-width":14,"stroke-linecap":"round","stroke-dasharray":"0 100",opacity:.18}),gv=M(S,"path",{d:d,pathLength:100,fill:"none",stroke:"#7fd8ff","stroke-width":7,"stroke-linecap":"round","stroke-dasharray":"0 100"});
+    tx(S,x0+82,372,title,9,"#8a9aa5","start");const val=tx(S,x0+82,398,"—",22,"#e8eef2","start");tx(S,x0+82,413,unit,9,"#8a9aa5","start");
+    return{set:(f,col,t)=>{const v=Math.max(0,Math.min(1,f));for(const e of [gv,gw]){e.setAttribute("stroke-dasharray",(v*100)+" 100");e.setAttribute("stroke",col)}val.textContent=t}}};
+  const gC=mkG(24,"COOLANT","°F  (100 to 250)"),gR=mkG(228,"ENGINE SPEED","rpm  (0 to 3000)");
+  tx(S,550,370,"LAST 4 MINUTES",9,"#8a9aa5");for(let i=0;i<3;i++)M(S,"line",{x1:444,y1:378+i*14,x2:656,y2:378+i*14,stroke:"#1d2830","stroke-width":1});
+  const trC=M(S,"polyline",{points:"",fill:"none",stroke:"#ff8a3d","stroke-width":2,"stroke-linejoin":"round"}),trR=M(S,"polyline",{points:"",fill:"none",stroke:"#7fd8ff","stroke-width":1.6,"stroke-linejoin":"round"});
+  tx(S,446,424,"coolant",8,"#ff8a3d","start");tx(S,492,424,"rpm",8,"#7fd8ff","start");
+  const chip=M(S,"rect",{x:688,y:362,width:136,height:26,rx:13,fill:"#1d2830",stroke:"#3a4852"}),chipT=tx(S,756,380,"ENGINE OFF",11,"#8a9aa5");
+  const tm=tx(S,756,406,"",15,"#e8eef2"),tl=tx(S,756,420,"",8,"#8a9aa5"),stT=tx(S,640,62,"",9,"#ffd27a");
+  K.legend([["#ff8a3d","hot air / coolant"],["#9fe8ff","fan blades"],["#ffd27a","silicone fluid"]]);
+  const buf=[];
+  return{map:[[/Climbed|did not cool|cooled it only/,["clutch","fan","radiator","coil"]],[/Fell to/,["clutch","fan"]],[/Peak coolant/,["radiator"]]],
+   upd:(s,h)=>{const rpm=xtN(s.rpm,0),t=s.ect,run=!!xtS.run,on=rpm>=300,now=Date.now();
+    buf.push({t:now/1000,e:t,r:s.rpm==null?null:s.rpm});while(buf.length>240)buf.shift();
+    let slope=0,state="ENGINE OFF",fs=0,eng=0;
+    if(run&&h.length>=8){const a=h.slice(-30).filter(p=>p.ect!=null);if(a.length>=8&&a[a.length-1].t-a[0].t>=15)slope=(a[a.length-1].ect-a[0].ect)/(a[a.length-1].t-a[0].t)*60}
+    if(on){if(t==null||t<205){state="SLIPPING (cool: normal)";fs=.3;eng=.1}else if(slope<=-1.5){state="LOCKED IN (temp falling)";fs=.92;eng=.9}else if(t>=218&&slope>=1.5){state="NOT COOLING ENOUGH";fs=.3;eng=.1}else{state="HOLDING";fs=.6;eng=.5}}
+    for(const e of [fw1,fw2])e.setAttribute("opacity",f1(.08+.8*eng));fr.setAttribute("opacity",f1(.95-.8*eng));
+    K.run(K.SP,Math.max(0.12,(1.25-Math.min(rpm,2500)/2300)/Math.max(.2,fs)),on&&fs>0);K.run([dsk],Math.max(.2,1.2-rpm/1800),on);
+    const hotOn=on&&t!=null&&t>=205;K.run([hot],0.9,hotOn);hot.style.opacity=hotOn?1:0;
+    gC.set(t==null?0:(t-100)/150,t==null?"#7fd8ff":t>=235?"#ff5a4d":t>=225?"#ffc400":t>=200?"#3ddc84":"#7fd8ff",t==null?"—":String(Math.round(t)));
+    gR.set(rpm/3000,rpm>=1700?"#3ddc84":"#7fd8ff",s.rpm==null?"—":String(Math.round(rpm)));
+    let pc=[],pr=[];if(run&&h.length>2){const T=h[h.length-1].t,t0=T-240;for(const p of h){if(p.t<t0)continue;const x=444+212*(p.t-t0)/240;if(p.ect!=null)pc.push(f1(x)+","+f1(418-Math.max(0,Math.min(1,(p.ect-140)/110))*36));if(p.rpm!=null)pr.push(f1(x)+","+f1(418-Math.max(0,Math.min(1,p.rpm/3000))*36))}}
+    else{const n=buf.length;buf.forEach((p,i)=>{const x=444+212*(i+240-n)/240;if(p.e!=null)pc.push(f1(x)+","+f1(418-Math.max(0,Math.min(1,(p.e-140)/110))*36));if(p.r!=null)pr.push(f1(x)+","+f1(418-Math.max(0,Math.min(1,p.r/3000))*36))})}
+    trC.setAttribute("points",pc.join(" "));trR.setAttribute("points",pr.join(" "));
+    const ln=[],sev={};let chipL=s.ect==null&&s.rpm==null?"NO READING":on?(rpm>=1700?"REVVING":"IDLING"):"ENGINE OFF",tmT="",tlT="";
+    if(run&&h.length){const T=h[h.length-1].t,fi=h.findIndex(p=>p.rpm!=null&&p.rpm>=1700);
+      if(fi<0){if(T<180){chipL="STEP 1 OF 3 · IDLE";ln.push("Step 1 of 3: idle in Park with the A/C on max, so heat builds up behind the radiator ("+xtFmt(T)+" of 3:00).");tmT=xtFmt(T);tlT="OF 3:00"}else{chipL="STEP 2 · REV NOW";ln.push("Step 2 of 3: now hold 2,000 to 2,500 rpm for 1 minute.")}}
+      else{let li=fi;for(let i=fi;i<h.length;i++)if(h[i].rpm!=null&&h[i].rpm>=1700)li=i;const rs=h[li].t-h[fi].t;
+        if(rpm>=1700){chipL="STEP 2 OF 3 · REV";ln.push("Step 2 of 3: keep holding 2,000 to 2,500 rpm ("+xtFmt(rs)+" of 1:00).");tmT=xtFmt(rs);tlT="OF 1:00"}
+        else{const id=T-h[li].t;if(id<60){chipL="STEP 3 OF 3 · IDLE";ln.push("Step 3 of 3: back to idle ("+xtFmt(id)+" of 1:00).");tmT=xtFmt(id);tlT="OF 1:00"}else{chipL="DONE";ln.push("Done. Tap Stop and show results.")}}}}
+    chipT.textContent=chipL;const cc=chipL==="DONE"?"#3ddc84":run?"#ffc400":on?"#7fd8ff":"#8a9aa5";chipT.setAttribute("fill",cc);chip.setAttribute("stroke",cc);tm.textContent=tmT;tl.textContent=tlT;
+    stT.textContent=on?"CLUTCH, INFERRED FROM TEMPERATURE: "+state:"";
+    if(run&&state==="NOT COOLING ENOUGH"){sev.clutch=2;sev.fan=2;ln.push("Coolant is "+Math.round(t)+"°F and still climbing: the fan may not be pulling enough air.")}
+    return{sev:sev,lines:ln,now:{clutch:on?"inferred from the temperature: "+state.toLowerCase():"engine off",fan:on?"estimated speed: "+(fs>=.8?"near pump speed":fs>=.5?"part speed":"slow"):"engine off",pump:on?Math.round(rpm)+" rpm engine":"engine off",coil:t==null?"no reading":"air is "+(t>=205?"hot (valve should open)":"cool (valve closed)"),body:eng>=.8?"fluid in the working chamber":"fluid in the reservoir",radiator:t==null?"no reading":Math.round(t)+" °F coolant"}}}}};
 // ---- Starting and idle ----
 XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,TAU=Math.PI*2,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1);
   const D=M(S,"defs",{}),G=(id,x1,y1,x2,y2,st)=>{const g=M(D,"linearGradient",{id:id,x1:x1,y1:y1,x2:x2,y2:y2});st.forEach(a=>M(g,"stop",{offset:a[0],"stop-color":a[1],"stop-opacity":a[2]==null?1:a[2]}))};
