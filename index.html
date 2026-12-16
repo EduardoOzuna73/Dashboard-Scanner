@@ -7641,21 +7641,32 @@ function xtCss(){if(document.getElementById("fsCss"))return;const st=document.cr
 function xtKit(host,H,label){
   xtCss();host.textContent="";
   const K={P:{},F:[],SP:[],FL:[],now:{}},svg=nv(host,"svg",{viewBox:"0 0 860 452",role:"img","aria-label":label});
-  svg.style.cssText="width:100%;height:auto;min-height:200px;max-height:78vh;background:#0f1418;border:1px solid #2b333a;border-radius:12px;display:block";K.svg=svg;
+  svg.style.cssText="width:100%;height:auto;min-height:200px;max-height:78vh;background:#0b1115;border:1px solid #2b333a;border-radius:12px;display:block";K.svg=svg;try{xtDefs(svg)}catch(e){}
   K.txt=(g,x,y,t,sz,col,anc,w)=>nv(g,"text",{x:x,y:y,"text-anchor":anc||"middle",fill:col||"#c9d2d8","font-size":sz||11,"font-weight":w||800},t);
   K.part=(id,title,info,fn)=>{const g=nv(svg,"g",{class:"fsp",tabindex:0,role:"button","aria-label":title}),o=fn(g)||[];o.forEach(e=>{e._k=e.getAttribute("stroke")||"#5c6770"});K.P[id]={g:g,o:o};
     const pick=()=>{H.figSel=id;H.figInfo.textContent=title+"\n"+info+(K.now&&K.now[id]?"\nNow: "+K.now[id]:"")};g.onclick=pick;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};return g};
   K.base=(d,col,w)=>nv(svg,"path",{d:d,fill:"none",stroke:col,"stroke-width":w,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.35});
-  K.fl=(d,col,w,rev)=>{K.base(d,col,w+4);const e=nv(svg,"path",{d:d,fill:"none",stroke:col,"stroke-width":w,"stroke-linecap":"round","stroke-linejoin":"round",class:"fsf"});if(rev)e.style.animationDirection="reverse";K.F.push(e);return e};
+  K.fl=(d,col,w,rev)=>{const P=(c,ww,o)=>nv(svg,"path",{d:d,fill:"none",stroke:c,"stroke-width":ww,"stroke-linecap":"round","stroke-linejoin":"round",opacity:o==null?1:o});P("#05080a",w+7,.9);P("#2a343c",w+4);K.base(d,col,w+1);P("#fff",1.2,.14);
+    const e=nv(svg,"path",{d:d,fill:"none",stroke:col,"stroke-width":Math.max(2,w-1.5),"stroke-linecap":"round","stroke-linejoin":"round",class:"fsf"});if(rev)e.style.animationDirection="reverse";K.F.push(e);return e};
   K.dash=(d,col,w)=>nv(svg,"path",{d:d,fill:"none",stroke:col,"stroke-width":w||2.5,"stroke-dasharray":"3 5","stroke-linecap":"round",opacity:.85});
-  K.spin=(x,y,r,col)=>{const g=nv(svg,"g",{});nv(g,"circle",{cx:x,cy:y,r:r,fill:"#0b0e11",stroke:col||"#aab4bc","stroke-width":2.5});nv(g,"path",{d:"M"+x+" "+(y-r+3)+" L"+x+" "+(y+r-3)+" M"+(x-r+3)+" "+y+" L"+(x+r-3)+" "+y,stroke:col||"#aab4bc","stroke-width":2.5,"stroke-linecap":"round",fill:"none"});g.style.transformBox="fill-box";g.style.transformOrigin="center";g.setAttribute("class","fss");K.SP.push(g);return g};
+  K.spin=(x,y,r,col)=>{const g=nv(svg,"g",{}),C=(rr,a)=>{a.cx=x;a.cy=y;a.r=rr;return nv(g,"circle",a)},SP=(n,len,w,c)=>{for(let i=0;i<n;i++){const a=i*2*Math.PI/n;nv(g,"path",{d:"M"+x+" "+y+" L"+(x+len*Math.sin(a)).toFixed(1)+" "+(y-len*Math.cos(a)).toFixed(1),stroke:c,"stroke-width":w,"stroke-linecap":"round",fill:"none"})}};
+    if(!col&&r>=18){C(r*0.86,{fill:"#07090b",stroke:"#1f262b","stroke-width":r*0.3});C(r*0.98,{fill:"none",stroke:"#56626b","stroke-width":1.6,"stroke-dasharray":"3 4"});C(r*0.6,{fill:"url(#qSt)",stroke:"#2b343b","stroke-width":1.2});SP(5,r*0.54,r*0.16,"#47535c");C(r*0.17,{fill:"#e4eaee",stroke:"#47535c"})}
+    else if(r>=30){C(r+3,{fill:"none",stroke:"url(#qCh)","stroke-width":3.5});for(let i=0;i<5;i++){const a=i*72;nv(g,"ellipse",{cx:x,cy:y-r*0.5,rx:r*0.2,ry:r*0.42,fill:col||"#9fe8ff","fill-opacity":.55,stroke:col||"#9fe8ff","stroke-width":1.5,transform:"rotate("+a+" "+x+" "+y+")"})}C(r*0.2,{fill:"url(#qSt)",stroke:"#2b343b"})}
+    else{C(r,{fill:"#0a0d10",stroke:"url(#qCh)","stroke-width":3});C(r*0.62,{fill:"none",stroke:"#56626b","stroke-width":1.2,"stroke-dasharray":"2 3"});SP(4,r*0.6,2.4,"#8a949c");C(r*0.2,{fill:col||"#cfd8de",stroke:"#2b343b"})}
+    g.style.transformBox="fill-box";g.style.transformOrigin="center";g.setAttribute("class","fss");K.SP.push(g);return g};
   K.run=(els,dur,on)=>els.forEach(e=>{e.style.animationDuration=dur.toFixed(2)+"s";e.style.animationPlayState=on?"running":"paused"});
-  K.eng=(x,y,w,h,car)=>{nv(svg,"rect",{x:x,y:y,width:w,height:h,rx:14,fill:"#1c2329",stroke:"#5c6770","stroke-width":3});const BK=(ENG_LAY[car.lay||car.eng]||ENG_LAY.I4).banks,rows=BK.length,v=rows>1,fls=[];
-    for(let r=0;r<rows;r++)for(let i=0,n=BK[r];i<n;i++){const cx=x+w*(0.16+0.68*(n>1?i/(n-1):0.5)),cy=v?y+h*(r?0.7:0.3):y+h*0.5,rr=Math.min(14,h/7,n>1?0.68*w/(n-1)/2.2:14);nv(svg,"circle",{cx:cx,cy:cy,r:rr,fill:"#0b0e11",stroke:"#8a949c","stroke-width":2});const f=nv(svg,"circle",{cx:cx,cy:cy,r:rr-2,fill:"#ffb04d",class:"fsi"});f.style.animationDelay=((r*4+i)*0.07)+"s";fls.push(f);K.FL.push(f)}return fls};
-  K.gauge=(cx,cy,r,lab,lo,hi,fmt)=>{nv(svg,"path",{d:"M"+(cx-r*0.866)+" "+(cy+r*0.5)+" A"+r+" "+r+" 0 1 1 "+(cx+r*0.866)+" "+(cy+r*0.5),fill:"none",stroke:"#2b333a","stroke-width":7,"stroke-linecap":"round"});
-    const nd=nv(svg,"line",{x1:cx,y1:cy,x2:cx,y2:cy-r+6,stroke:"#ffd27a","stroke-width":3,"stroke-linecap":"round",transform:"rotate(-120 "+cx+" "+cy+")"});nv(svg,"circle",{cx:cx,cy:cy,r:4,fill:"#e8eef2"});
-    const vt=K.txt(svg,cx,cy+r*0.62+10,"no reading",10.5,"#e8eef2");K.txt(svg,cx,cy-r-6,lab,9,"#9aa6af");
-    return{set:v=>{if(v==null||!isFinite(v)){nd.setAttribute("transform","rotate(-120 "+cx+" "+cy+")");vt.textContent="no reading";return}const a=-120+Math.max(0,Math.min(1,(v-lo)/(hi-lo)))*240;nd.setAttribute("transform","rotate("+a+" "+cx+" "+cy+")");vt.textContent=fmt?fmt(v):String(Math.round(v))}}};
+  K.eng=(x,y,w,h,car)=>{const BK=(ENG_LAY[car.lay||car.eng]||ENG_LAY.I4).banks,rows=BK.length,v=rows>1,fls=[];
+    nv(svg,"rect",{x:x+4,y:y+8,width:w,height:h,rx:16,fill:"#000",opacity:.35});nv(svg,"rect",{x:x,y:y,width:w,height:h,rx:14,fill:"url(#qSt)",stroke:"#3a454e","stroke-width":2.5});
+    nv(svg,"rect",{x:x+9,y:y+9,width:w-18,height:h-18,rx:9,fill:"url(#qCov)",stroke:"#5c6770","stroke-width":1.5});nv(svg,"rect",{x:x+14,y:y+11,width:w-28,height:2.5,rx:1.2,fill:"#fff",opacity:.16});
+    for(const b of [[x+5,y+5],[x+w-5,y+5],[x+5,y+h-5],[x+w-5,y+h-5],[x+w/2,y+5],[x+w/2,y+h-5]])nv(svg,"circle",{cx:b[0],cy:b[1],r:2.6,fill:"#aab4bb",stroke:"#2b343b","stroke-width":.7});
+    for(let r=0;r<rows;r++)for(let i=0,n=BK[r];i<n;i++){const cx=x+w*(0.16+0.68*(n>1?i/(n-1):0.5)),cy=v?y+h*(r?0.7:0.3):y+h*0.5,rr=Math.min(14,h/7,n>1?0.68*w/(n-1)/2.2:14);
+      nv(svg,"circle",{cx:cx,cy:cy,r:rr+3.5,fill:"#05080a",stroke:"url(#qCh)","stroke-width":2.2});nv(svg,"circle",{cx:cx,cy:cy,r:rr,fill:"url(#qPis)",stroke:"#59646d","stroke-width":1});nv(svg,"circle",{cx:cx,cy:cy,r:rr*0.68,fill:"none",stroke:"#2a3238","stroke-width":1});nv(svg,"path",{d:"M"+(cx-rr*0.8)+" "+cy+" H"+(cx+rr*0.8),stroke:"#2a3238","stroke-width":1.6});nv(svg,"circle",{cx:cx,cy:cy,r:2.4,fill:"#f3f6f8",stroke:"#6d7882","stroke-width":.7});
+      const f=nv(svg,"circle",{cx:cx,cy:cy,r:rr-2,fill:"#ffb04d",class:"fsi"});f.style.animationDelay=((r*4+i)*0.07)+"s";fls.push(f);K.FL.push(f)}return fls};
+  K.gauge=(cx,cy,r,lab,lo,hi,fmt)=>{const P=a=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)],A=P(150),B=P(390),d="M"+A[0].toFixed(1)+" "+A[1].toFixed(1)+" A"+r+" "+r+" 0 1 1 "+B[0].toFixed(1)+" "+B[1].toFixed(1),hotc=/°F/.test(lab);
+    nv(svg,"path",{d:d,fill:"none",stroke:"#1d2830","stroke-width":9,"stroke-linecap":"round"});const gw=nv(svg,"path",{d:d,pathLength:100,fill:"none",stroke:"#7fd8ff","stroke-width":15,"stroke-linecap":"round","stroke-dasharray":"0 100",opacity:.18}),gv=nv(svg,"path",{d:d,pathLength:100,fill:"none",stroke:"#7fd8ff","stroke-width":8,"stroke-linecap":"round","stroke-dasharray":"0 100"});
+    const vt=K.txt(svg,cx,cy+8,"no reading",11,"#e8eef2");K.txt(svg,cx,cy-r-12,lab,9,"#9aa6af");
+    return{set:(v,f2)=>{if(v==null||!isFinite(v)){for(const e of [gv,gw])e.setAttribute("stroke-dasharray","0 100");vt.textContent="no reading";vt.setAttribute("font-size",11);return}const fr=Math.max(0,Math.min(1,(v-lo)/(hi-lo))),c=hotc?(v>=225?"#ff5a4d":v>=208?"#ffc400":"#7fd8ff"):"#7fd8ff";
+      for(const e of [gv,gw]){e.setAttribute("stroke-dasharray",(fr*100)+" 100");e.setAttribute("stroke",c)}const ff=f2||fmt;vt.textContent=ff?ff(v):String(Math.round(v));vt.setAttribute("font-size",Math.max(13,r*0.36))}}};
   K.legend=(items)=>{items.forEach((it,i)=>{const x=40+i*215;nv(svg,"path",{d:"M"+x+" 436 L"+(x+28)+" 436",stroke:it[0],"stroke-width":4,"stroke-dasharray":it[2]||"","stroke-linecap":"round"});K.txt(svg,x+34,440,it[1],10,"#9aa6af","start",700)})};
   H.figDx=xtMk("div","margin:8px 2px 0;padding:8px 10px;border:1px solid #2b333a;border-radius:10px;background:#0f1418;font:700 13.5px/1.45 system-ui;color:#e8eef2;white-space:pre-wrap");
   H.figInfo=xtMk("div","margin:6px 2px 0;font:600 13px/1.45 system-ui;color:#c9d2d8;white-space:pre-wrap","Tap any part of the picture for what it does and what to check.");H.figInfo.setAttribute("aria-live","polite");
@@ -7664,9 +7675,26 @@ function xtKit(host,H,label){
   K.res=(T,map)=>{const r=xtS.res[T.id],o={},ln=[];if(!r||!r.ev)return null;for(const e of r.ev){if(e.sev<2)continue;ln.push(e.t);for(const m of map)if(m[0].test(e.t))m[1].forEach(i=>{o[i]=Math.max(o[i]||0,e.sev)})}return{sev:o,lines:ln.length?ln:["This run looks normal."]}};
   return K;
 }
+function xtDefs(svg){const D=nv(svg,"defs",{}),G=(id,x1,y1,x2,y2,st)=>{const g=nv(D,"linearGradient",{id:id,x1:x1,y1:y1,x2:x2,y2:y2});st.forEach(a=>nv(g,"stop",{offset:a[0],"stop-color":a[1]}))},R=(id,st)=>{const g=nv(D,"radialGradient",{id:id});st.forEach(a=>nv(g,"stop",{offset:a[0],"stop-color":a[1]}))};
+  G("qPan","0","0","0","1",[[0,"#4a5660"],[.12,"#2b353d"],[1,"#12181d"]]);G("qBlu","0","0","0","1",[[0,"#3b5566"],[.15,"#1c2f3c"],[1,"#0c161d"]]);
+  G("qSt","0","0","0","1",[[0,"#eef2f5"],[.28,"#9aa6af"],[.55,"#cfd7dc"],[1,"#3f4a53"]]);G("qCh","0","0","1","1",[[0,"#f4f7f9"],[.5,"#8a949c"],[1,"#d3dade"]]);
+  G("qCov","0","0","0","1",[[0,"#46525c"],[.2,"#222b32"],[1,"#0d1215"]]);G("qRed","0","0","0","1",[[0,"#ff8a7a"],[1,"#8c1f16"]]);G("qGold","0","0","0","1",[[0,"#ffe69a"],[.5,"#c9981c"],[1,"#7a5a10"]]);
+  R("qRad",[[0,"#46525c"],[1,"#12181d"]]);R("qPis",[[0,"#ffffff"],[.6,"#aab4bb"],[1,"#59646d"]]);
+  const pt=nv(D,"pattern",{id:"qGrid",width:28,height:28,patternUnits:"userSpaceOnUse"});nv(pt,"path",{d:"M28 0H0V28",fill:"none",stroke:"#7fd8ff","stroke-opacity":.035,"stroke-width":1});
+  nv(svg,"rect",{x:0,y:0,width:860,height:452,fill:"url(#qGrid)"})}
+function xtMetal(K){const svg=K.svg;if(!svg.querySelectorAll)return;
+  const PAN={"#151a1f":1,"#1c2329":1,"#232c33":1,"#10161a":1},els=Array.prototype.slice.call(svg.querySelectorAll("rect,circle"));
+  for(const e of els){const f=e.getAttribute("fill"),isB=f==="#14202a";if(!(PAN[f]||isB||f==="#0b0e11"))continue;const par=e.parentNode;if(!par||par.tagName==="defs")continue;
+    const add=[],mk=(t,a)=>{const n=nv(par,t,a);add.push(n);return n};
+    if(e.getAttribute("stroke")==="#5c6770"){e.setAttribute("stroke","#8794a0");if(e._k!==undefined)e._k="#8794a0"}
+    if(e.tagName==="rect"){const x=+e.getAttribute("x"),y=+e.getAttribute("y"),w=+e.getAttribute("width"),h=+e.getAttribute("height"),mv=e.style&&e.style.transformOrigin;e.setAttribute("fill",isB?"url(#qBlu)":"url(#qPan)");
+      if(!mv&&w>=40&&h>=20)mk("rect",{x:x+4,y:y+1.5,width:w-8,height:2,rx:1,fill:"#fff",opacity:.13});
+      if(!mv&&w>=90&&h>=60)for(const b of [[x+6,y+6],[x+w-6,y+6],[x+6,y+h-6],[x+w-6,y+h-6]])mk("circle",{cx:b[0],cy:b[1],r:2.1,fill:"#aab4bb",stroke:"#2b343b","stroke-width":.6})}
+    else{const r=+e.getAttribute("r");if(r>=12){e.setAttribute("fill","url(#qRad)");mk("circle",{cx:e.getAttribute("cx"),cy:e.getAttribute("cy"),r:r-4,fill:"none",stroke:"#fff","stroke-opacity":.1,"stroke-width":1.2})}}
+    let ref=e;for(const n of add){par.insertBefore(n,ref.nextSibling);ref=n}}}
 const XTSC={};
 function xtScene(host,H,id){
-  const T=XTD(id),sc=XTSC[id],K=xtKit(host,H,T.name+" animated picture"),U=sc(K,xtCar(),T);K.after();
+  const T=XTD(id),sc=XTSC[id],K=xtKit(host,H,T.name+" animated picture"),U=sc(K,xtCar(),T);K.after();if(!K.styled){try{xtMetal(K)}catch(e){}}
   H.figUpd=function(s){const run=!!xtS.run,L=U.upd(s||{},run?xtS.hist:[]);let sev=L.sev,lines=L.lines;
     if(!run&&!U.noRes){const r=K.res(T,U.map||[]);if(r){sev=r.sev;lines=r.lines}}
     K.apply(sev,lines,L.now,(run?"LIVE · ":xtS.sim.on?"SIMULATION · ":""))};
@@ -7681,9 +7709,10 @@ XTSC.bat=(K,car)=>{const S=K.svg,tx=K.txt,two=car.bat===2,my=two?182:165;
   const b1=K.fl("M572 232 L676 150","#8a949c",3),b2=K.fl("M582 258 L704 186","#8a949c",3);
   const p1=K.spin(566,246,16),p2=K.spin(690,170,18,"#ffd27a");
   const lv=[],vt=[];
-  K.part("battery",two?"Batteries (2)":"Battery","Stores the power to crank the engine and runs the truck with the engine off. Check: 12.4 to 12.8 V at rest, clean tight terminals, and a load test if it is over 4 years old."+(two?" This truck has two batteries joined together: a weak one drags down both.":""),g=>{const o=[];(two?[120,240]:[165]).forEach(y=>{const yy=two?y-40:y-45;o.push(nv(g,"rect",{x:40,y:yy,width:120,height:90,rx:10,fill:"#151a1f",stroke:"#5c6770","stroke-width":3}));lv.push({e:nv(g,"rect",{x:46,y:yy+84,width:108,height:0,rx:6,fill:"#3ddc84",opacity:.35}),b:yy+84});vt.push(tx(g,100,yy+52,"—",18,"#e8eef2"));tx(g,100,yy-6,"BATTERY",9.5,"#9aa6af")});return o});
-  K.part("starter","Starter motor","Spins the engine to start it. It pulls a very heavy current for 1 to 2 seconds. Slow cranking with a good battery points to the starter, its cable or a corroded connection.",g=>{const o=nv(g,"rect",{x:330,y:296,width:70,height:32,rx:8,fill:"#232c33",stroke:"#5c6770","stroke-width":3});tx(g,365,316,"STARTER",10);return[o]});
-  K.part("alt","Alternator","Spun by the belt; it recharges the battery and runs everything while the engine is on. About 13.5 to 14.8 V at the battery is normal. Check: belt tension, the big output wire, ground and fuses.",g=>{const o=nv(g,"circle",{cx:690,cy:170,r:34,fill:"none",stroke:"#5c6770","stroke-width":3});tx(g,690,222,"ALTERNATOR",10);K.altT=tx(g,690,236,"",11,"#ffd27a");return[o]});
+  K.part("battery",two?"Batteries (2)":"Battery","Stores the power to crank the engine and runs the truck with the engine off. Check: 12.4 to 12.8 V at rest, clean tight terminals, and a load test if it is over 4 years old."+(two?" This truck has two batteries joined together: a weak one drags down both.":""),g=>{const o=[];(two?[120,240]:[165]).forEach(y=>{const yy=two?y-40:y-45;o.push(nv(g,"rect",{x:40,y:yy,width:120,height:90,rx:10,fill:"#151a1f",stroke:"#5c6770","stroke-width":3}));for(const tq of [[50,"url(#qRed)"],[130,"url(#qSt)"]])nv(g,"rect",{x:tq[0],y:yy-7,width:20,height:8,rx:2,fill:tq[1],stroke:"#10161a"});for(const cq of [62,100,138])nv(g,"rect",{x:cq-8,y:yy+4,width:16,height:5,rx:2,fill:"#05080a",opacity:.5});lv.push({e:nv(g,"rect",{x:46,y:yy+84,width:108,height:0,rx:6,fill:"#3ddc84",opacity:.35}),b:yy+84});vt.push(tx(g,100,yy+52,"—",18,"#e8eef2"));tx(g,100,yy-6,"BATTERY",9.5,"#9aa6af")});return o});
+  K.part("starter","Starter motor","Spins the engine to start it. It pulls a very heavy current for 1 to 2 seconds. Slow cranking with a good battery points to the starter, its cable or a corroded connection.",g=>{const o=nv(g,"rect",{x:330,y:296,width:70,height:32,rx:8,fill:"#232c33",stroke:"#5c6770","stroke-width":3});nv(g,"rect",{x:400,y:301,width:30,height:22,rx:5,fill:"url(#qSt)",stroke:"#3a454e"});nv(g,"circle",{cx:415,cy:301,r:3,fill:"url(#qGold)"});tx(g,365,316,"STARTER",10);return[o]});
+  K.part("alt","Alternator","Spun by the belt; it recharges the battery and runs everything while the engine is on. About 13.5 to 14.8 V at the battery is normal. Check: belt tension, the big output wire, ground and fuses.",g=>{const o=nv(g,"circle",{cx:690,cy:170,r:34,fill:"url(#qRad)",stroke:"#8794a0","stroke-width":3});for(let q=0;q<8;q++){const a=q*Math.PI/4;nv(g,"path",{d:"M"+(690+26*Math.cos(a)).toFixed(1)+" "+(170+26*Math.sin(a)).toFixed(1)+" L"+(690+32*Math.cos(a)).toFixed(1)+" "+(170+32*Math.sin(a)).toFixed(1),stroke:"#05080a","stroke-width":3,"stroke-linecap":"round"})}tx(g,690,222,"ALTERNATOR",10);K.altT=tx(g,690,236,"",11,"#ffd27a");return[o]});
+  S.appendChild(p1);S.appendChild(p2);p1.style.pointerEvents=p2.style.pointerEvents="none";
   K.part("loads","Electrical loads","Headlights, blower and rear defrost. The test asks you to turn them on at the end to see whether the alternator can keep up.",g=>{const o=nv(g,"rect",{x:630,y:336,width:190,height:78,rx:10,fill:"#151a1f",stroke:"#5c6770","stroke-width":3});tx(g,725,356,"LOADS",10);nv(g,"circle",{cx:670,cy:386,r:10,fill:"#ffe9a8"});K.bl=K.spin(725,386,12,"#9fe8ff");nv(g,"path",{d:"M765 394 L775 378 L785 394 L795 378",stroke:"#ff8a5d","stroke-width":3,fill:"none"});return[o]});
   tx(S,196,410,"GROUND",8.5,"#8a949c");tx(S,566,282,"BELT",9,"#8a949c");K.legend([["#ff6b5e","battery power"],["#8a949c","belt / ground","3 5"]]);
   return{map:[[/Resting battery|cranking/,["battery"]],[/cranking/,["starter"]],[/Charging|loads|2000|unsteady/,["alt"]]],
@@ -7697,7 +7726,8 @@ XTSC.bat=(K,car)=>{const S=K.svg,tx=K.txt,two=car.bat===2,my=two?182:165;
 // ---- 4WD system ----
 XTSC.fwd=(K,car)=>{const S=K.svg,tx=K.txt,wh=[];
   nv(S,"rect",{x:120,y:70,width:270,height:84,rx:14,fill:"#1c2329",stroke:"#5c6770","stroke-width":3});tx(S,255,118,car.n+" + TRANSMISSION",10.5,"#9aa6af");
-  nv(S,"path",{d:"M90 56 L90 384 M730 56 L730 384",stroke:"#3a444b","stroke-width":8,"stroke-linecap":"round"});
+  nv(S,"path",{d:"M90 56 L90 384 M730 56 L730 384",stroke:"#05080a","stroke-width":14,"stroke-linecap":"round"});nv(S,"path",{d:"M90 56 L90 384 M730 56 L730 384",stroke:"#7d8a95","stroke-width":10,"stroke-linecap":"round"});nv(S,"path",{d:"M87 60 L87 380 M727 60 L727 380",stroke:"#fff","stroke-opacity":.35,"stroke-width":2});
+  for(const d of ["M490 220 L706 220","M400 220 L114 220"]){nv(S,"path",{d:d,stroke:"#05080a","stroke-width":16,fill:"none","stroke-linecap":"round"});nv(S,"path",{d:d,stroke:"#7d8a95","stroke-width":12,fill:"none","stroke-linecap":"round"});nv(S,"path",{d:d,stroke:"#eef2f5","stroke-width":2.5,"stroke-opacity":.6,fill:"none",transform:"translate(0,-3)"})}for(const ux of [118,396,494,700])nv(S,"circle",{cx:ux,cy:220,r:8,fill:"url(#qSt)",stroke:"#2b343b","stroke-width":1.5});
   const rs=K.fl("M490 220 L706 220","#ffd27a",6),fs=K.fl("M400 220 L114 220","#ffd27a",6,true),eg=K.fl("M390 112 L440 112 L440 176","#ffd27a",5);
   [[90,56],[90,384],[730,56],[730,384]].forEach(p=>wh.push(K.spin(p[0],p[1],20)));
   K.part("tc","Transfer case","Splits the engine's power between the rear and the front axles, and holds the low-range gears. 2H sends power only to the rear. 4H locks the front and rear shafts together at the same speed. 4L adds a low gear for about 2.5 to 4 times more pull at crawl speed. Inside it is a chain or gears, run in fluid: low or burnt fluid, a stretched chain or worn gears cause whining and a failure to engage.",g=>{const o=nv(g,"rect",{x:400,y:176,width:90,height:88,rx:12,fill:"#151a1f",stroke:"#5c6770","stroke-width":3});tx(g,445,198,"TRANSFER",10);tx(g,445,211,"CASE",10);K.rg=tx(g,445,230,"RANGE —",11,"#ffd27a");K.lg=tx(g,445,254,"",9,"#ffc400");return[o]});
@@ -7725,13 +7755,13 @@ XTSC.fwd=(K,car)=>{const S=K.svg,tx=K.txt,wh=[];
     K.rg.textContent=rng==null?"RANGE —":"RANGE "+(Math.round(rng*10)/10);K.lg.textContent=rng!=null&&rng>=1.5?"LOW GEARS":"";K.rt.textContent=s.rear==null?"no reading":"rear "+Math.round(rear);K.ft.textContent=s.front==null?"no reading":"front "+Math.round(front);
     K.dc.textContent=s.front==null||s.rear==null?"no reading":eng?"ENGAGED":rear>6?"OPEN":"—";K.dc.setAttribute("fill",eng?"#3ddc84":"#9aa6af");
     K.ra.textContent=rear>6&&s.front!=null?"front is "+Math.round(front/rear*100)+"% of rear":"";
-    const ri=rng==null?-1:Math.max(0,Math.min(2,Math.round(rng)));ch.forEach((r,i)=>{r.setAttribute("fill",i===ri?"#2a2410":"#151a1f");r.setAttribute("stroke",i===ri?"#ffd27a":"#3a444b")});K.rn.textContent=rng==null?"no range reading from this truck":"reading "+(Math.round(rng*10)/10);
+    const ri=rng==null?-1:Math.max(0,Math.min(2,Math.round(rng)));ch.forEach((r,i)=>{r.setAttribute("fill",i===ri?"#4a3d12":"url(#qPan)");r.setAttribute("stroke",i===ri?"#ffd27a":"#3a444b")});K.rn.textContent=rng==null?"no range reading from this truck":"reading "+(Math.round(rng*10)/10);
     const hh=xtS.run?h:(xtS.res.fwd&&xtS.res.fwd.hist)||[];const c=chk(hh);c.forEach((x,i)=>{K.ck[i][0].textContent=x[0];K.ck[i][0].setAttribute("fill",x[1])});
     const sev={},ln=[];if(rng!=null&&rng>=1&&rear>6){const r=h.slice(-12).filter(p=>p.rear>6&&p.rng>=1);if(r.length>=8&&r.every(p=>p.front<0.2*p.rear)){sev.fshaft=3;sev.fdiff=2;ln.push("The truck is in 4WD but the front shaft is almost still.")}}
     return{sev:sev,lines:ln}}}};
 // ---- Cooling system ----
 XTSC.cool=(K,car)=>{const S=K.svg,tx=K.txt;
-  K.eng(250,150,230,150,car);tx(S,365,322,car.n+" ENGINE",10,"#9aa6af");
+  K.eng(250,150,230,150,car);tx(S,405,322,car.n+" ENGINE",10,"#9aa6af");
   const hot=[K.fl("M440 142 L440 96 L84 96 L84 134","#ff8a3d",6)],cold=[K.fl("M84 320 L84 372 L270 372 L270 300","#4da3ff",6)],byp=[K.fl("M470 142 L530 142 L530 336 L292 336 L292 300","#ff8a3d",4)];
   K.part("radiator","Radiator","Cools the coolant with air. A clogged or leaking radiator, a stuck-shut thermostat or a failed fan causes overheating, mostly at idle and in traffic. Check: the fins for bugs and debris, the cap, and the hoses for soft or collapsed spots.",g=>{const o=nv(g,"rect",{x:60,y:134,width:50,height:186,rx:8,fill:"#14202a",stroke:"#5c6770","stroke-width":3});for(let i=0;i<7;i++)nv(g,"path",{d:"M64 "+(148+i*24)+" L106 "+(148+i*24),stroke:"#3a444b","stroke-width":2});tx(g,85,336,"RADIATOR",9.5);return[o]});
   K.fan=K.spin(150,227,38,"#9fe8ff");K.part("fan","Cooling fan","Pulls air through the radiator when the truck is slow or the engine is hot. A fan that never starts overheats in traffic. Check: its fuse, relay, connector and motor (or the clutch on a belt-driven fan).",g=>{const o=nv(g,"circle",{cx:150,cy:227,r:42,fill:"none",stroke:"#5c6770","stroke-width":3});tx(g,150,290,"FAN",9.5);return[o]});
@@ -7769,7 +7799,7 @@ XTSC.cool=(K,car)=>{const S=K.svg,tx=K.txt;
     if(bursting)ln.push("Pressure relief opened: coolant is being blown out of the tank.");else if(low&&gk)ln.push("Coolant level has dropped: the engine will overheat. Let it cool, then check the level.");if(t!=null){if(t>=235){sev.radiator=3;sev.fan=2;sev.pump=2;ln.push("Coolant "+Math.round(t)+" °F: overheating. Pull over safely and let it cool.")}else if(t>=225){sev.radiator=2;sev.fan=2;ln.push("Coolant "+Math.round(t)+" °F: getting too hot.")}}
     return{sev:sev,lines:ln}}}};
 // ---- Starting and idle ----
-XTSC.str=(K,car)=>{const S=K.svg,tx=K.txt,dz=car.dz,TAU=Math.PI*2,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1);
+XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,TAU=Math.PI*2,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1);
   const D=M(S,"defs",{}),G=(id,x1,y1,x2,y2,st)=>{const g=M(D,"linearGradient",{id:id,x1:x1,y1:y1,x2:x2,y2:y2});st.forEach(a=>M(g,"stop",{offset:a[0],"stop-color":a[1],"stop-opacity":a[2]==null?1:a[2]}))};
   G("mAH","0","0","1","0",[[0,"#56616a"],[.22,"#aab5bc"],[.45,"#eef2f5"],[.7,"#9aa5ad"],[1,"#505b64"]]);
   G("mAV","0","0","0","1",[[0,"#d3dade"],[.3,"#a1acb4"],[1,"#4f5a63"]]);
@@ -7983,7 +8013,7 @@ XTSC.thr=(K,car)=>{const S=K.svg,tx=K.txt;
 XTSC.gps=(K,car)=>{const S=K.svg,tx=K.txt;
   nv(S,"circle",{cx:430,cy:62,r:20,fill:"#151a1f",stroke:"#7fd8ff","stroke-width":2.5});tx(S,430,66,"GPS",10,"#7fd8ff");
   [30,50,70].forEach((r,i)=>{const c=nv(S,"circle",{cx:430,cy:62,r:r,fill:"none",stroke:"#7fd8ff","stroke-width":2,class:"fsi"});c.style.animationDelay=(i*0.3)+"s";c.style.animationDuration="1.6s";K.FL.push(c)});
-  nv(S,"rect",{x:340,y:170,width:180,height:240,rx:22,fill:"#1c2329",stroke:"#5c6770","stroke-width":3});tx(S,430,290,"TRUCK",12,"#9aa6af");
+  nv(S,"rect",{x:340,y:170,width:180,height:240,rx:22,fill:"#1c2329",stroke:"#5c6770","stroke-width":3});nv(S,"rect",{x:356,y:182,width:148,height:34,rx:10,fill:"#0b1a26",stroke:"#7fb3d6","stroke-width":1.5});nv(S,"rect",{x:358,y:350,width:144,height:30,rx:10,fill:"#0b1a26",stroke:"#7fb3d6","stroke-width":1.5});nv(S,"rect",{x:364,y:266,width:132,height:72,rx:12,fill:"url(#qCov)",stroke:"#8794a0","stroke-width":1.5});nv(S,"path",{d:"M430 222 V260 M404 222 L396 258 M456 222 L464 258",stroke:"#05080a","stroke-opacity":.5,"stroke-width":1.5,fill:"none"});tx(S,430,296,"TRUCK",12,"#9aa6af");
   const wl=[[322,196],[538,196],[322,384],[538,384]].map(p=>K.spin(p[0],p[1],20));
   K.part("tire","Tires and axle ratio","The truck's speed comes from the wheel speed sensors and the programmed tire size and axle ratio. Bigger tires make the speedometer read LOW (you go faster than shown); smaller tires make it read HIGH. A big error after a tire or gear change means the speed needs recalibrating.",g=>{const o=nv(g,"rect",{x:302,y:176,width:40,height:40,rx:8,fill:"none",stroke:"#5c6770","stroke-width":2.5});return[o]});
   K.part("cluster","Truck speed (cluster)","What the truck itself reports. It comes through the wheel speed sensors and the ABS module. The scan reading is usually closer to true than the dash needle, which is often set to read a little high on purpose.",g=>{const o=nv(g,"rect",{x:50,y:140,width:200,height:200,rx:14,fill:"#151a1f",stroke:"#5c6770","stroke-width":3});tx(g,150,160,"TRUCK SPEED",10);return[o]});
@@ -8004,7 +8034,7 @@ XTSC.rst=(K,car)=>{const S=K.svg,tx=K.txt,mods=["BODY","RADIO","TRANS","ABS","EN
   return{map:[[/Battery rests.*(partly|low|%)/,["battery"]],[/fell|drain|about -/,["fuse","modules"]],[/stepped/,["modules"]]],
    upd:(s,h)=>{const v=s.volt;K.bv.textContent=v==null?"—":v.toFixed(2)+" V";const f=v==null?0:Math.max(0,Math.min(1,(v-11.5)/1.5));K.lvl.setAttribute("height",f*132);K.lvl.setAttribute("y",284-f*132);
     if(v!=null&&prev!=null&&Math.abs(v-prev)>=0.08)wake=Date.now()+1500;if(v!=null)prev=v;const awake=Date.now()<wake;
-    mods.forEach((m,i)=>{const w=awake&&i%2===0;mb[i].setAttribute("fill",w?"#3a2a10":"#151a1f");K["z"+i].textContent=w?"awake":"z z z";K["z"+i].setAttribute("fill",w?"#ffc400":"#7fd8ff")});
+    mods.forEach((m,i)=>{const w=awake&&i%2===0;mb[i].setAttribute("fill",w?"#4a3510":"url(#qPan)");K["z"+i].textContent=w?"awake":"z z z";K["z"+i].setAttribute("fill",w?"#ffc400":"#7fd8ff")});
     let slope=0;if(h.length>=20){const a=h.slice(-20).filter(p=>p.volt!=null);if(a.length>=10)slope=(a[a.length-1].volt-a[0].volt)/Math.max(1,a[a.length-1].t-a[0].t)*3600}
     const drain=slope<-0.5;K.run([dr,dm],drain?0.5:2.2,true);dr.style.opacity=dm.style.opacity=drain?1:0.55;
     const sev={},ln=[];if(awake){sev.modules=2;ln.push("A module just woke up (voltage stepped).")}if(drain){sev.fuse=2;sev.modules=3;ln.push("Voltage is falling about "+Math.abs(slope).toFixed(1)+" V per hour: something is drawing current.")}
@@ -8013,7 +8043,7 @@ XTSC.rst=(K,car)=>{const S=K.svg,tx=K.txt,mods=["BODY","RADIO","TRANS","ABS","EN
 // ---- Emissions readiness ----
 XTSC.rdy=(K,car,T)=>{const S=K.svg,tx=K.txt,dz=car.dz,E={},ex=[];
   K.eng(60,150,200,130,car);tx(S,160,300,car.n+" ENGINE",10,"#9aa6af");
-  nv(S,"path",{d:"M260 215 L780 215",stroke:"#3a444b","stroke-width":14,"stroke-linecap":"round"});const ef=K.fl("M260 215 L780 215","#8a949c",4);
+  nv(S,"path",{d:"M260 215 L780 215",stroke:"#05080a","stroke-width":20,"stroke-linecap":"round"});nv(S,"path",{d:"M260 215 L780 215",stroke:"#8a949c","stroke-width":15,"stroke-linecap":"round"});nv(S,"path",{d:"M262 211 L778 211",stroke:"#fff","stroke-opacity":.5,"stroke-width":2.5,"stroke-linecap":"round"});const ef=K.fl("M260 215 L780 215","#8a949c",4);
   const box=(id,x,y,w,h,t,info,sub)=>K.part(id,t,info,g=>{const o=nv(g,"rect",{x:x,y:y,width:w,height:h,rx:10,fill:"#151a1f",stroke:"#5c6770","stroke-width":3});tx(g,x+w/2,y+h/2-(sub?2:-4),t.toUpperCase(),9.5);if(sub)tx(g,x+w/2,y+h/2+11,sub,8,"#9aa6af");E[id]=nv(g,"circle",{cx:x+w-10,cy:y+10,r:6,fill:"#5c6770"});return[o]});
   box("misfire",80,60,100,40,"Misfire","A monitor that watches for misfires all the time. Not ready right after a battery disconnect, usually ready after normal driving.");
   box("fuelsys",190,60,100,40,"Fuel system","Watches the fuel trims for a fuel delivery problem.");
