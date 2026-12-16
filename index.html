@@ -440,7 +440,9 @@ main{max-width:1100px}
   </select>
   <button class="p" id="connect">Connect adapter</button>
   <button id="disconnect" disabled>Disconnect</button>
+  <button id="cvBtn" type="button">My vehicles</button>
 </div>
+<div id="cvPanel" style="display:none"></div>
 <div id="status">Not connected. Plug the adapter into the OBD-II port, turn the key to ON, then tap Connect.</div>
 <div id="veh" class="veh"><div><span class="k">VIN</span><b id="vVin">—</b></div><div><span class="k">Make</span><b id="vMake">—</b></div><div><span class="k">Model</span><input type="text" id="vModel" placeholder="Model" autocomplete="off"></div><div><span class="k">Year</span><b id="vYear">—</b></div><div><span class="k">Engine</span><input type="text" id="vEngine" placeholder="Engine" autocomplete="off"></div><div class="vnote" id="vNote">Connect to read the VIN.</div></div>
 
@@ -725,7 +727,23 @@ const ENG4=["tacoma","cruze","equinox"];
 function isCar(){return profile.value==="cruze"||profile.value==="equinox"}
 const $=id=>document.getElementById(id);
 const profile=$("profile"),svc=$("svc"),statusEl=$("status");
-function showNote(){svc.textContent=NOTES[profile.value]}
+// ---- Your own vehicles: storage, base profile, selection ----
+const CV_KEY="cv:list",CV_BODY={suv:"Crossover / SUV",pickup:"Pickup truck",car:"Car (sedan or hatchback)",van:"Van / minivan"},CV_DRV={fwd:"Front-wheel drive",rwd:"Rear-wheel drive",awd:"All-wheel drive (AWD)","4wd":"4WD (low range)"};
+let CVC=null;
+function cvList(){if(CVC)return CVC;let a=[];try{a=JSON.parse(localStorage.getItem(CV_KEY)||"[]")}catch(e){}CVC=Array.isArray(a)?a.filter(x=>x&&typeof x.id==="string"&&typeof x.name==="string"):[];return CVC}
+function cvSaveList(a){CVC=a;try{localStorage.setItem(CV_KEY,JSON.stringify(a))}catch(e){}}
+function cvFind(id){return cvList().find(x=>x.id===id)||null}
+function cvBase(v){if(v.fuel==="diesel")return"duramax";if(v.body==="pickup")return v.eng==="V8"?"f150":"tacoma";return v.body==="car"?"cruze":"equinox"}
+function cvNetDrive(d){return d==="fwd"?"fwd":d==="rwd"?"2wd":"4wd"}
+(function(){try{const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value");if(!d)return;
+  profile._nget=function(){return d.get.call(profile)};profile._nset=function(v){d.set.call(profile,v)};
+  Object.defineProperty(profile,"value",{get(){const id=d.get.call(profile),c=cvFind(id);return c?cvBase(c):id},set(v){d.set.call(profile,v)},configurable:true})}catch(e){}})();
+function pkey(){try{return profile._nget?profile._nget():profile.value}catch(e){return profile.value}}
+function cvCur(){return cvFind(pkey())}
+function cvEngName(c){const n=(ENG_LAY[c.eng]||{name:c.eng}).name.replace(/\s*\(.*\)/,"").toUpperCase();return n+(c.fuel==="diesel"?" DIESEL":"")+(c.turbo?" TURBO":"")}
+function cvNote(c){return "Vehicle you added: "+c.name+" ("+(CV_BODY[c.body]||"vehicle")+", "+cvEngName(c).toLowerCase()+", "+(CV_DRV[c.drive]||"")+").\nStandard OBD-II readings and trouble codes work like on any vehicle. This app has no wiring map or module list for this exact model, so the maps and pictures use a general "+(c.body==="pickup"?"pickup":c.body==="car"?"car":"crossover/SUV")+" layout. Anything that controls parts (fans, locks, wipers and so on) stays off until you save and check a command yourself."+(c.notes?"\nYour notes: "+c.notes:"")}
+
+function showNote(){const c=cvCur();svc.textContent=c?cvNote(c):NOTES[profile.value]}
 profile.addEventListener("change",showNote);showNote();
 function setStatus(t,c){statusEl.textContent=t;statusEl.className=c||""}
 
@@ -930,7 +948,7 @@ document.querySelectorAll(".q").forEach(b=>b.onclick=()=>{$("cmd").value=b.datas
 const LIVE={};
 const eco={sec:0,mi:0,gal:0,idle:0,cal:1},trimBins={},ecoLog=[];
 const set=(id,t,u)=>{$(id).innerHTML=t+'<span class="u">'+u+'</span>'};
-const CK=()=>'ecoCal:'+profile.value,TK=()=>'trips:'+profile.value;
+const CK=()=>'ecoCal:'+pkey(),TK=()=>'trips:'+pkey();
 function loadCal(){try{eco.cal=parseFloat(localStorage.getItem(CK()))||1}catch(e){eco.cal=1}}
 function gph(){
   if(profile.value==='duramax')return LIVE.frate==null?null:LIVE.frate/3.78541*eco.cal;
@@ -1118,7 +1136,7 @@ $("monGo").onclick=async()=>{
 };
 
 // ---- Forced regen ----
-const RGK=()=>"regen:"+profile.value;
+const RGK=()=>"regen:"+pkey();
 function rgLoad(){try{return JSON.parse(localStorage.getItem(RGK())||"{}")}catch(e){return{}}}
 function rgFill(){const r=rgLoad();$("rgAddr").value=r.addr||"7E0";$("rgCmd").value=r.cmd||"";$("rgStop").value=r.stop||"";rgState()}
 function rgState(){
@@ -1160,7 +1178,7 @@ setInterval(rgState,1000);
 profile.addEventListener("change",rgFill);rgFill();
 
 // ---- Cylinder test ----
-const CYK=()=>"cyl:"+profile.value;
+const CYK=()=>"cyl:"+pkey();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 async function sample(ms){const a=[],t=Date.now();while(Date.now()-t<ms){if(LIVE.rpm!=null)a.push(LIVE.rpm);await sleep(200)}return a}
@@ -1183,7 +1201,7 @@ function cylBtns(){
   mk("Restore now",()=>cylRestore(),"rs d");
 }
 function cylRender(){
-  const c=cylLoad(),n=c.n||(ENG4.indexOf(profile.value)>=0?4:8);
+  const c=cylLoad(),n=c.n||engDefN();
   $("cylN").value=String(n);$("cylAddr").value=c.addr||"7E0";$("cylSecs").value=c.secs||5;
   $("cylSetup").value=c.setup||"";$("cylRestore").value=c.restore||"";
   const box=$("cylCuts");box.textContent="";
@@ -1267,7 +1285,7 @@ profile.addEventListener("change",cylRender);cylRender();
 // ---- Cylinder chart, self test, history ----
 const CYL_PAL=["#5ad1ff","#ffb347","#7be495","#ff7a90","#c39bff","#f5e663","#4fe0c8","#ff9f6e","#9ab7ff","#d0e86b","#ff8ad8","#b0b8c0"];
 const cylUi={metric:"balance",view:"compare",clr:0};
-const CYH=()=>"cyl:hist:"+profile.value;
+const CYH=()=>"cyl:hist:"+pkey();
 function cylHistLoad(){try{const h=JSON.parse(localStorage.getItem(CYH())||"[]");return Array.isArray(h)?h:[]}catch(e){return[]}}
 function cylHistSave(h){try{localStorage.setItem(CYH(),JSON.stringify(h))}catch(e){}}
 function cylRec(run){const h=cylHistLoad();run.t=Date.now();h.push(run);while(h.length>40)h.shift();cylHistSave(h);cylDraw()}
@@ -1418,7 +1436,7 @@ setTimeout(cylLiveInit,0);profile.addEventListener("change",()=>setTimeout(()=>{
 
 
 // ---- Saved functions ----
-const FNKEY=()=>"fn:"+profile.value;
+const FNKEY=()=>"fn:"+pkey();
 function fnLoad(){try{return JSON.parse(localStorage.getItem(FNKEY())||"[]")}catch(e){return[]}}
 function fnSave(a){try{localStorage.setItem(FNKEY(),JSON.stringify(a))}catch(e){}}
 function fnRender(){
@@ -1618,7 +1636,7 @@ function vinYear(v){
   return y<=lim?y:y-30;
 }
 function vinMake(v){return WMI[v.slice(0,3)]||null}
-const VK=v=>"veh:"+(v||profile.value);
+const VK=v=>"veh:"+(v||pkey());
 function vehLoad(v){try{return JSON.parse(localStorage.getItem(VK(v))||"{}")}catch(e){return{}}}
 function vehSave(){
   const v=$("vVin").textContent,k=/^[A-Z0-9]{17}$/.test(v)?v:null;
@@ -1672,7 +1690,7 @@ const DIR=[
  ["Cluster and media","Instrument cluster","IPC",""],["Cluster and media","Radio / infotainment","APIM",""],["Cluster and media","Telematics","TCU",""],["Cluster and media","Amplifier","AMP",""],
  ["Other","Other module 1","",""],["Other","Other module 2","",""]
 ];
-const DK=()=>"dir:"+profile.value;
+const DK=()=>"dir:"+pkey();
 function dirLoad(){try{return JSON.parse(localStorage.getItem(DK())||"{}")}catch(e){return{}}}
 function dirSave(){const o={};DIR.forEach((d,i)=>{const e=$("da-"+i);if(e&&e.value)o[i]=e.value.toUpperCase()});try{localStorage.setItem(DK(),JSON.stringify(o))}catch(e){}}
 function dirSet(i,a){$("da-"+i).value=a;dirSave();dirState()}
@@ -1706,7 +1724,7 @@ dirBuild();vehLoadUi();
 // ---- Custom sensors ----
 const SYS={engine:"Engine",fuel:"Fuel system",trans:"Transmission",ps:"Power steering",brakes:"Brakes / ABS",ac:"A/C and heater",body:"Body and windows",other:"Other"},SYSKEYS=Object.keys(SYS);
 const foundMods=[],cuMiss={},CUC=["#ffd800","#ff8c00","#00d95a","#ffffff"];
-const CUK=()=>"cust:"+profile.value;
+const CUK=()=>"cust:"+pkey();
 function cuLoad(){try{return JSON.parse(localStorage.getItem(CUK())||"[]")}catch(e){return[]}}
 function cuSave(a){try{localStorage.setItem(CUK(),JSON.stringify(a))}catch(e){}}
 function addRing(id,sys){
@@ -1868,7 +1886,7 @@ $("allCodes").onclick=async()=>{
 };
 profile.addEventListener("change",()=>{cuApply();cuList()});cuApply();cuList();
 // ---- Component self-test ----
-const TSK=()=>"tests:"+profile.value,TSS=()=>"tset:"+profile.value;
+const TSK=()=>"tests:"+pkey(),TSS=()=>"tset:"+pkey();
 const TP=[
  ["Engine","Rev to target RPM, then return to idle",6,170,"rpm",800,"rev"],
  ["Turbo","Turbo actuator: close (more boost)",4,0,"none",0,""],["Turbo","Turbo actuator: open (less boost)",4,0,"none",0,""],["Turbo","Turbo actuator: release control",4,0,"none",0,""],
@@ -1894,7 +1912,7 @@ for(const who of ["Driver","Passenger"]){
 const mkStep=p=>({sys:p[0],name:p[1],secs:p[2],minT:p[3],watch:p[4],delta:p[5],role:p[6],addr:"7E0",setup:"",start:"",stop:""});
 let tList=[],tBusy=false,tAbort=false;const tRep=[];
 function tLoad(){try{const a=JSON.parse(localStorage.getItem(TSK())||"null");if(a&&a.length){
-  if(!localStorage.getItem("tv5:"+profile.value)){for(let i=a.length-1;i>=0;i--)if(/^(Left|Right) mirror move$/.test(a[i].name)&&!a[i].start)a.splice(i,1);for(const p of TP)if(!a.some(x=>x.name===p[1]))a.push(mkStep(p));localStorage.setItem("tv5:"+profile.value,"1");localStorage.setItem(TSK(),JSON.stringify(a))}
+  if(!localStorage.getItem("tv5:"+pkey())){for(let i=a.length-1;i>=0;i--)if(/^(Left|Right) mirror move$/.test(a[i].name)&&!a[i].start)a.splice(i,1);for(const p of TP)if(!a.some(x=>x.name===p[1]))a.push(mkStep(p));localStorage.setItem("tv5:"+pkey(),"1");localStorage.setItem(TSK(),JSON.stringify(a))}
   return a}}catch(e){}return TP.map(mkStep)}
 function tSave(){try{localStorage.setItem(TSK(),JSON.stringify(tList))}catch(e){}}
 function tSet(){try{return JSON.parse(localStorage.getItem(TSS())||"{}")}catch(e){return{}}}
@@ -2782,19 +2800,19 @@ profile.addEventListener("change",()=>{dpEnsure()});
 // ---- Engine: injectors and coils ----
 var numVal={};
 function numFeed(c,v){const n=String(c&&c.name||"").toLowerCase();if(!n)return;if(v==null)delete numVal[n];else numVal[n]=v}
-const ENK=()=>"eng:"+profile.value;
+const ENK=()=>"eng:"+pkey();
 const ENG_LAY={I3:{name:"Inline 3",banks:[3]},I4:{name:"Inline 4",banks:[4]},I5:{name:"Inline 5",banks:[5]},I6:{name:"Inline 6",banks:[6]},V6:{name:"V6 (2 banks of 3)",banks:[3,3]},V8:{name:"V8 (2 banks of 4)",banks:[4,4]}};
 const ENG_BY_N={3:"I3",4:"I4",5:"I5",6:"I6",8:"V8"};
 const ENG_GEN={I3:"1-2-3",I4:"1-3-4-2",I5:"1-2-4-5-3",I6:"1-5-3-6-2-4",V6:"1-2-3-4-5-6",V8:"1-8-7-2-6-5-4-3"};
 const ENG_PROF={f150:{layout:"V8",fo:"1-3-7-2-6-5-4-8",num:"seq"},duramax:{layout:"V8",fo:"1-2-7-8-4-5-6-3",num:"alt"},tacoma:{layout:"I4",fo:"1-3-4-2",num:"seq"},cruze:{layout:"I4",fo:"1-3-4-2",num:"seq"},equinox:{layout:"I4",fo:"1-3-4-2",num:"seq"}};
 function engParseFO(str,n){const a=String(str||"").split(/[^0-9]+/).filter(Boolean).map(Number);if(a.length!==n)return null;const seen=new Set(a);if(seen.size!==n||a.some(x=>x<1||x>n))return null;return a}
-function engDefaults(layout){const n=ENG_LAY[layout].banks.reduce((a,b)=>a+b,0),pf=ENG_PROF[profile.value];
+function engDefaults(layout){const n=ENG_LAY[layout].banks.reduce((a,b)=>a+b,0),pf=cvCur()?null:ENG_PROF[profile.value];
   if(pf&&pf.layout===layout)return{fo:engParseFO(pf.fo,n),num:pf.num};
   return{fo:engParseFO(ENG_GEN[layout],n),num:"seq"}}
 function engFN(k,c){c=c||engLoad();const i=c.firingArr.indexOf(k+1);return i<0?k+1:i+1}
 function engOrd(c){return c.firingArr.map(x=>x-1)}
 function engLoad(){let c={};try{c=JSON.parse(localStorage.getItem(ENK())||"{}")}catch(e){}
-  if(!ENG_LAY[c.layout])c.layout=(c.n&&ENG_BY_N[c.n])||(ENG4.indexOf(profile.value)>=0?"I4":"V8");
+  if(!ENG_LAY[c.layout])c.layout=(c.n&&ENG_BY_N[c.n])||engDefLay();
   c.n=ENG_LAY[c.layout].banks.reduce((a,b)=>a+b,0);
   {const df=engDefaults(c.layout);c.firingArr=engParseFO(c.firing,c.n)||df.fo;c.firing=c.firingArr.join("-");if(c.numbering!=="seq"&&c.numbering!=="alt")c.numbering=df.num}
   c.addr=c.addr||"7E0";c.secs=c.secs||6;c.inj=c.inj||[];c.coil=c.coil||[];return c}
@@ -4959,8 +4977,8 @@ function brBuild(){
   // ABS tools
   const tools=document.createElement("div");tools.className="exact";box.appendChild(tools);
   const g1=document.createElement("div");g1.className="g";const b1=document.createElement("b");b1.textContent="ABS module";g1.appendChild(b1);
-  const ai=document.createElement("input");ai.type="text";ai.id="brAddr";ai.placeholder="Address, e.g. 7B0";ai.setAttribute("aria-label","ABS module address");ai.autocapitalize="characters";ai.autocomplete="off";ai.style.cssText="width:130px;min-height:44px";try{ai.value=localStorage.getItem("brAddr:"+profile.value)||""}catch(e){}
-  ai.onchange=()=>{try{localStorage.setItem("brAddr:"+profile.value,ai.value.trim().toUpperCase())}catch(e){}};g1.appendChild(ai);
+  const ai=document.createElement("input");ai.type="text";ai.id="brAddr";ai.placeholder="Address, e.g. 7B0";ai.setAttribute("aria-label","ABS module address");ai.autocapitalize="characters";ai.autocomplete="off";ai.style.cssText="width:130px;min-height:44px";try{ai.value=localStorage.getItem("brAddr:"+pkey())||""}catch(e){}
+  ai.onchange=()=>{try{localStorage.setItem("brAddr:"+pkey(),ai.value.trim().toUpperCase())}catch(e){}};g1.appendChild(ai);
   const rc=document.createElement("button");rc.textContent="Read ABS codes";rc.id="brCodes";rc.onclick=brCodes;g1.appendChild(rc);tools.appendChild(g1);
   const g2=document.createElement("div");g2.className="g";const b2=document.createElement("b");b2.textContent="Actuator tests";g2.appendChild(b2);
   for(const nm of BR_STEPS){const bt=document.createElement("button");bt.className="tgo";bt.textContent=nm.replace("ABS ","").replace(/^./,c=>c.toUpperCase());bt.disabled=true;bt.setAttribute("aria-label",nm);bt.onclick=()=>brRun(nm);g2.appendChild(bt)}
@@ -5084,7 +5102,7 @@ var BS_MS=30000;
 const DEF_R={volt:[13.5,14.8],ect:[195,220],stft:[-10,10],ltft:[-10,10],oilt:[190,250],egt1a:[0,1200],egt1b:[0,1200],egt2a:[0,1200],egt2b:[0,1200]};
 const NO_CAP=new Set(["rpm","spd","tps","ped","tcmd","tpsb","fuel","o2a","o2b","o2c","o2d"]);
 const BS_SKIP=new Set(["rpm","spd","tps","ped","tcmd","tpsb","fuel","volt","ect","iat","stft","ltft","o2a","o2b","o2c","o2d"]);
-const RK=()=>"rng:"+profile.value,BK=()=>"base:"+profile.value;
+const RK=()=>"rng:"+pkey(),BK=()=>"base:"+pkey();
 function rngLoad(){try{RNG=JSON.parse(localStorage.getItem(RK())||"{}")}catch(e){RNG={}}}
 function rngSave(){try{localStorage.setItem(RK(),JSON.stringify(RNG))}catch(e){}}
 function baseLoad(){try{return JSON.parse(localStorage.getItem(BK())||"{}")}catch(e){return{}}}
@@ -5250,7 +5268,7 @@ const PAR=[
   ["Key fob lock chirp (1 = on, 0 = off)","",/chirp|horn.*lock/,"Body computer setting."]
  ]]
 ];
-const PARK=()=>"par:"+profile.value,PARX=()=>"parx:"+profile.value;
+const PARK=()=>"par:"+pkey(),PARX=()=>"parx:"+pkey();
 function parLoad(k){try{return JSON.parse(localStorage.getItem(k)||(k.startsWith("parx")?"[]":"{}"))}catch(e){return k.startsWith("parx")?[]:{}}}
 function parSave(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function parCur(re){for(const k in numVal)if(re.test(k))return {n:k,v:numVal[k]};for(const k in swVal)if(re.test(k))return {n:k,v:swVal[k]};return null}
@@ -5341,7 +5359,7 @@ parBuild();setInterval(()=>{if(!$("tabSvc").classList.contains("hide"))parRefres
 // ---- Turbo test ----
 var tbSim={on:false,leak:false,stuck:false,over:false,boost:0,t:0,last:0},tbRec=null,tbV=null,tbAng={eng:0,tb:0,fl:0},tbLast=0,tbPk={peak:0,t:null};
 const TB_BASE={f150:"none",duramax:"diesel",tacoma:"gas",cruze:"gas",equinox:"gas"};
-function tbKind(){return TB_BASE[profile.value]||"gas"}
+function tbKind(){const c=cvCur();if(c)return c.turbo?(c.fuel==="diesel"?"diesel":"gas"):"none";return TB_BASE[profile.value]||"gas"}
 function tbWord(){return tbKind()==="diesel"?"VGT vanes":"wastegate"}
 function tbNum(re,not){for(const n in numVal){if(re.test(n)&&!(not&&not.test(n))&&numVal[n]!=null&&isFinite(numVal[n]))return numVal[n]}return null}
 function tbRead(){
@@ -5815,7 +5833,7 @@ function tbFrame(ts){
 tbBuild();profile.addEventListener("change",()=>{tbSim.on=false;tbSim.leak=false;tbSim.stuck=false;tbSim.over=false;tbBuild()});
 // ---- Catalyst test (service and tests) ----
 var catUid=0,catSim={on:false,mode:"clog",side:1},catCfg={dual:false},catRun=null,catRes=null,catInst=[],catLast=0,catAng=0,catHist=[[],[]],catHL=0,catMsgT="",catIn={idle:[null,null],hold:[null,null]};
-function catCfgLoad(){let v=profile.value==="f150";try{const s=localStorage.getItem("cat:cfg:"+profile.value);if(s==="dual")v=true;else if(s==="single")v=false}catch(e){}catCfg.dual=v}
+function catCfgLoad(){let v=profile.value==="f150";try{const s=localStorage.getItem("cat:cfg:"+pkey());if(s==="dual")v=true;else if(s==="single")v=false}catch(e){}catCfg.dual=v}
 function catN(){return catCfg.dual?2:1}
 function catAvgB(a,b,k){let s=0,n=0;for(const x of a){const v=x.b&&x.b[b]?x.b[b][k]:null;if(v!=null&&isFinite(v)){s+=v;n++}}return n?s/n:null}
 function catAvg(a,k){let s=0,n=0;for(const x of a){const v=x[k];if(v!=null&&isFinite(v)){s+=v;n++}}return n?s/n:null}
@@ -5921,7 +5939,7 @@ function catBuild(host){
   intro.textContent=diesel?"This test is for the catalyst on a gasoline truck. On this diesel, watch the DPF differential pressure and the exhaust temperatures in Service, Forced regen instead. You can still run the simulation here to see how the test works.":"Looks for a restricted catalytic converter. It idles the engine, then holds 2,500 rpm for 30 seconds while it watches the intake pressure, the oxygen sensors and, if the truck gives them, exhaust back pressure and the temperatures before and after the converter. You can also type in a gauge reading."+(dual?" With dual exhaust each side (bank) is checked on its own, so it can tell you which converter is the problem.":"");
   root.appendChild(intro);
   const cb=document.createElement("div");cb.className="acbar";root.appendChild(cb);
-  for(const [v,t] of [[false,"Single exhaust"],[true,"Dual exhaust"]]){const b=document.createElement("button");b.textContent=t;b.classList.toggle("sel",catCfg.dual===v);b.setAttribute("aria-pressed",String(catCfg.dual===v));b.onclick=()=>{if(catCfg.dual===v)return;catCfg.dual=v;try{localStorage.setItem("cat:cfg:"+profile.value,v?"dual":"single")}catch(e){}catRun=null;catRes=null;catHist=[[],[]];catInst=[];catBuildAll()};cb.appendChild(b)}
+  for(const [v,t] of [[false,"Single exhaust"],[true,"Dual exhaust"]]){const b=document.createElement("button");b.textContent=t;b.classList.toggle("sel",catCfg.dual===v);b.setAttribute("aria-pressed",String(catCfg.dual===v));b.onclick=()=>{if(catCfg.dual===v)return;catCfg.dual=v;try{localStorage.setItem("cat:cfg:"+pkey(),v?"dual":"single")}catch(e){}catRun=null;catRes=null;catHist=[[],[]];catInst=[];catBuildAll()};cb.appendChild(b)}
   const bar=document.createElement("div");bar.className="acbar";root.appendChild(bar);
   const sb=document.createElement("button");sb.className="simbtn";sb.textContent=catSim.on?"■ Stop simulation":"▶ Simulate";sb.setAttribute("aria-pressed",String(catSim.on));bar.appendChild(sb);
   const mb=[];for(const [k,t] of [["ok","Healthy"],["clog","Clogged"],["worn","Worn out, not clogged"]]){const b=document.createElement("button");b.textContent=t;b.onclick=()=>{catSim.mode=k;if(!catSim.on)sb.onclick();catSyncBtn()};bar.appendChild(b);mb.push([k,b])}
@@ -6031,8 +6049,8 @@ profile.addEventListener("change",()=>{catInst=[];catRun=null;catRes=null;catHis
 const TR_TYPES={"4":["4-speed (Ford 4R70/4R75)",[2.84,1.55,1.00,0.70],2],"6a":["6-speed (Allison 1000)",[3.10,1.81,1.41,1.00,0.71,0.61],2],"6g":["6-speed (GM 6L80)",[4.03,2.36,1.53,1.15,0.85,0.67],3],"8":["8-speed (Toyota / Aisin)",[4.714,3.143,2.106,1.667,1.285,1.000,0.839,0.667],3],"10":["10-speed (Allison 10L1000)",[4.62,2.99,2.15,1.80,1.52,1.28,1.00,0.85,0.69,0.63],4],"6t":["6-speed (GM 6T40 / 6T45)",[4.58,2.96,1.91,1.45,1.00,0.75],3]};
 const TR_DEF={f150:{t:"4",axle:3.55,tire:31.4,fw:true},duramax:{t:"10",axle:3.73,tire:32.7,fw:true},tacoma:{t:"8",axle:3.91,tire:31.5,fw:false},cruze:{t:"6t",axle:2.89,tire:25.3,fw:false,car:true},equinox:{t:"6t",axle:3.17,tire:29.0,fw:false,car:true}};
 var trS={sim:{on:false,mode:"ok"},cfg:{t:"4",axle:3.55,tire:31.4,cal:1},run:null,res:null,ang:{e:0,t:0,o:0,w:0},last:0,msg:"",eng:null,gi:-1,rr:null,hist:[],sm:{g:0,t0:0,from:0},T:0,H:null};
-function trLoad(){const d=TR_DEF[profile.value]||TR_DEF.f150;trS.cfg={t:d.t,axle:d.axle,tire:d.tire,cal:1,fw:!!d.fw,car:!!d.car};try{const j=JSON.parse(localStorage.getItem("tr:cfg:"+profile.value)||"null");if(j&&TR_TYPES[j.t]){trS.cfg.t=j.t;if(j.axle>1)trS.cfg.axle=j.axle;if(j.tire>20)trS.cfg.tire=j.tire;if(j.cal>0.5&&j.cal<2)trS.cfg.cal=j.cal;if(typeof j.fw==="boolean")trS.cfg.fw=j.fw}}catch(e){}}
-function trSave(){try{localStorage.setItem("tr:cfg:"+profile.value,JSON.stringify(trS.cfg))}catch(e){}}
+function trLoad(){const d=TR_DEF[profile.value]||TR_DEF.f150;trS.cfg={t:d.t,axle:d.axle,tire:d.tire,cal:1,fw:!!d.fw,car:!!d.car};try{const j=JSON.parse(localStorage.getItem("tr:cfg:"+pkey())||"null");if(j&&TR_TYPES[j.t]){trS.cfg.t=j.t;if(j.axle>1)trS.cfg.axle=j.axle;if(j.tire>20)trS.cfg.tire=j.tire;if(j.cal>0.5&&j.cal<2)trS.cfg.cal=j.cal;if(typeof j.fw==="boolean")trS.cfg.fw=j.fw}}catch(e){}}
+function trSave(){try{localStorage.setItem("tr:cfg:"+pkey(),JSON.stringify(trS.cfg))}catch(e){}}
 function trEX(){return TR_TYPES[trS.cfg.t][1]}
 function trLock(){return TR_TYPES[trS.cfg.t][2]}
 function trNum(re,not){for(const n in numVal){if(re.test(n)&&!(not&&not.test(n))&&numVal[n]!=null&&isFinite(numVal[n]))return numVal[n]}return null}
@@ -6511,7 +6529,7 @@ function fuFinish(){
   fuUi();fuShowRes();fuBaseInfo();fuDrawChart();fuSay("Check finished.");
 }
 function fuDown(a,n){if(!a||a.length<=n)return a||[];const o=[],k=a.length/n;for(let i=0;i<n;i++)o.push(a[Math.floor(i*k)]);return o}
-function fuBaseKey(){return "fu:base:"+profile.value}
+function fuBaseKey(){return "fu:base:"+pkey()}
 function fuLoadBase(){fuS.base=null;try{const j=JSON.parse(localStorage.getItem(fuBaseKey())||"null");if(j&&j.v===1&&j.met)fuS.base=j}catch(e){}}
 function fuSaveBase(){
   const r=fuS.res;if(!r){fuSay("Run a fuel check first, then save it.");return}
@@ -6611,7 +6629,7 @@ fuLoadBase();try{fuBuild($("fuBox"))}catch(e){}if(typeof setInterval==="function
 // ---- Air flow and throttle check (read-only: only reads live values, never writes or resets anything) ----
 const MFD={f150:5.4,duramax:6.6,tacoma:2.4,cruze:1.4,equinox:1.5};
 const mfS={run:false,t0:0,A:[],B:[],sim:{on:false,mode:"good",t0:0},H:null,res:null,msg:"Engine running, in Park, parking brake on. Press Start check."};
-const mfKey=()=>"mf:cfg:"+profile.value;
+const mfKey=()=>"mf:cfg:"+pkey();
 function mfL(){try{const o=JSON.parse(localStorage.getItem(mfKey())||"null");if(o&&o.L>0.5&&o.L<12)return o.L}catch(e){}return MFD[profile.value]||3}
 const mfDiesel=()=>profile.value==="duramax";
 function mfExp(R,L){if(R.rpm==null||R.map==null)return null;const T=((R.iat!=null?R.iat:77)-32)*5/9+273.15,rho=1.184*(R.map/14.696)*(298.15/T);return L*R.rpm/120*rho*(mfDiesel()?.9:.85)}
@@ -6899,7 +6917,7 @@ function mfFigUpd(host,R,L){
   const cd=R.rpm==null?0:Math.max(.12,120/Math.max(R.rpm,1)*1.5);F.cyl.forEach(c=>{c.style.animationDuration=(cd||1)+"s";c.setAttribute("fill",R.rpm==null?"#4b5560":"#ffb000")});
 }
 
-function mfBaseKey(){return "mf:base:"+profile.value}
+function mfBaseKey(){return "mf:base:"+pkey()}
 function mfBase(){try{return JSON.parse(localStorage.getItem(mfBaseKey())||"null")}catch(e){return null}}
 function mfHistPush(R,L){const n=Date.now(),h=mfS.hist||(mfS.hist=[]);if(h.length&&n-h[h.length-1].t<500)return;if(R.rpm==null&&R.tcmd==null&&R.stft==null)return;const e=mfExp(R,L);h.push({t:n,rpm:R.rpm,stft:R.stft,ltft:R.ltft,tcmd:R.tcmd,ped:R.ped,ratio:(R.maf!=null&&e)?R.maf/e*100:null,vac:(R.map!=null&&R.baro!=null)?(R.baro-R.map)*2.036:null});if(h.length>240)h.shift()}
 function mfLine(h,k,x0,x1,y0,y1,lo,hi,col,w,dash){let d="",pen=false;const n=h.length;for(let i=0;i<n;i++){const v=h[i][k];if(v==null||!Number.isFinite(v)){pen=false;continue}const X=x0+(x1-x0)*(n<2?1:i/(Math.max(n-1,59))),Y=y1-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(y1-y0);d+=(pen?"L":"M")+X.toFixed(1)+","+Y.toFixed(1);pen=true}return d?'<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+(w||2.5)+'" stroke-linejoin="round"'+(dash?' stroke-dasharray="'+dash+'"':"")+'/>':""}
@@ -7009,7 +7027,7 @@ function mfBuild(root){if(!root)return;root.innerHTML="";const H={t:{}};mfS.H=H;
   H.dg=mfEl("div","margin:8px 0");root.appendChild(H.dg);
   mfCompBuild(root,H);
   H.res=mfEl("div","margin:6px 2px");root.appendChild(H.res);
-  {const K="mf:relearn:"+profile.value,box=mfEl("div","margin:10px 0;padding:10px 12px;border:1px solid #5a4a1a;border-radius:12px;background:#17130a");root.appendChild(box);
+  {const K="mf:relearn:"+pkey(),box=mfEl("div","margin:10px 0;padding:10px 12px;border:1px solid #5a4a1a;border-radius:12px;background:#17130a");root.appendChild(box);
    const ld=()=>{try{return JSON.parse(localStorage.getItem(K)||"null")}catch(e){return null}},sv2=v=>{try{if(v)localStorage.setItem(K,JSON.stringify(v));else localStorage.removeItem(K)}catch(e){}};
    const draw=()=>{box.innerHTML="";const r=ld();
     box.appendChild(mfEl("div","font:800 14px system-ui;color:#ffc247",r?"Throttle relearn reminder is ON":"Throttle relearn reminder"));
@@ -7082,7 +7100,7 @@ function mnBuild(){
   const root=$("tabMnu");if(!root)return;root.innerHTML="";
   const el=(t,css,tx)=>{const e=document.createElement(t);if(css)e.style.cssText=css;if(tx!=null)e.textContent=tx;return e};
   const q=document.createElement("input");q.type="search";q.placeholder="Search tools, for example maf, brake, regen, lights";q.setAttribute("aria-label","Search tools");q.style.cssText="width:100%;min-height:48px;font-size:16px;margin:4px 0 10px;box-sizing:border-box";root.appendChild(q);
-  try{if(localStorage.getItem("mf:relearn:"+profile.value)){const bn=el("button","display:block;width:100%;text-align:left;margin:0 0 10px;padding:10px 12px;border-color:#5a4a1a;background:#17130a;color:#ffc247;font:800 14px system-ui","Reminder: throttle relearn may be needed. Tap for details.");bn.onclick=()=>mnGo("S","Air flow and throttle check");root.appendChild(bn)}}catch(e){}
+  try{if(localStorage.getItem("mf:relearn:"+pkey())){const bn=el("button","display:block;width:100%;text-align:left;margin:0 0 10px;padding:10px 12px;border-color:#5a4a1a;background:#17130a;color:#ffc247;font:800 14px system-ui","Reminder: throttle relearn may be needed. Tap for details.");bn.onclick=()=>mnGo("S","Air flow and throttle check");root.appendChild(bn)}}catch(e){}
   const out=el("div");root.appendChild(out);
   const chip=(it)=>{const b=document.createElement("button");b.type="button";b.style.cssText="display:block;text-align:left;width:100%;margin:0;padding:10px 12px;min-height:56px";b.appendChild(el("div","font:800 15px system-ui;color:#e8eef2",it[0]));b.appendChild(el("div","font:600 12px/1.35 system-ui;color:#9aa6af;margin-top:2px",it[1]));b.onclick=()=>mnGo(it[2],it[3]);return b};
   function render(){
@@ -7347,7 +7365,7 @@ async function xtRdyRun(){
 }
 // engine
 function xtSay(t){xtS.msg=t;if(xtS.H&&xtS.H.msg)xtS.H.msg.textContent=t}
-function xtRK(id){return "xt:res:"+profile.value+":"+id}
+function xtRK(id){return "xt:res:"+pkey()+":"+id}
 function xtSaveRes(id,r){if(r.sim)return;try{localStorage.setItem(xtRK(id),JSON.stringify({ts:r.ts||Date.now(),head:r.head,lvl:r.lvl,ev:r.ev}))}catch(e){}}
 function xtLoadRes(id){try{return JSON.parse(localStorage.getItem(xtRK(id))||"null")}catch(e){return null}}
 function xtGpsOn(){const g=xtS.gps;if(g.id!=null)return;g.err="";if(!navigator.geolocation){g.err="This browser has no location support.";return}
@@ -7549,7 +7567,7 @@ function xtFuelFig(host,H){
 
 // ---- Animated pictures for the other system tests ----
 const XT_CAR={f150:{eng:"V8",n:"V8",bat:1,dr:"4wd",dz:false},duramax:{eng:"V8",n:"DURAMAX DIESEL V8",bat:2,dr:"4wd",dz:true},tacoma:{eng:"I4",n:"2.4L TURBO I4",bat:1,dr:"4wd",dz:false},cruze:{eng:"I4",n:"1.4L TURBO I4",bat:1,dr:"fwd",dz:false},equinox:{eng:"I4",n:"1.5L TURBO I4",bat:1,dr:"fwd",dz:false}};
-function xtCar(){return XT_CAR[profile.value]||XT_CAR.f150}
+function xtCar(){const b=XT_CAR[profile.value]||XT_CAR.f150,c=cvCur();if(!c)return b;return Object.assign({},b,{eng:c.eng,lay:c.eng,n:cvEngName(c),dz:c.fuel==="diesel",bat:c.fuel==="diesel"&&c.body==="pickup"?2:1,dr:c.drive==="fwd"?"fwd":"4wd"})}
 function xtCss(){if(document.getElementById("fsCss"))return;const st=document.createElement("style");st.id="fsCss";st.textContent="@keyframes fsflow{to{stroke-dashoffset:-28}}@keyframes fsspin{to{transform:rotate(360deg)}}.fss{animation:fsspin .6s linear infinite}@keyframes fsinj{0%,100%{opacity:0}40%{opacity:.95}}@keyframes fswarn{50%{opacity:.35}}.fsf{stroke-dasharray:8 6;animation:fsflow 1.2s linear infinite}.fsi{opacity:0;animation:fsinj .4s linear infinite}.fsw{animation:fswarn 1s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.fsf,.fsi,.fsw,.fss{animation:none}}.fsp{cursor:pointer}";document.head.appendChild(st)}
 function xtKit(host,H,label){
   xtCss();host.textContent="";
@@ -7563,8 +7581,8 @@ function xtKit(host,H,label){
   K.dash=(d,col,w)=>nv(svg,"path",{d:d,fill:"none",stroke:col,"stroke-width":w||2.5,"stroke-dasharray":"3 5","stroke-linecap":"round",opacity:.85});
   K.spin=(x,y,r,col)=>{const g=nv(svg,"g",{});nv(g,"circle",{cx:x,cy:y,r:r,fill:"#0b0e11",stroke:col||"#aab4bc","stroke-width":2.5});nv(g,"path",{d:"M"+x+" "+(y-r+3)+" L"+x+" "+(y+r-3)+" M"+(x-r+3)+" "+y+" L"+(x+r-3)+" "+y,stroke:col||"#aab4bc","stroke-width":2.5,"stroke-linecap":"round",fill:"none"});g.style.transformBox="fill-box";g.style.transformOrigin="center";g.setAttribute("class","fss");K.SP.push(g);return g};
   K.run=(els,dur,on)=>els.forEach(e=>{e.style.animationDuration=dur.toFixed(2)+"s";e.style.animationPlayState=on?"running":"paused"});
-  K.eng=(x,y,w,h,car)=>{nv(svg,"rect",{x:x,y:y,width:w,height:h,rx:14,fill:"#1c2329",stroke:"#5c6770","stroke-width":3});const v=car.eng==="V8",rows=v?2:1,n=4,fls=[];
-    for(let r=0;r<rows;r++)for(let i=0;i<n;i++){const cx=x+w*(0.16+0.68*i/(n-1)),cy=v?y+h*(r?0.7:0.3):y+h*0.5,rr=Math.min(14,h/7);nv(svg,"circle",{cx:cx,cy:cy,r:rr,fill:"#0b0e11",stroke:"#8a949c","stroke-width":2});const f=nv(svg,"circle",{cx:cx,cy:cy,r:rr-2,fill:"#ffb04d",class:"fsi"});f.style.animationDelay=((r*n+i)*0.07)+"s";fls.push(f);K.FL.push(f)}return fls};
+  K.eng=(x,y,w,h,car)=>{nv(svg,"rect",{x:x,y:y,width:w,height:h,rx:14,fill:"#1c2329",stroke:"#5c6770","stroke-width":3});const BK=(ENG_LAY[car.lay||car.eng]||ENG_LAY.I4).banks,rows=BK.length,v=rows>1,fls=[];
+    for(let r=0;r<rows;r++)for(let i=0,n=BK[r];i<n;i++){const cx=x+w*(0.16+0.68*(n>1?i/(n-1):0.5)),cy=v?y+h*(r?0.7:0.3):y+h*0.5,rr=Math.min(14,h/7,n>1?0.68*w/(n-1)/2.2:14);nv(svg,"circle",{cx:cx,cy:cy,r:rr,fill:"#0b0e11",stroke:"#8a949c","stroke-width":2});const f=nv(svg,"circle",{cx:cx,cy:cy,r:rr-2,fill:"#ffb04d",class:"fsi"});f.style.animationDelay=((r*4+i)*0.07)+"s";fls.push(f);K.FL.push(f)}return fls};
   K.gauge=(cx,cy,r,lab,lo,hi,fmt)=>{nv(svg,"path",{d:"M"+(cx-r*0.866)+" "+(cy+r*0.5)+" A"+r+" "+r+" 0 1 1 "+(cx+r*0.866)+" "+(cy+r*0.5),fill:"none",stroke:"#2b333a","stroke-width":7,"stroke-linecap":"round"});
     const nd=nv(svg,"line",{x1:cx,y1:cy,x2:cx,y2:cy-r+6,stroke:"#ffd27a","stroke-width":3,"stroke-linecap":"round",transform:"rotate(-120 "+cx+" "+cy+")"});nv(svg,"circle",{cx:cx,cy:cy,r:4,fill:"#e8eef2"});
     const vt=K.txt(svg,cx,cy+r*0.62+10,"no reading",10.5,"#e8eef2");K.txt(svg,cx,cy-r-6,lab,9,"#9aa6af");
@@ -7781,7 +7799,7 @@ profile.addEventListener("change",()=>{if(xtS.run)xtFinish(true);xtS.res={};xtS.
 // ---- Alerts (towing and driving) ----
 var alS={cfg:null,sil:{},prev:{},log:[],ac:null,lastB:0,ban:null,H:null,test:0};
 const AL_DEF={f150:{ect:[225,240],trn:[225,250],egt:[0,0]},duramax:{ect:[225,235],trn:[225,245],egt:[1200,1300]},tacoma:{ect:[225,238],trn:[225,245],egt:[0,0]},cruze:{ect:[225,238],trn:[225,245],egt:[0,0]},equinox:{ect:[225,238],trn:[225,245],egt:[0,0]}};
-function alKey(){return "al:cfg:"+profile.value}
+function alKey(){return "al:cfg:"+pkey()}
 function alLoad(){const d=AL_DEF[profile.value]||AL_DEF.f150;alS.cfg={on:false,snd:true,ect:d.ect.slice(),trn:d.trn.slice(),egt:d.egt.slice(),vlo:12.4,vhi:15.3};
   try{const j=JSON.parse(localStorage.getItem(alKey())||"null");if(j){if(typeof j.on==="boolean")alS.cfg.on=j.on;if(typeof j.snd==="boolean")alS.cfg.snd=j.snd;for(const k of ["ect","trn","egt"])if(Array.isArray(j[k])&&j[k].length===2&&j[k].every(isFinite))alS.cfg[k]=j[k].map(Number);for(const k of ["vlo","vhi"])if(isFinite(j[k]))alS.cfg[k]=+j[k]}}catch(e){}}
 function alSave(){try{localStorage.setItem(alKey(),JSON.stringify(alS.cfg))}catch(e){}}
@@ -7830,7 +7848,7 @@ function alBuild(host){
 function alSync(){const H=alS.H;if(!H)return;H.on.textContent=alS.cfg.on?"■ Alarm is ON (tap to turn off)":"▶ Turn alarm on";H.sn.textContent=alS.cfg.snd?"🔊 Sound on":"🔇 Sound off";if(!alS.cfg.on&&Date.now()>=alS.test)alBanner(null)}
 // ---- Vehicle info (Mode 09) ----
 var viS={sim:false,cur:null,prev:null,msg:"",H:null};
-function viKey(){return "vi:"+profile.value}
+function viKey(){return "vi:"+pkey()}
 function viLoad(){try{const j=JSON.parse(localStorage.getItem(viKey())||"null");viS.cur=j&&j.cur||null;viS.prev=j&&j.prev||null}catch(e){viS.cur=null;viS.prev=null}}
 function viHexOf(resp){const parts=[];String(resp).split(/[\r\n]+/).forEach(l=>{const t=l.trim().replace(/^[0-9A-Fa-f]:/,"").replace(/[^0-9A-Fa-f]/g,"").toUpperCase();if(!t||/^[0-9A-F]{3}$/.test(t))return;parts.push(t)});return parts.join("")}
 function viItems(resp,pid,size){const hex=viHexOf(resp),out=[],ch=hex.split("49"+pid).slice(1);
@@ -7988,9 +8006,9 @@ const NET_SC=[
  ["batt","Weak battery or bad ground"],["gw","Gateway failure"],["one","One module offline (ABS)"],["wss","Wheel speed sensor wire shorted"],["pump","Fuel pump failure"],["fan","Cooling fan failure"]
 ];
 var netCfgC=null;
-function netCfgDef(){const p=profile.value;return p==="duramax"?{fuel:"diesel",eng:"V8",drive:"4wd"}:p==="tacoma"?{fuel:"gas",eng:"I4",drive:"4wd"}:(p==="cruze"||p==="equinox")?{fuel:"gas",eng:"I4",drive:"fwd"}:{fuel:"gas",eng:"V8",drive:"2wd"}}
-function netCfg(){if(netCfgC)return netCfgC;let d=netCfgDef();try{const j=JSON.parse(localStorage.getItem("netcfg:"+profile.value)||"null");if(j)d=Object.assign(d,j)}catch(e){}netCfgC=d;return d}
-function netCfgSet(k,v){const c=Object.assign({},netCfg());c[k]=v;netCfgC=c;try{localStorage.setItem("netcfg:"+profile.value,JSON.stringify(c))}catch(e){}netBuild()}
+function netCfgDef(){const cc=cvCur();if(cc)return{fuel:cc.fuel,eng:cc.eng,drive:cvNetDrive(cc.drive)};const p=profile.value;return p==="duramax"?{fuel:"diesel",eng:"V8",drive:"4wd"}:p==="tacoma"?{fuel:"gas",eng:"I4",drive:"4wd"}:(p==="cruze"||p==="equinox")?{fuel:"gas",eng:"I4",drive:"fwd"}:{fuel:"gas",eng:"V8",drive:"2wd"}}
+function netCfg(){if(netCfgC)return netCfgC;let d=netCfgDef();try{const j=JSON.parse(localStorage.getItem("netcfg:"+pkey())||"null");if(j)d=Object.assign(d,j)}catch(e){}netCfgC=d;return d}
+function netCfgSet(k,v){const c=Object.assign({},netCfg());c[k]=v;netCfgC=c;try{localStorage.setItem("netcfg:"+pkey(),JSON.stringify(c))}catch(e){}netBuild()}
 const netInset=y=>{const g=(c,w)=>Math.exp(-((y-c)*(y-c))/(2*w*w));return 34*(g(342,55)+g(1262,55))};
 function netTx(b,left,y){const B=NET_BUS[b];return left?B.x+netInset(y):B.x2-netInset(y)}
 function netTrunkD(b,left){const B=NET_BUS[b];let d="";for(let y=B.y;y<=1410;y+=10)d+=(d?"L":"M")+netTx(b,left,y).toFixed(1)+" "+y;return d}
@@ -8538,6 +8556,82 @@ profile.addEventListener("change",()=>{netSel=null;netTalk=null;netCfgC=null;net
 netBuild();
 setInterval(()=>{if(!netSim.on)netRefresh()},1500);
 if(typeof requestAnimationFrame==="function")requestAnimationFrame(netFrame);
+// ---- Your own vehicles: add, edit, share ----
+function engDefN(){const c=cvCur();if(c)return ENG_LAY[c.eng].banks.reduce((a,b)=>a+b,0);return ENG4.indexOf(profile.value)>=0?4:8}
+function engDefLay(){const c=cvCur();if(c&&ENG_LAY[c.eng])return c.eng;return ENG4.indexOf(profile.value)>=0?"I4":"V8"}
+function cvRender(){try{const cur=pkey();Array.from(profile.options).forEach(o=>{if(o.dataset&&o.dataset.cv)profile.removeChild(o)});
+  cvList().forEach(v=>{const o=document.createElement("option");o.value=v.id;o.textContent=v.name;o.dataset.cv="1";profile.appendChild(o)});
+  if(profile._nset&&Array.from(profile.options).some(o=>o.value===cur))profile._nset(cur)}catch(e){}}
+function cvSelect(id){try{if(profile._nset)profile._nset(id);else profile.value=id;profile.dispatchEvent(new Event("change"))}catch(e){}}
+function cvClean(x){if(!x||typeof x!=="object")return null;const name=String(x.name||"").trim().slice(0,60);if(!name)return null;
+  const body=CV_BODY[x.body]?x.body:null,fuel=x.fuel==="diesel"||x.fuel==="gas"?x.fuel:null,eng=ENG_LAY[x.eng]?x.eng:null,drive=CV_DRV[x.drive]?x.drive:null;
+  if(!body||!fuel||!eng||!drive)return null;return{name:name,body:body,fuel:fuel,eng:eng,drive:drive,turbo:!!x.turbo,notes:String(x.notes||"").slice(0,400)}}
+function cvDescBuiltin(id){const c=XT_CAR[id]||XT_CAR.f150,o=Array.from(profile.options).find(x=>x.value===id);
+  return{name:o?o.textContent:id,body:id==="cruze"?"car":id==="equinox"?"suv":"pickup",fuel:id==="duramax"?"diesel":"gas",eng:c.eng==="V8"?"V8":"I4",drive:c.dr==="fwd"?"fwd":"4wd",turbo:id!=="f150",notes:""}}
+function cvExport(id){const v=cvFind(id)||cvDescBuiltin(id),data={};
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.split(":")[0]==="cv")continue;if(k.split(":").indexOf(id)>0)data[k]=localStorage.getItem(k)}}catch(e){}
+  return JSON.stringify({app:"dashboard-scanner",v:1,from:id,vehicle:{name:v.name,body:v.body,fuel:v.fuel,eng:v.eng,drive:v.drive,turbo:!!v.turbo,notes:v.notes||""},data:data})}
+function cvImport(text){let o;try{o=JSON.parse(text)}catch(e){return"That doesn't look like a vehicle file. Copy all of it, from the first { to the last }."}
+  if(!o||o.app!=="dashboard-scanner"||!o.vehicle)return"That isn't a vehicle file from this dashboard.";
+  const v=cvClean(o.vehicle);if(!v)return"The vehicle details in that file look wrong, so nothing was added.";
+  const id="cv"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),from=String(o.from||"");let n=0;v.id=id;
+  if(o.data&&typeof o.data==="object"&&/^[A-Za-z0-9_]{1,40}$/.test(from)){for(const k of Object.keys(o.data)){const val=o.data[k];if(typeof val!=="string"||val.length>2000000||!/^[A-Za-z0-9_:.\-]{1,120}$/.test(k))continue;
+    const p=k.split(":");if(p[0]==="cv"||p.indexOf(from)<1)continue;try{localStorage.setItem(p.map(s=>s===from?id:s).join(":"),val);n++}catch(e){}}}
+  cvSaveList(cvList().concat([v]));cvRender();cvSelect(id);return"Added "+v.name+(n?" with "+n+" saved setting"+(n===1?"":"s"):"")+"."}
+function cvPanel(){const P=$("cvPanel");if(!P)return;P.textContent="";
+  const E=(t,css,txt)=>{const e=document.createElement(t);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e},
+    B=(txt,fn,cls)=>{const b=E("button",null,txt);b.type="button";if(cls)b.className=cls;b.onclick=fn;return b},
+    row=(lab,el)=>{const d=E("label","display:block;margin:6px 0;font-weight:600");d.appendChild(E("span","display:block;font-size:13px;color:var(--mute)",lab));el.style.cssText+=";width:100%;max-width:420px";d.appendChild(el);return d},
+    sel=(map)=>{const s=document.createElement("select");for(const k in map){const o=document.createElement("option");o.value=k;o.textContent=typeof map[k]==="string"?map[k]:map[k].name;s.appendChild(o)}return s};
+  let editId=null;
+  const box=E("div","border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px;margin:0 0 12px");
+  box.appendChild(E("h2","font-size:18px;margin:0 0 4px","Your own vehicles"));
+  box.appendChild(E("p","margin:0 0 8px;color:var(--mute);font-size:14px","Add any car or truck (a friend's, your sister's). It is saved only in this browser. Standard OBD-II readings and trouble codes work on most vehicles. This app has no wiring map for the exact model, so it uses a general layout for the body and engine you pick, and control commands stay off until you save one yourself."));
+  const nm=document.createElement("input");nm.type="text";nm.placeholder="e.g. 2024 Honda CR-V";nm.maxLength=60;nm.autocomplete="off";
+  const bd=sel(CV_BODY),fu=sel({gas:"Gasoline",diesel:"Diesel"}),en=sel(ENG_LAY),dr=sel(CV_DRV),nt=document.createElement("input");nt.type="text";nt.maxLength=400;nt.placeholder="Optional";nt.autocomplete="off";
+  const tb=document.createElement("input");tb.type="checkbox";tb.style.cssText="width:auto;margin-right:8px";const tl=E("label","display:block;margin:8px 0;font-weight:600");tl.appendChild(tb);tl.appendChild(document.createTextNode?document.createTextNode("Turbocharged or supercharged"):E("span",null,"Turbocharged or supercharged"));
+  en.value="I4";bd.value="suv";
+  box.appendChild(row("Name",nm));box.appendChild(row("Body",bd));box.appendChild(row("Fuel",fu));box.appendChild(row("Engine layout",en));box.appendChild(row("Drive",dr));box.appendChild(tl);box.appendChild(row("Notes",nt));
+  const msg=E("div","margin:8px 0;font-weight:700;white-space:pre-wrap","");
+  const reset=()=>{editId=null;nm.value="";bd.value="suv";fu.value="gas";en.value="I4";dr.value="fwd";tb.checked=false;nt.value="";sv.textContent="Add vehicle"};
+  const sv=B("Add vehicle",()=>{const v=cvClean({name:nm.value,body:bd.value,fuel:fu.value,eng:en.value,drive:dr.value,turbo:tb.checked,notes:nt.value});if(!v){msg.textContent="Type a name first.";return}
+    const L=cvList().slice();if(editId){const i=L.findIndex(x=>x.id===editId);if(i<0){msg.textContent="That vehicle is gone.";return}v.id=editId;L[i]=v;
+      try{localStorage.removeItem("netcfg:"+editId);const k="eng:"+editId,j=JSON.parse(localStorage.getItem(k)||"null");if(j){j.layout=v.eng;delete j.n;localStorage.setItem(k,JSON.stringify(j))}}catch(e){}
+      if(pkey()===editId)netCfgC=null}
+    else{v.id="cv"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36);L.push(v)}
+    cvSaveList(L);cvRender();cvSelect(v.id);msg.textContent=(editId?"Saved changes to ":"Added ")+v.name+". It is selected now.";reset();cvPanel()},"p");
+  const bar=E("div","display:flex;gap:8px;flex-wrap:wrap;margin:8px 0");bar.appendChild(sv);bar.appendChild(B("Clear form",reset));box.appendChild(bar);box.appendChild(msg);
+  const L=cvList();if(L.length){box.appendChild(E("h3","font-size:15px;margin:14px 0 4px","Vehicles you added"));
+    L.forEach(v=>{const r=E("div","display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px");
+      const t=E("div","flex:1 1 200px");t.appendChild(E("div","font-weight:700",v.name));t.appendChild(E("div","font-size:13px;color:var(--mute)",(CV_BODY[v.body]||"")+" · "+cvEngName(v).toLowerCase()+" · "+(CV_DRV[v.drive]||"")));r.appendChild(t);
+      r.appendChild(B("Use",()=>{cvSelect(v.id);msg.textContent="Using "+v.name+"."}));
+      r.appendChild(B("Edit",()=>{editId=v.id;nm.value=v.name;bd.value=v.body;fu.value=v.fuel;en.value=v.eng;dr.value=v.drive;tb.checked=!!v.turbo;nt.value=v.notes||"";sv.textContent="Save changes";msg.textContent="Editing "+v.name+". Change what you need, then tap Save changes.";nm.focus()}));
+      r.appendChild(B("Delete",()=>{if(!confirm("Delete "+v.name+" and everything saved for it on this device?"))return;
+        try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.split(":")[0]!=="cv"&&k.split(":").indexOf(v.id)>0)ks.push(k)}ks.forEach(k=>localStorage.removeItem(k))}catch(e){}
+        const wasCur=pkey()===v.id;cvSaveList(cvList().filter(x=>x.id!==v.id));cvRender();if(wasCur){try{profile._nset("f150");profile.dispatchEvent(new Event("change"))}catch(e){}}cvPanel()}));
+      box.appendChild(r)})}
+  box.appendChild(E("h3","font-size:15px;margin:14px 0 4px","Save or share a vehicle file"));
+  box.appendChild(E("p","margin:0 0 6px;color:var(--mute);font-size:14px","Makes a text file for the vehicle that is selected now: its details and everything you saved for it (sensors, commands, notes). Send it to someone, or keep it as a backup."));
+  const out=document.createElement("textarea");out.readOnly=true;out.rows=4;out.style.cssText="width:100%;font:12px/1.3 ui-monospace,monospace;box-sizing:border-box";
+  const ob=E("div","display:flex;gap:8px;flex-wrap:wrap;margin:6px 0");
+  ob.appendChild(B("Make file text",()=>{out.value=cvExport(pkey());msg.textContent="Made the text for "+(profile.options[profile.selectedIndex]||{}).textContent+". Tap Copy, then paste it into a message or note."}));
+  ob.appendChild(B("Copy",()=>{if(!out.value){msg.textContent="Tap Make file text first.";return}const ok=()=>{msg.textContent="Copied."};
+    try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out.value).then(ok,()=>{out.select();document.execCommand("copy");ok()});return}}catch(e){}try{out.select();document.execCommand("copy");ok()}catch(e){msg.textContent="Press and hold the text, then choose Copy."}}));
+  ob.appendChild(B("Download file",()=>{if(!out.value)out.value=cvExport(pkey());try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out.value],{type:"application/json"}));a.download="vehicle-"+pkey()+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);msg.textContent="If nothing downloaded, use Copy instead."}catch(e){msg.textContent="Downloading isn't available here. Use Copy instead."}}));
+  box.appendChild(ob);box.appendChild(out);
+  box.appendChild(E("h3","font-size:15px;margin:14px 0 4px","Load a vehicle file"));
+  const inp=document.createElement("textarea");inp.rows=4;inp.placeholder="Paste the file text here";inp.style.cssText="width:100%;font:12px/1.3 ui-monospace,monospace;box-sizing:border-box";
+  const ib=E("div","display:flex;gap:8px;flex-wrap:wrap;margin:6px 0");
+  ib.appendChild(B("Load pasted text",()=>{const r=cvImport(inp.value.trim());msg.textContent=r;if(/^Added/.test(r)){inp.value="";cvPanel()}}));
+  const fi=document.createElement("input");fi.type="file";fi.accept=".json,.txt,application/json,text/plain";
+  fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const r=cvImport(String(rd.result||"").trim());msg.textContent=r;if(/^Added/.test(r))cvPanel()};rd.onerror=()=>{msg.textContent="Couldn't read that file."};rd.readAsText(f)};
+  ib.appendChild(fi);box.appendChild(inp);box.appendChild(ib);
+  const cl=B("Close",()=>{P.style.display="none"});box.appendChild(cl);
+  P.appendChild(box)}
+(function(){try{cvRender();const b=$("cvBtn");if(b)b.onclick=()=>{const P=$("cvPanel");if(!P)return;if(P.style.display==="none"||!P.style.display){cvPanel();P.style.display="block";P.scrollIntoView&&P.scrollIntoView({block:"nearest"})}else P.style.display="none"};
+  profile.addEventListener("change",()=>{try{localStorage.setItem("cv:last",pkey())}catch(e){}});
+  const last=localStorage.getItem("cv:last");if(last&&last!==pkey()&&Array.from(profile.options).some(o=>o.value===last)){profile._nset?profile._nset(last):0;profile.dispatchEvent(new Event("change"))}}catch(e){}})();
+
 </script>
 </body>
 </html>
