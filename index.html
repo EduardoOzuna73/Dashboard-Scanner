@@ -8129,7 +8129,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,TAU=Math.PI*2,
   M(S,"rect",{x:0,y:0,width:860,height:452,fill:"url(#mGrid)"});
   const bolt=(g,x,y,r)=>{r=r||3.4;M(g,"circle",{cx:x,cy:y,r:r,fill:"#aab4bb",stroke:"#2b343b","stroke-width":.8});M(g,"polygon",{points:[0,1,2,3,4,5].map(i=>f1(x+r*.62*Math.cos(i*Math.PI/3))+","+f1(y+r*.62*Math.sin(i*Math.PI/3))).join(" "),fill:"#5c6770"})};
   const lab=(x,y,t,a)=>M(S,"text",{x:x,y:y,"text-anchor":a||"middle",fill:"#b9c3ca","font-size":8.5,"font-weight":800,stroke:"#05080a","stroke-width":2.6,"paint-order":"stroke"},t);
-  const CY=255,R=16,LR=60,DK=160,CX=[326,392,458,524],PH=[0,2,3,1],cyl=[];
+  const CY=255,R=16,LR=60,DK=160,CX=[326,392,458,524],PH=[0,1,3,2],cyl=[];
   /* ---- firewall, frame, mounts ---- */
   M(S,"rect",{x:0,y:0,width:40,height:452,fill:"url(#mAV)",stroke:"#3a454e"});for(const yy of [30,150,270,330])bolt(S,20,yy,3);M(S,"rect",{x:36,y:0,width:4,height:452,fill:"#000","fill-opacity":.25});
   M(S,"ellipse",{cx:430,cy:342,rx:330,ry:9,fill:"#000","fill-opacity":.35});
