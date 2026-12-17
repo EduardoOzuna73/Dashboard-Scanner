@@ -7453,7 +7453,7 @@ function xtFwdGears(e){const c=(typeof SH!=="undefined"&&SH.cfg)||shBase(),n=c.g
   else if(e>=13&&e<15){sel="N"}
   else if(e>=15){sel="D";const u=e<52?(e-15)/37:1;spd=e<55?vf*Math.pow(u,0.85):vf*Math.max(0,1-(e-55)/5);if(e>=59.5)spd=0}
   if(sel==="D"){const dn=e>=55;let g=0;for(let i=0;i<thr.length;i++)if(spd>=thr[i]*(dn?0.6:1))g=i+1;gi=g}
-  const rpm=sel==="D"?Math.max(750,K(gi)*spd):sel==="R"?Math.max(750,rk*spd):750,rear=Math.max(0,spd*c.ax*336.13/c.d+4*xtNz(e,1)*(spd>0?1:0)),rng=e<5?0:1,eng=rng>=1&&e>6;
+  const rpm=sel==="D"?Math.max(750,K(gi)*spd):sel==="R"?Math.max(750,rk*spd):750,rear=Math.max(0,spd*c.ax*336.13/c.d+4*xtNz(e,1)*(spd>0?1:0)),rng=e<15?0:1,eng=rng>=1&&e>15.5;
   return{spd:spd,dir:dir,sel:sel,gear:sel==="D"?gi+1:null,rpm:rpm,rng:rng,rear:rear,front:eng?Math.max(0,rear*(1+0.02*xtNz(e,2))):Math.max(0,rear*0.02)}}
 function xtNz(e,k){return Math.sin(e*7.3+k*3.1)*Math.cos(e*2.1+k)}
 function xtLin(a){const n=a.length;if(n<3)return 0;let sx=0,sy=0,sxy=0,sxx=0;for(const p of a){sx+=p[0];sy+=p[1];sxy+=p[0]*p[1];sxx+=p[0]*p[0]}const d=n*sxx-sx*sx;return d?(n*sxy-sx*sy)/d:0}
