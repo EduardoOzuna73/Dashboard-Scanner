@@ -7527,7 +7527,7 @@ const XT=[
  note:"Graphs the coolant temperature from a cold start. It looks for a thermostat stuck open (never warms up, wastes fuel), a thermostat that sticks or swings, and an engine that overheats, especially while idling or towing. It only reads temperature. If your truck has a belt-driven fan, also run the Fan clutch test.",
  steps:"Start with a cold engine (sat for several hours) and tap Start, then start the engine. Idle for about 3 minutes, drive normally for about 6 minutes, then sit at idle for a couple of minutes (parked, in Park). Tap Stop. In a hurry? A 10 minute run is enough. Towing: run this while towing to watch for overheating.",
  modes:[["ok","Healthy"],["open","Thermostat stuck open"],["hot","Overheats at idle"],["swing","Thermostat sticking"],["gasket","Bad head gasket"]],
- sim:function(m,e){const t=e*8;let ect=195-85*Math.exp(-t/130);if(m==="open")ect=162-52*Math.exp(-t/130);if(m==="swing"&&t>300)ect+=20*Math.sin((t-300)/40);if(m==="hot"&&t>480)ect+=(t-480)*0.25;if(m==="gasket"&&t>230){const ph=(t-230)%110;ect+=Math.min(30,(t-230)*0.08)+(ph<18?30*Math.sin(ph/18*Math.PI):0)}const idle=t<200||t>480,spd=idle?0:46+4*Math.sin(t/30);return{ect:ect+0.4*xtNz(e,1),spd:spd,rpm:idle?720:1800}},
+ sim:function(m,e){const t=e*8;let ect=195-85*Math.exp(-t/130);if(m==="open")ect=162-52*Math.exp(-t/130);if(m==="swing"&&t>300)ect+=20*Math.sin((t-300)/40);if(m==="hot"&&t>480)ect+=(t-480)*0.4;if(m==="gasket"&&t>230){const ph=(t-230)%110;ect+=Math.min(30,(t-230)*0.08)+(ph<18?30*Math.sin(ph/18*Math.PI):0)}const idle=t<200||t>480,spd=idle?0:46+4*Math.sin(t/30);return{ect:ect+0.4*xtNz(e,1),spd:spd,rpm:idle?720:1800}},
  read:function(){return{ect:LIVE.ect,spd:LIVE.spd,rpm:LIVE.rpm}},
  tiles:[["ect","COOLANT °F",s=>s.ect==null?"—":String(Math.round(s.ect))],["spd","SPEED mph",s=>s.spd==null?"—":String(Math.round(s.spd))],["rpm","ENGINE RPM",s=>s.rpm==null?"—":String(Math.round(s.rpm))]],
  rows:[{k:"ect",t:"Coolant (°F) · green band is the normal running range",lo:100,hi:250,c:"#ff8c00",band:[185,215]},{k:"spd",t:"Speed (mph)",lo:0,hi:80,c:"#ffd800"}],
@@ -8125,56 +8125,6 @@ XTSC.fwd=(K,car)=>{const S=K.svg,tx=K.txt,wh=[];
     const sev={},ln=[];if(rng!=null&&rng>=1&&rear>6){const r=h.slice(-12).filter(p=>p.rear>6&&p.rng>=1);if(r.length>=8&&r.every(p=>p.front<0.2*p.rear)){sev.fshaft=3;sev.fdiff=2;ln.push("The truck is in 4WD but the front shaft is almost still.")}}
     return{sev:sev,lines:ln}}}};
 // ---- Cooling system ----
-XTSC.cool=(K,car)=>{const S=K.svg,tx=K.txt;
-  const D=S.querySelector("defs"),GR=(id,x1,y1,x2,y2,st)=>{const g=nv(D,"linearGradient",{id:id,x1:x1,y1:y1,x2:x2,y2:y2});st.forEach(a=>nv(g,"stop",{offset:a[0],"stop-color":a[1]}))};
-  GR("cCast","0","0","0","1",[[0,"#7b8791"],[.15,"#46525b"],[.6,"#222a31"],[1,"#0f1418"]]);GR("cTank","0","0","1","0",[[0,"#3a444b"],[.2,"#c9d2d8"],[.45,"#f2f6f8"],[.7,"#8d99a1"],[1,"#2b343a"]]);GR("cBlade","0","0","1","1",[[0,"#e7fbff"],[.5,"#7fd8ff"],[1,"#1f5f7a"]]);
-  const bolt=(g,x,y,r)=>{r=r||2.4;nv(g,"circle",{cx:x,cy:y,r:r,fill:"#aab4bb",stroke:"#1b2227","stroke-width":.8});nv(g,"path",{d:"M"+(x-r*.55)+" "+y+" H"+(x+r*.55),stroke:"#1b2227","stroke-width":.9})},
-    spinG=(x,y,r)=>{const g=nv(S,"g",{class:"fss"});g.style.transformBox="fill-box";g.style.transformOrigin="center";nv(g,"circle",{cx:x,cy:y,r:r,fill:"none",stroke:"none"});return g};
-  K.eng(250,150,230,150,car);tx(S,405,322,car.n+" ENGINE",10,"#9aa6af");
-  {const BK=(ENG_LAY[car.lay||car.eng]||ENG_LAY.I4).banks,rows=BK.length,v=rows>1,x=250,y=150,w=230,h=150;K.jk=[];for(let r=0;r<rows;r++)for(let i=0,n=BK[r];i<n;i++){const cx=x+w*(0.16+0.68*(n>1?i/(n-1):0.5)),cy=v?y+h*(r?0.7:0.3):y+h*0.5,rr=Math.min(14,h/7,n>1?0.68*w/(n-1)/2.2:14);K.jk.push(nv(S,"circle",{cx:cx,cy:cy,r:rr+7.5,fill:"none",stroke:"#4da3ff","stroke-width":3.4,"stroke-opacity":.8,"stroke-dasharray":"2.5 3"}))}}
-  tx(S,365,170,"WATER JACKET",7.5,"#7fd8ff");
-  const hot=[K.fl("M440 142 L440 96 L84 96 L84 134","#ff8a3d",6)],cold=[K.fl("M84 320 L84 372 L270 372 L270 300","#4da3ff",6)],byp=[K.fl("M470 142 L530 142 L530 336 L292 336 L292 300","#ff8a3d",4)];
-  for(const p of [[84,138,1],[84,316,1],[84,100,1],[270,302,1],[292,302,1],[440,128,1],[470,148,1]])nv(S,"rect",{x:p[0]-6,y:p[1]-2.5,width:12,height:5,rx:2,fill:"url(#qCh)",stroke:"#1b2227","stroke-width":.8});
-  K.part("radiator","Radiator","Cools the coolant with air. A clogged or leaking radiator, a stuck-shut thermostat or a failed fan causes overheating, mostly at idle and in traffic. Check: the fins for bugs and debris, the cap, and the hoses for soft or collapsed spots.",g=>{const o=nv(g,"rect",{x:60,y:150,width:50,height:154,rx:3,fill:"#0c1318",stroke:"#5c6770","stroke-width":2.5});for(let xx=64;xx<108;xx+=5)nv(g,"path",{d:"M"+xx+" 152 V302",stroke:"#aab4bb","stroke-width":1.6,"stroke-opacity":.75});for(let yy=154;yy<302;yy+=4)nv(g,"path",{d:"M62 "+yy+" H108",stroke:"#3a444b","stroke-width":1.3,"stroke-opacity":.9});K.rc=nv(g,"rect",{x:60,y:150,width:50,height:154,rx:3,fill:"#4da3ff","fill-opacity":.2});
-    for(const ty of [132,304]){nv(g,"rect",{x:56,y:ty,width:58,height:18,rx:5,fill:"url(#cTank)",stroke:"#2b343a","stroke-width":1.6});for(const bx of [62,108])bolt(g,bx,ty+9,2);nv(g,"rect",{x:60,y:ty+3,width:50,height:2,fill:"#fff","fill-opacity":.45})}nv(g,"rect",{x:73,y:120,width:24,height:12,rx:3,fill:"url(#qSt)",stroke:"#2b343b","stroke-width":1.4});nv(g,"circle",{cx:85,cy:126,r:2.6,fill:"#10161a"});tx(g,85,342,"RADIATOR",9.5);return[o]});
-  nv(S,"rect",{x:108,y:182,width:84,height:90,rx:10,fill:"url(#qCov)",stroke:"#5c6770","stroke-width":2.5});for(const p of [[114,188],[186,188],[114,266],[186,266]])bolt(S,p[0],p[1],2.2);nv(S,"circle",{cx:150,cy:227,r:42,fill:"#05080a",stroke:"url(#qCh)","stroke-width":3});
-  K.fanG=spinG(150,227,40);for(let q=0;q<7;q++){nv(K.fanG,"path",{d:"M150 219 C141 209 141 197 153 190 C163 196 162 209 157 219 Z",fill:"url(#cBlade)",stroke:"#bff3ff","stroke-width":.9,"stroke-opacity":.8,transform:"rotate("+(q*360/7)+" 150 227)"})}nv(K.fanG,"circle",{cx:150,cy:227,r:11,fill:"url(#qSt)",stroke:"#1b2227","stroke-width":1.5});for(let q=0;q<8;q++){const a=q*Math.PI/4;nv(K.fanG,"circle",{cx:150+7*Math.cos(a),cy:227+7*Math.sin(a),r:1.1,fill:"#10161a"})}nv(K.fanG,"circle",{cx:150,cy:227,r:3,fill:"#e8eef2",stroke:"#1b2227"});
-  K.part("fan","Cooling fan","Pulls air through the radiator when the truck is slow or the engine is hot. A fan that never starts overheats in traffic. Check: its fuse, relay, connector and motor (or the clutch on a belt-driven fan).",g=>{const o=nv(g,"circle",{cx:150,cy:227,r:42,fill:"none",stroke:"#5c6770","stroke-width":3});tx(g,150,290,"FAN",9.5);return[o]});
-  K.part("pump","Water pump","Circulates the coolant. A weak pump, or one with a slipping or broken impeller, causes overheating and a heater that blows cold. Check: weep marks at the pump, a wobbling pulley, or a squeal.",g=>{const o=nv(g,"circle",{cx:280,cy:290,r:23,fill:"url(#cCast)",stroke:"#5c6770","stroke-width":3});for(let q=0;q<8;q++){const a=q*Math.PI/4+.2;bolt(g,280+19*Math.cos(a),290+19*Math.sin(a),1.9)}nv(g,"circle",{cx:280,cy:290,r:14.5,fill:"#05080a",stroke:"#46525b","stroke-width":1.5});
-    K.impG=spinG(280,290,13);g.appendChild(K.impG);for(let q=0;q<8;q++)nv(K.impG,"path",{d:"M280 290 C277 283 279 277 286 276 C285 282 284 286 282 290 Z",fill:"url(#qCh)",stroke:"#1b2227","stroke-width":.6,transform:"rotate("+(q*45)+" 280 290)"});nv(K.impG,"circle",{cx:280,cy:290,r:3,fill:"#e8eef2",stroke:"#1b2227"});tx(g,280,326,"WATER PUMP",8.5);return[o]});
-  K.part("tstat","Thermostat","Stays closed while the engine is cold so it warms quickly, then opens near the rated temperature to let coolant through the radiator. Stuck open: never warms up and the heater is weak. Stuck closed: overheats.",g=>{const o=nv(g,"rect",{x:420,y:126,width:62,height:28,rx:7,fill:"url(#cCast)",stroke:"#5c6770","stroke-width":2.5});for(const p of [[426,131],[476,131],[426,149],[476,149]])bolt(g,p[0],p[1],1.9);nv(g,"rect",{x:432,y:130,width:38,height:12,rx:3,fill:"#05080a",stroke:"#46525b"});
-    nv(g,"path",{d:"M440 142 L444 138 L448 142 L452 138 L456 142 L460 138 L464 142",fill:"none",stroke:"#aab4bb","stroke-width":1.2});K.tv=nv(g,"g",{});nv(K.tv,"rect",{x:436,y:138,width:24,height:3.4,rx:1.4,fill:"url(#qCh)",stroke:"#1b2227","stroke-width":.8});K.ts=tx(g,451,150,"CLOSED",8.5,"#ffd27a");tx(g,451,118,"THERMOSTAT",8.5);return[o]});
-  K.part("reservoir","Coolant tank (overflow tank)","The coolant expands as it heats and the extra moves into this tank; as it cools it is drawn back. Normal: the level sits between MIN and MAX (a little higher when hot), the cap holds about 15 to 16 psi, and there are no bubbles. With a failing head gasket, combustion gas leaks into the coolant and pressurizes the whole system: the level rises as coolant is pushed into the tank, the tank bubbles, and hoses get hard. When the pressure passes the cap's rating the relief valve opens and coolant is blown out, the level drops, and the engine overheats because there is no longer enough coolant. Check by hand with the engine COLD (never open the cap hot): the level, bubbles with the engine running, a swollen or rock-hard upper hose, coolant on the ground or under the cap, and a sweet smell. The picture is an illustration from the temperature pattern, because trucks do not report the tank level.",g=>{const o=nv(g,"rect",{x:110,y:10,width:110,height:70,rx:10,fill:"#14202a",stroke:"#5c6770","stroke-width":3});K.lv=nv(g,"rect",{x:114,y:76,width:102,height:0,rx:6,fill:"#59d37a",opacity:.45});
-    [["MAX",29.5],["MIN",57.4]].forEach(m=>{nv(g,"path",{d:"M114 "+m[1]+" L216 "+m[1],stroke:"#9aa6af","stroke-width":1.5,"stroke-dasharray":"4 3"});tx(g,226,m[1]+3,m[0],8,"#9aa6af","start")});
-    nv(g,"rect",{x:148,y:3,width:34,height:8,rx:3,fill:"#232c33",stroke:"#8a949c","stroke-width":2});tx(g,165,96,"",8);
-    K.bub=[[130,68],[150,70],[172,66],[190,70],[205,64],[140,50],[180,48]].map((q,i)=>{const c=nv(g,"circle",{cx:q[0],cy:q[1],r:3.5,fill:"none",stroke:"#e8f7ff","stroke-width":2,class:"fsi"});c.style.animationDelay=(i*0.17)+"s";return c});
-    K.sp=[[230,8],[244,3],[258,10],[238,18],[252,20]].map((q,i)=>{const c=nv(g,"circle",{cx:q[0],cy:q[1],r:3.5,fill:"#59d37a",class:"fsi"});c.style.animationDelay=(i*0.09)+"s";c.style.animationDuration=".5s";return c});
-    tx(g,165,92,"COOLANT TANK",8.5);return[o]});
-  nv(S,"path",{d:"M165 80 L165 96",stroke:"#4da3ff","stroke-width":3});
-  nv(S,"rect",{x:262,y:20,width:150,height:12,rx:5,fill:"#10161a",stroke:"#3a444b","stroke-width":2});K.pbar=nv(S,"rect",{x:263,y:21,width:0,height:10,rx:4,fill:"#3ddc84"});tx(S,262,15,"TANK PRESSURE (illustration)",8,"#8a949c","start");
-  K.ls=tx(S,262,52,"LEVEL: OK",12,"#3ddc84","start",900);K.lt=tx(S,262,67,"",9,"#c9d2d8","start",700);
-  K.part("gasket","Head gasket","The seal between the engine block and the cylinder head. When it fails, hot combustion gas can enter the coolant (temperature spikes, bubbles in the tank, overheating) or coolant can enter a cylinder (white smoke, a misfire) or the oil (milky oil). This test only sees the temperature signs. Confirm with a combustion-leak (block) test or a pressure test.",g=>{const o=nv(g,"path",{d:"M252 150 L478 150",stroke:"#8a949c","stroke-width":5,"stroke-dasharray":"10 4",fill:"none","stroke-linecap":"round"});tx(g,365,141,"HEAD GASKET",8.5,"#9aa6af");return[o]});
-  K.part("tail","Exhaust tailpipe","White, sweet-smelling smoke that keeps coming after warm-up can be coolant burning in the cylinders. Look and smell by hand: this test cannot see it.",g=>{const o=nv(g,"rect",{x:560,y:372,width:200,height:18,rx:8,fill:"#232c33",stroke:"#5c6770","stroke-width":2.5});tx(g,660,408,"TAILPIPE",8.5);K.puf=[772,790,808].map((x,i)=>{const c=nv(g,"circle",{cx:x,cy:381,r:7+i*2,fill:"#e8eef2",class:"fsi"});c.style.animationDelay=(i*0.25)+"s";c.style.animationDuration="1.4s";return c});return[o]});
-  K.gg=K.gauge(660,200,62,"COOLANT °F",100,260);K.tt=tx(S,660,306,"",11,"#c9d2d8");K.tt.setAttribute("font-weight",700);
-  K.legend([["#ff8a3d","hot coolant out of engine"],["#4da3ff","cooled coolant back"],["#ff3b30","too hot"]]);
-  return{map:[[/Never reached|too cool|swung/,["tstat"]],[/climbed|Peak coolant|hot/,["radiator","fan","pump","tstat"]],[/spiked sharply/,["gasket","reservoir","tail"]]],
-   upd:(s,h)=>{const t=s.ect,rpm=xtN(s.rpm,0),run=rpm>=300,open=t!=null&&t>=182,hotT=t!=null&&t>=225;K.gg.set(t,v=>Math.round(v)+" °F");
-    K.run(byp,Math.max(0.35,1.5-rpm/2000),run&&!open);K.run(hot,Math.max(0.35,1.5-rpm/2000),run&&open);K.run(cold,Math.max(0.35,1.5-rpm/2000),run&&open);
-    hot.forEach(e=>e.setAttribute("stroke",hotT?"#ff3b30":"#ff8a3d"));byp.forEach(e=>e.setAttribute("stroke",hotT?"#ff3b30":"#ff8a3d"));
-    const fanOn=t!=null&&t>=208;K.run([K.fanG],0.3,fanOn);K.run([K.impG],Math.max(0.3,1.2-rpm/2500),run);{const jc=hotT?"#ff3b30":t==null?"#4da3ff":t>=208?"#ffb04d":t>=182?"#ffd27a":"#4da3ff";K.jk.forEach(e=>e.setAttribute("stroke",jc));K.rc.setAttribute("fill",jc);K.tv.setAttribute("transform","rotate("+(open?-50:0)+" 436 140)")};K.ts.textContent=t==null?"—":open?"OPEN":"CLOSED";K.tt.textContent=t==null?"":(open?"THERMOSTAT OPEN":"THERMOSTAT CLOSED");
-    let gk=false;if(h.length>=10){let le=-1e9,n=0;for(let i=Math.max(0,h.length-80);i<h.length;i++){const a=h[i];if(a.ect==null||a.ect<190)continue;for(let j=i+1;j<h.length&&h[j].t-a.t<=25;j++){if(h[j].ect!=null&&h[j].ect-a.ect>=14){if(h[j].t-le>40){le=h[j].t;n++}break}}}gk=n>=1&&t!=null&&t>=205}else if(!xtS.run&&xtS.sim.on&&xtS.sim.mode==="gasket"&&t!=null&&t>=205)gk=true;
-    const tk=K.tk||(K.tk={p:0,base:.55,burst:0,last:null});
-    if(!gk&&(t==null||t<195)){tk.p=0;tk.base=.55;tk.burst=0;tk.last=null}
-    else if(gk){const d=tk.last!=null&&t!=null?t-tk.last:0;if(d>0)tk.p+=d*0.02;tk.p=Math.max(0,tk.p-0.004);if(tk.burst>0)tk.burst--;if(tk.p>=0.95){tk.p=0.15;tk.burst=8;tk.base=Math.max(0.08,tk.base-0.3)}}
-    tk.last=t;const lvl=Math.max(0,Math.min(1,tk.base+tk.p*0.4)),low=lvl<0.35||tk.base<0.3,high=lvl>0.75,bursting=tk.burst>0;
-    K.lv.setAttribute("height",lvl*62);K.lv.setAttribute("y",76-lvl*62);K.lv.setAttribute("fill",low?"#ff6b5e":"#59d37a");
-    K.pbar.setAttribute("width",Math.min(1,tk.p)*148);K.pbar.setAttribute("fill",tk.p>=0.8?"#ff5a4d":tk.p>=0.45?"#ffc400":"#3ddc84");
-    K.ls.textContent=bursting?"RELIEF OPEN: COOLANT BLOWN OUT":low?"LEVEL: LOW":lvl>0.95?"LEVEL: OVERFLOWING":high?"LEVEL: HIGH (pushed up)":"LEVEL: OK";K.ls.setAttribute("fill",bursting||low||lvl>0.95?"#ff5a4d":high?"#ffc400":"#3ddc84");
-    K.lt.textContent=bursting?"pressure passed the cap rating and coolant escaped":low?"not enough coolant left: it will overheat":high?"gas pressure is pushing coolant into the tank":gk?"watch for bubbles and a rising level":"";
-    K.run(K.bub,1.2,gk&&lvl>0.15);K.run(K.puf,1.4,gk);K.run(K.sp,0.5,bursting);K.bub.concat(K.puf).forEach(e=>e.style.visibility=gk?"visible":"hidden");K.sp.forEach(e=>e.style.visibility=bursting?"visible":"hidden");
-    const sev={},ln=[];if(gk){sev.gasket=3;sev.reservoir=bursting||low?3:2;sev.tail=2;ln.push("Temperature is spiking: combustion gas may be pushing coolant out (possible head gasket). Check the coolant tank for bubbles.")}
-    if(bursting)ln.push("Pressure relief opened: coolant is being blown out of the tank.");else if(low&&gk)ln.push("Coolant level has dropped: the engine will overheat. Let it cool, then check the level.");if(t!=null){if(t>=235){sev.radiator=3;sev.fan=2;sev.pump=2;ln.push("Coolant "+Math.round(t)+" °F: overheating. Pull over safely and let it cool.")}else if(t>=225){sev.radiator=2;sev.fan=2;ln.push("Coolant "+Math.round(t)+" °F: getting too hot.")}}
-    return{sev:sev,lines:ln}}}};
 XTSC.fan=(K,car)=>{const S=K.svg,tx=K.txt,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1);
   const spir=(cx,cy,r0,r1,tn)=>{let d="";const n=tn*24;for(let i=0;i<=n;i++){const a=i/24*Math.PI*2,r=r0+(r1-r0)*i/n;d+=(i?"L":"M")+(cx+r*Math.cos(a)).toFixed(1)+" "+(cy+r*Math.sin(a)).toFixed(1)}return d};
   M(S,"rect",{x:24,y:24,width:404,height:322,rx:14,fill:"#10161a",stroke:"#25323b","stroke-width":1.5});M(S,"rect",{x:440,y:24,width:396,height:322,rx:14,fill:"#10161a",stroke:"#25323b","stroke-width":1.5});
@@ -8238,7 +8188,7 @@ XTSC.fan=(K,car)=>{const S=K.svg,tx=K.txt,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFix
     if(run&&state==="NOT COOLING ENOUGH"){sev.clutch=2;sev.fan=2;ln.push("Coolant is "+Math.round(t)+"°F and still climbing: the fan may not be pulling enough air.")}
     return{sev:sev,lines:ln,now:{clutch:on?"inferred from the temperature: "+state.toLowerCase():"engine off",fan:on?"estimated speed: "+(fs>=.8?"near pump speed":fs>=.5?"part speed":"slow"):"engine off",pump:on?Math.round(rpm)+" rpm engine":"engine off",coil:t==null?"no reading":"air is "+(t>=205?"hot (valve should open)":"cool (valve closed)"),body:eng>=.8?"fluid in the working chamber":"fluid in the reservoir",radiator:t==null?"no reading":Math.round(t)+" °F coolant"}}}}};
 // ---- Starting and idle ----
-XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMode,FUEL=!!K.fuelMode,RDY=!!K.rdyMode,PL=BAT||RDY,two2=BAT&&car.bat===2,TAU=Math.PI*2,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1);
+XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMode,FUEL=!!K.fuelMode,RDY=!!K.rdyMode,COOL=!!K.coolMode,PL=BAT||RDY||COOL,two2=BAT&&car.bat===2,TAU=Math.PI*2,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1);
   const D=M(S,"defs",{}),G=(id,x1,y1,x2,y2,st)=>{const g=M(D,"linearGradient",{id:id,x1:x1,y1:y1,x2:x2,y2:y2});st.forEach(a=>M(g,"stop",{offset:a[0],"stop-color":a[1],"stop-opacity":a[2]==null?1:a[2]}))};
   G("mAH","0","0","1","0",[[0,"#56616a"],[.22,"#aab5bc"],[.45,"#eef2f5"],[.7,"#9aa5ad"],[1,"#505b64"]]);
   G("mAV","0","0","0","1",[[0,"#d3dade"],[.3,"#a1acb4"],[1,"#4f5a63"]]);
@@ -8300,7 +8250,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
   CX.forEach((cx,i)=>{const o={cx:cx};
     M(S,"rect",{x:cx-26,y:DK,width:52,height:66,fill:"#59646d"});M(S,"rect",{x:cx-26,y:DK,width:52,height:66,fill:"#000","fill-opacity":.2});
     o.bore=M(S,"rect",{x:cx-21,y:DK,width:42,height:66,fill:"#06090b",stroke:"none","stroke-width":2.5});
-    for(const sx of [-26,21])M(S,"rect",{x:cx+sx,y:DK,width:5,height:66,fill:"url(#mW)",opacity:.9});
+    for(const sx of [-26,21]){const jw=M(S,"rect",{x:cx+sx,y:DK,width:5,height:66,fill:"url(#mW)",opacity:.9});if(K.wj)K.wj.push(jw);if(COOL&&K.wfl)K.wfl.push(K.fl("M"+(cx+sx+2.5)+" "+(DK+63)+" V"+(DK+3),"#bfeaff",1.6))}
     o.ch=M(S,"rect",{x:cx-21,y:DK,width:42,height:0,fill:"#6ec6ff",opacity:0});
     o.flame=M(S,"rect",{x:cx-21,y:DK,width:42,height:0,fill:"url(#mF)",opacity:0});
     o.glow=M(S,"circle",{cx:cx,cy:DK+6,r:24,fill:"url(#mG)",opacity:0});
@@ -8447,13 +8397,13 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
     const gv=M(HP,"path",{d:d,pathLength:100,fill:"none",stroke:"#7fd8ff","stroke-width":7,"stroke-linecap":"round","stroke-dasharray":"0 100"});
     tx(HP,x0+82,374,title,9,"#8a9aa5","start");const val=tx(HP,x0+82,400,"—",24,"#e8eef2","start");tx(HP,x0+82,415,unit,9,"#8a9aa5","start");
     return{set:(f,col,t)=>{const v=Math.max(0,Math.min(1,f));for(const e of [gv,gw]){e.setAttribute("stroke-dasharray",(v*100)+" 100");e.setAttribute("stroke",col)}val.textContent=t}}};
-  const gR=mkG(24,"ENGINE SPEED","rpm  (0 to 2000)"),gV=mkG(228,FUEL?"RAIL PRESSURE":"BATTERY",FUEL?"psi":"volts  (8 to 16)");K.gV=gV;
+  const gR=mkG(24,"ENGINE SPEED","rpm  (0 to 2000)"),gV=mkG(228,FUEL?"RAIL PRESSURE":COOL?"COOLANT TEMP":"BATTERY",FUEL?"psi":COOL?"°F  (100 to 260)":"volts  (8 to 16)");K.gV=gV;
   tx(HP,550,372,"LAST 30 SECONDS",9,"#8a9aa5");for(let i=0;i<3;i++)M(HP,"line",{x1:444,y1:380+i*14,x2:656,y2:380+i*14,stroke:"#1d2830","stroke-width":1});
   const trR=M(HP,"polyline",{points:"",fill:"none",stroke:"#7fd8ff","stroke-width":2,"stroke-linejoin":"round"}),trV=M(HP,"polyline",{points:"",fill:"none",stroke:"#ffd800","stroke-width":2,"stroke-linejoin":"round"});K.trV=trV;
-  tx(HP,446,425,"rpm",8,"#7fd8ff","start");tx(HP,476,425,FUEL?"psi":"volts",8,"#ffd800","start");
+  tx(HP,446,425,"rpm",8,"#7fd8ff","start");tx(HP,476,425,FUEL?"psi":COOL?"°F":"volts",8,"#ffd800","start");
   const chip=M(HP,"rect",{x:696,y:366,width:120,height:26,rx:13,fill:"#1d2830",stroke:"#3a4852"}),chipT=tx(HP,756,383,"NO READING",11,"#8a9aa5");
   const ctT=tx(HP,756,410,"",17,"#e8eef2"),ctL=tx(HP,756,422,"",8,"#8a9aa5");
-  K.legend(RDY?[["#3ddc84","ready"],["#ffc400","not ready yet"],["#5c6770","not on this truck"]]:BAT?[["#ffd9d3","starter current"],["#7dffb0","charging current"],["#cfe8ff","ground"]]:[["#ff6b5e","starter current"],["#ffe58a","fuel"],["#9fe8ff","air"]]);
+  K.legend(COOL?[["#ff8a3d","hot coolant"],["#bfeaff","coolant moving"],["#ff3b30","too hot"]]:RDY?[["#3ddc84","ready"],["#ffc400","not ready yet"],["#5c6770","not on this truck"]]:BAT?[["#ffd9d3","starter current"],["#7dffb0","charging current"],["#cfe8ff","ground"]]:[["#ff6b5e","starter current"],["#ffe58a","fuel"],["#9fe8ff","air"]]);
   /* ---- motion ---- */
   const st={rpm:0,v:null,cr:false,run:false,hunt:false,theta:0,last:0,buf:[],t0:null,tc:null};
   const lift=u=>u<0.25?0:0;const ring=(lines,cy,rad,ang,keep)=>{lines.forEach((l,i)=>{const a=ang+i*TAU/lines.length,c=Math.cos(a);if(c<=0.05){l.setAttribute("opacity","0");return}const y=cy+rad*Math.sin(a);l.setAttribute("y1",f1(y));l.setAttribute("y2",f1(y));l.setAttribute("opacity",f1(0.25+0.6*c))})};
@@ -8570,6 +8520,96 @@ XTSC.fuel=(K,car)=>{K.fuelMode=true;const r=XTSC.str(K,car),u0=r.upd;
     K.tpsOv=s.tps!=null?s.tps:null;K.tpsT.textContent=s.tps==null?"TPS: no reading":"TPS "+Math.round(s.tps)+"%";
     const b=h.slice(-121).filter((_,i)=>i%2===0),pv=[];b.forEach((q,i)=>{const x=444+212*(i+61-b.length)/60,v=q.frail!=null?q.frail:q.fpr;if(v!=null)pv.push(x.toFixed(1)+","+(418-Math.max(0,Math.min(1,v/mx))*36).toFixed(1))});K.trV.setAttribute("points",pv.join(" "));
     o.sev={};o.lines=[];return o}}};
+
+// ---- Cooling system picture (built on the same engine) ----
+const COOLINFO={"radiator": ["Radiator", "Cools the coolant with air. A clogged or leaking radiator, a stuck-shut thermostat or a failed fan causes overheating, mostly at idle and in traffic. Check: the fins for bugs and debris, the cap, and the hoses for soft or collapsed spots."], "fan": ["Cooling fan", "Pulls air through the radiator when the truck is slow or the engine is hot. A fan that never starts overheats in traffic. Check: its fuse, relay, connector and motor (or the clutch on a belt-driven fan)."], "pump": ["Water pump", "Circulates the coolant. A weak pump, or one with a slipping or broken impeller, causes overheating and a heater that blows cold. Check: weep marks at the pump, a wobbling pulley, or a squeal."], "tstat": ["Thermostat", "Stays closed while the engine is cold so it warms quickly, then opens near the rated temperature to let coolant through the radiator. Stuck open: never warms up and the heater is weak. Stuck closed: overheats."], "reservoir": ["Coolant tank (overflow tank)", "The coolant expands as it heats and the extra moves into this tank; as it cools it is drawn back. Normal: the level sits between MIN and MAX (a little higher when hot), the cap holds about 15 to 16 psi, and there are no bubbles. With a failing head gasket, combustion gas leaks into the coolant and pressurizes the whole system: the level rises as coolant is pushed into the tank, the tank bubbles, and hoses get hard. When the pressure passes the cap's rating the relief valve opens and coolant is blown out, the level drops, and the engine overheats because there is no longer enough coolant. Check by hand with the engine COLD (never open the cap hot): the level, bubbles with the engine running, a swollen or rock-hard upper hose, coolant on the ground or under the cap, and a sweet smell. The picture is an illustration from the temperature pattern, because trucks do not report the tank level."], "gasket": ["Head gasket", "The seal between the engine block and the cylinder head. When it fails, hot combustion gas can enter the coolant (temperature spikes, bubbles in the tank, overheating) or coolant can enter a cylinder (white smoke, a misfire) or the oil (milky oil). This test only sees the temperature signs. Confirm with a combustion-leak (block) test or a pressure test."], "tail": ["Exhaust tailpipe", "White, sweet-smelling smoke that keeps coming after warm-up can be coolant burning in the cylinders. Look and smell by hand: this test cannot see it."]};
+XTSC.cool=(K,car)=>{K.coolMode=true;K.wj=[];K.wfl=[];const r=XTSC.str(K,car),u0=r.upd,S=K.svg,tx=K.txt,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const D=S.querySelector("defs")||M(S,"defs",{});
+  const LG=(id,st)=>{const g=M(D,"linearGradient",{id:id,x1:0,y1:0,x2:0,y2:1});st.forEach(a=>M(g,"stop",{offset:a[0],"stop-color":a[1]}))};
+  LG("cCool",[[0,"#8dffb4"],[1,"#27a85e"]]);
+  {const g=M(D,"radialGradient",{id:"cSteam"});M(g,"stop",{offset:0,"stop-color":"#fff","stop-opacity":.55});M(g,"stop",{offset:.6,"stop-color":"#e6eef2","stop-opacity":.25});M(g,"stop",{offset:1,"stop-color":"#e6eef2","stop-opacity":0})}
+  const L=(x,y,t,a)=>{const e=tx(S,x,y,t,8.5,"#e8eef2",a||"middle",700);e.setAttribute("stroke","#05080a");e.setAttribute("stroke-width","3");e.setAttribute("paint-order","stroke");return e};
+  const bolt=(g,x,y,rr)=>{M(g,"circle",{cx:x,cy:y,r:rr,fill:"#aab4bb",stroke:"#1b2227","stroke-width":.7});M(g,"path",{d:"M"+(x-rr*.55)+" "+y+" H"+(x+rr*.55),stroke:"#1b2227","stroke-width":.8})};
+  const UP="M694 106 H728 Q742 106 742 120 H750",LO="M750 320 H706";
+  const hot=[K.fl(UP,"#ff8a3d",8)],cold=[K.fl(LO,"#4da3ff",8)];
+  K.part("radiator",COOLINFO["radiator"][0],COOLINFO["radiator"][1],g=>{
+    M(g,"rect",{x:748,y:112,width:84,height:16,rx:5,fill:"url(#mAH)",stroke:"#4a545c","stroke-width":1.8});M(g,"rect",{x:748,y:312,width:84,height:16,rx:5,fill:"url(#mAH)",stroke:"#4a545c","stroke-width":1.8});
+    const o=M(g,"rect",{x:752,y:128,width:76,height:184,fill:"#0c1318",stroke:"#5c6770","stroke-width":2.2});
+    for(let xx=756;xx<828;xx+=5)M(g,"path",{d:"M"+xx+" 130 V310",stroke:"#aab4bb","stroke-width":1.4,"stroke-opacity":.7});for(let yy=132;yy<310;yy+=4)M(g,"path",{d:"M754 "+yy+" H826",stroke:"#3a444b","stroke-width":1.1});
+    K.rc=M(g,"rect",{x:752,y:128,width:76,height:184,fill:"#4da3ff","fill-opacity":.2});
+    M(g,"rect",{x:752,y:114,width:76,height:2,fill:"#fff","fill-opacity":.4});bolt(g,754,120,2);bolt(g,826,120,2);bolt(g,754,320,2);bolt(g,826,320,2);return[o]});
+  K.part("fan",COOLINFO["fan"][0],COOLINFO["fan"][1],g=>{
+    const o=M(g,"circle",{cx:790,cy:220,r:37,fill:"#05080a","fill-opacity":.55,stroke:"#7b8791","stroke-width":3.2});
+    K.fanG=M(g,"g",{class:"fss"});K.fanG.style.transformBox="fill-box";K.fanG.style.transformOrigin="center";M(K.fanG,"circle",{cx:790,cy:220,r:34,fill:"none",stroke:"none"});
+    for(let q=0;q<7;q++)M(K.fanG,"path",{d:"M790 213 C782 204 782 193 793 187 C802 192 801 204 797 213 Z",fill:"#8fdcf2",stroke:"#d7f6ff","stroke-width":.8,"stroke-opacity":.8,transform:"rotate("+(q*360/7)+" 790 220)"});
+    M(K.fanG,"circle",{cx:790,cy:220,r:9,fill:"url(#mSt)",stroke:"#1b2227","stroke-width":1.4});M(K.fanG,"circle",{cx:790,cy:220,r:2.8,fill:"#e8eef2"});return[o]});
+  K.part("pump",COOLINFO["pump"][0],COOLINFO["pump"][1],g=>{
+    M(g,"rect",{x:652,y:304,width:20,height:24,rx:3,fill:"url(#mAH)",stroke:"#4a545c","stroke-width":1.4});
+    const o=M(g,"circle",{cx:688,cy:316,r:22,fill:"url(#mAH)",stroke:"#5c6770","stroke-width":2.6});for(let q=0;q<8;q++){const a=q*Math.PI/4+.2;bolt(g,688+18.5*Math.cos(a),316+18.5*Math.sin(a),1.8)}
+    M(g,"circle",{cx:688,cy:316,r:13.5,fill:"#05080a",stroke:"#46525b","stroke-width":1.4});
+    K.impG=M(g,"g",{class:"fss"});K.impG.style.transformBox="fill-box";K.impG.style.transformOrigin="center";M(K.impG,"circle",{cx:688,cy:316,r:12,fill:"none",stroke:"none"});
+    for(let q=0;q<8;q++)M(K.impG,"path",{d:"M688 316 C685 309 687 303 694 302 C693 308 692 312 690 316 Z",fill:"url(#mSt)",stroke:"#1b2227","stroke-width":.6,transform:"rotate("+(q*45)+" 688 316)"});M(K.impG,"circle",{cx:688,cy:316,r:2.8,fill:"#e8eef2",stroke:"#1b2227"});return[o]});
+  K.part("tstat",COOLINFO["tstat"][0],COOLINFO["tstat"][1],g=>{
+    const o=M(g,"rect",{x:654,y:92,width:42,height:28,rx:7,fill:"url(#mAH)",stroke:"#5c6770","stroke-width":2.2});for(const q of [[660,98],[690,98],[660,114],[690,114]])bolt(g,q[0],q[1],1.7);
+    M(g,"rect",{x:664,y:98,width:22,height:16,rx:3,fill:"#05080a",stroke:"#46525b"});K.tv=M(g,"g",{});M(K.tv,"rect",{x:666,y:105,width:18,height:3.2,rx:1.4,fill:"url(#qChH)",stroke:"#1b2227","stroke-width":.7});
+    K.ts=tx(g,675,131,"CLOSED",8,"#ffd27a");K.ts.setAttribute("stroke","#05080a");K.ts.setAttribute("stroke-width","3");K.ts.setAttribute("paint-order","stroke");return[o]});
+  /* coolant tank: see-through, with level, MIN/MAX and a cap that lifts */
+  K.part("reservoir",COOLINFO["reservoir"][0],COOLINFO["reservoir"][1],g=>{
+    M(g,"path",{d:"M758 98 V112",stroke:"#1b2227","stroke-width":7,"stroke-linecap":"round"});M(g,"path",{d:"M758 98 V112",stroke:"#3a444b","stroke-width":4,"stroke-linecap":"round"});
+    const o=M(g,"rect",{x:742,y:32,width:88,height:66,rx:9,fill:"#cfe8f0","fill-opacity":.1,stroke:"#aab5bc","stroke-width":2.4});
+    K.lv=M(g,"rect",{x:745,y:60,width:82,height:35,rx:6,fill:"url(#cCool)",opacity:.92});K.lsf=M(g,"rect",{x:745,y:60,width:82,height:2,fill:"#e8fff0","fill-opacity":.8});
+    for(const m of [[40,"MAX"],[84,"MIN"]]){M(g,"path",{d:"M745 "+m[0]+" H756",stroke:"#e8eef2","stroke-width":1.4});tx(g,759,m[0]+3,m[1],6.5,"#e8eef2","start",700)}
+    M(g,"rect",{x:746,y:36,width:5,height:58,rx:2,fill:"#fff","fill-opacity":.16});
+    K.bub=[[775,80],[792,84],[808,78],[820,86],[782,70],[800,68],[812,72]].map((q,i)=>{const c=M(g,"circle",{cx:q[0],cy:q[1],r:3,fill:"none",stroke:"#e8f7ff","stroke-width":1.8,class:"fsi"});c.style.animationDelay=(i*0.17)+"s";c.style.visibility="hidden";return c});
+    K.cap=M(g,"g",{});M(K.cap,"rect",{x:772,y:23,width:30,height:10,rx:3,fill:"#232c33",stroke:"#8a949c","stroke-width":1.8});for(let q=0;q<5;q++)M(K.cap,"line",{x1:777+q*5,y1:25,x2:777+q*5,y2:31,stroke:"#8a949c","stroke-width":1});
+    K.wet=M(g,"rect",{x:818,y:34,width:14,height:62,rx:6,fill:"#5ff08a",opacity:0});return[o]});
+  K.part("gasket",COOLINFO["gasket"][0],COOLINFO["gasket"][1],g=>{const o=M(g,"rect",{x:258,y:157,width:388,height:6,rx:3,fill:"#8a949c","fill-opacity":.4,stroke:"#aab4bb","stroke-opacity":.5,"stroke-width":1});return[o]});
+  const hv=M(S,"rect",{x:252,y:96,width:400,height:198,rx:8,fill:"#ff3b30",opacity:0,"pointer-events":"none"});
+  L(675,86,"THERMOSTAT");L(790,342,"RADIATOR");L(790,262,"COOLING FAN");L(688,346,"WATER PUMP");L(792,108,"COOLANT TANK");L(452,176,"HEAD GASKET").setAttribute("opacity",.0);
+  M(S,"rect",{x:731,y:32,width:7,height:66,rx:3,fill:"#10161a",stroke:"#3a444b","stroke-width":1.4});const pf=M(S,"rect",{x:732,y:97,width:5,height:0,rx:2,fill:"#3ddc84"});L(734,28,"PSI",null).setAttribute("font-size",7);
+  /* particles: spray lines, steam puffs, drips (own light loop) */
+  const PG=M(S,"g",{"pointer-events":"none"}),SPN=110,sp=[],STN=30,sm=[];
+  for(let i=0;i<STN;i++)sm.push({e:M(PG,"circle",{cx:0,cy:0,r:8,fill:"url(#cSteam)",opacity:0}),l:0});
+  for(let i=0;i<SPN;i++)sp.push({e:M(PG,"line",{stroke:"#5ff08a","stroke-linecap":"round",opacity:0}),l:0});
+  const cs=K.cs={lvl:.55,lost:0,I:0,sr:0,t:0,tk:{p:0,base:.55,burst:0,last:null}};
+  let accS=0,accP=0,lastTs=0,miss=0;const rnd=(a,b)=>a+Math.random()*(b-a);
+  const loop=ts=>{if(!S.isConnected){if(++miss>200)return}else miss=0;requestAnimationFrame(loop);if(document.hidden||ts-lastTs<33)return;const dt=Math.min(.08,(ts-lastTs)/1000);lastTs=ts;const I=cs.I,SR=cs.sr;
+    K.cap.setAttribute("transform","translate(0,"+(I>.05?f1(-5-2*Math.sin(ts/45)*I):0)+")");
+    accS+=I*65*dt;while(accS>=1&&I>0){accS--;const q=sp.find(z=>z.l<=0);if(!q)break;const a=(-90+rnd(-62,62))*Math.PI/180,v=(55+rnd(0,110))*(.5+.5*I);q.x=787+rnd(-6,6);q.y=24;q.vx=Math.cos(a)*v;q.vy=Math.sin(a)*v;q.l=rnd(1.3,2.4);q.w=rnd(1.4,3.6);const c=Math.random();q.e.setAttribute("stroke",c<.62?"#5ff08a":c<.85?"#b6ffcf":"#f2fff6");q.e.setAttribute("stroke-width",f1(q.w))}
+    for(const q of sp){if(q.l<=0)continue;q.vy+=430*dt;q.vx*=1-.3*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.l-=dt;if(q.y>350)q.l=0;if(q.l<=0){q.e.setAttribute("opacity",0);continue}q.e.setAttribute("x1",f1(q.x));q.e.setAttribute("y1",f1(q.y));q.e.setAttribute("x2",f1(q.x-q.vx*.034-.2));q.e.setAttribute("y2",f1(q.y-q.vy*.034));q.e.setAttribute("opacity",f1(Math.min(1,q.l*2.2)))}
+    accP+=SR*dt;while(accP>=1){accP--;const q=sm.find(z=>z.l<=0);if(!q)break;q.x=(Math.random()<.7?787:790)+rnd(-14,14);q.y=Math.random()<.55?24:Math.random()<.5?112:60;q.vy=-rnd(16,32);q.vx=rnd(-14,8);q.r=rnd(7,11);q.l=q.L=rnd(2.6,4)}
+    for(const q of sm){if(q.l<=0)continue;q.l-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=11*dt;if(q.l<=0){q.e.setAttribute("opacity",0);continue}const f=q.l/q.L;q.e.setAttribute("cx",f1(q.x));q.e.setAttribute("cy",f1(q.y));q.e.setAttribute("r",f1(q.r));q.e.setAttribute("opacity",f1(Math.min(1,f*1.6)*Math.min(1,(1-f)*6+.2)))}};
+  requestAnimationFrame(loop);
+  const TC=[[120,[58,143,208]],[185,[95,184,232]],[205,[255,210,122]],[220,[255,154,61]],[240,[255,59,48]]],tcol=t=>{if(t==null)return"#4da3ff";let a=TC[0],b=TC[TC.length-1];if(t<=a[0])b=a;else if(t>=b[0])a=b;else for(let i=0;i<TC.length-1;i++)if(t>=TC[i][0]&&t<=TC[i+1][0]){a=TC[i];b=TC[i+1];break}const u=a===b?0:(t-a[0])/(b[0]-a[0]);return"rgb("+a[1].map((v,i)=>Math.round(v+(b[1][i]-v)*u)).join(",")+")"};
+  const buf=[];
+  return{map:[[/Never reached|too cool|swung/,["tstat"]],[/climbed|Peak coolant|hot/,["radiator","fan","pump","tstat"]],[/spiked sharply/,["gasket","reservoir"]]],
+   upd:(s,h)=>{const t=s.ect,rpm=xtN(s.rpm,0),run=rpm>=300,open=t!=null&&t>=182,now=Date.now(),dt=cs.t?Math.min(1.5,(now-cs.t)/1000):0;cs.t=now;
+    const o=u0({rpm:s.rpm,volt:xtS.sim.on&&run?14.1:s.volt,ect:s.ect},h)||{};
+    const col=tcol(t);K.wj.forEach(e=>{e.setAttribute("fill",col);e.setAttribute("opacity",.95)});K.wfl.forEach(e=>e.setAttribute("stroke",t==null||t<182?"#bfeaff":"#ffe3c2"));K.rc.setAttribute("fill",col);hv.setAttribute("opacity",f1(t==null?0:cl((t-225)/40,0,1)*.11));
+    hot.forEach(e=>e.setAttribute("stroke",t!=null&&t>=225?"#ff3b30":"#ff8a3d"));
+    K.gV.set(t==null?0:cl((t-100)/160,0,1),t==null?"#7fd8ff":t>=232?"#ff5a4d":t>=215?"#ffc400":t>=185?"#3ddc84":"#7fd8ff",t==null?"—":String(Math.round(t)));
+    /* head gasket pressure model (kept from the old picture) */
+    let gk=false;if(h.length>=10){let le=-1e9,n=0;for(let i=Math.max(0,h.length-80);i<h.length;i++){const a=h[i];if(a.ect==null||a.ect<190)continue;for(let j=i+1;j<h.length&&h[j].t-a.t<=25;j++){if(h[j].ect!=null&&h[j].ect-a.ect>=14){if(h[j].t-le>40){le=h[j].t;n++}break}}}gk=n>=1&&t!=null&&t>=205}else if(!xtS.run&&xtS.sim.on&&xtS.sim.mode==="gasket"&&t!=null&&t>=205)gk=true;
+    const tk=cs.tk;if(!gk&&(t==null||t<195)){tk.p=0;tk.burst=0;tk.last=null}else if(gk){const d=tk.last!=null&&t!=null?t-tk.last:0;if(d>0)tk.p+=d*0.02;tk.p=Math.max(0,tk.p-0.004);if(tk.burst>0)tk.burst--;if(tk.p>=0.95){tk.p=0.15;tk.burst=8}}tk.last=t;
+    const over=t==null?0:cl((t-228)/14,0,1),I=Math.max(over,tk.burst>0?.75:0);cs.I=I;
+    const base=t==null?.55:.5+.14*cl((t-100)/115,0,1);if(t==null||t<190)cs.lost=0;else cs.lost+=I*0.05*dt;const lvl=cl(base-cs.lost,0,1),low=lvl<0.22;
+    K.lv.setAttribute("height",f1(lvl*58));K.lv.setAttribute("y",f1(95-lvl*58));K.lsf.setAttribute("y",f1(95-lvl*58));K.lv.setAttribute("fill",low?"#ff6b5e":"url(#cCool)");K.wet.setAttribute("opacity",f1(I*.4));
+    const ps=t==null?0:Math.max(cl((t-205)/27*16,0,16.5),tk.p*16);pf.setAttribute("height",f1(ps/16.5*64));pf.setAttribute("y",f1(97-ps/16.5*64));pf.setAttribute("fill",ps>=15?"#ff5a4d":ps>=11?"#ffc400":"#3ddc84");
+    cs.sr=t==null?0:Math.max(cl((t-226)/14,0,1)*5,I>0?5:0);
+    K.run(K.bub,1.2,t!=null&&t>=215&&lvl>.12);K.bub.forEach(e=>e.style.visibility=t!=null&&t>=215&&lvl>.12?"visible":"hidden");
+    const sp0=Math.max(.3,1.5-rpm/2000);K.run(hot,sp0,run&&open);K.run(cold,sp0,run&&open);K.run(K.wfl,Math.max(.5,1.6-rpm/1800),run&&t!=null);
+    K.run([K.fanG],.3,t!=null&&t>=208&&run);K.run([K.impG],Math.max(.3,1.2-rpm/2500),run);
+    K.tv.setAttribute("transform","rotate("+(open?-52:0)+" 666 106)");K.ts.textContent=t==null?"—":open?"OPEN":"CLOSED";K.ts.setAttribute("fill",open?"#7dffb0":"#ffd27a");
+    {const n=buf.length;if(!n||now-buf[n-1].n>=450){buf.push({n:now,e:t});while(buf.length>60)buf.shift()}const b=buf.length,pv=[];buf.forEach((q,i)=>{if(q.e!=null)pv.push((444+212*(i+60-b)/60).toFixed(1)+","+(418-cl((q.e-100)/160,0,1)*36).toFixed(1))});K.trV.setAttribute("points",pv.join(" "))}
+    const sev={},ln=[];
+    if(t!=null&&ps>=2)ln.push("System pressure about "+Math.round(ps)+" psi (an estimate from the temperature; the cap opens near 16). Tank level: "+(low?"LOW":Math.abs(lvl-base)<.03?"OK":lvl>base?"HIGH":"dropping")+".");
+    if(gk){sev.gasket=3;sev.reservoir=tk.burst>0||low?3:2;ln.push("Temperature is spiking: combustion gas may be pushing coolant out (possible head gasket). Check the coolant tank for bubbles.")}
+    if(I>0&&!(tk.burst>0&&over===0)){sev.reservoir=3;sev.radiator=2;ln.push("Coolant "+Math.round(t)+" °F: it is boiling over. The cap has opened and coolant and steam are blowing out of the tank. Pull over safely, turn the engine off and do NOT open the cap.")}
+    else if(tk.burst>0)ln.push("Pressure relief opened: coolant is being blown out of the tank.");
+    else if(low&&gk)ln.push("Coolant level has dropped: the engine will overheat. Let it cool, then check the level.");
+    if(t!=null&&!(I>0)){if(t>=235){sev.radiator=3;sev.fan=2;sev.pump=2;ln.push("Coolant "+Math.round(t)+" °F: overheating. Pull over safely and let it cool.")}else if(t>=225){sev.radiator=2;sev.fan=2;ln.push("Coolant "+Math.round(t)+" °F: getting too hot.")}}
+    else if(t!=null&&t>=235){sev.fan=2;sev.pump=2}
+    o.sev=sev;o.lines=ln;return o}}};
 var xtHome=null;
 function xtPlace(n){const t=$("xtBox"),sv=$("svcXt");if(!t||!sv)return;if(!xtHome)xtHome={p:t.parentNode,n:t.nextSibling};
   if(n==="S"){if(t.parentNode!==sv)sv.appendChild(t)}else if(t.parentNode!==xtHome.p)xtHome.p.insertBefore(t,xtHome.n&&xtHome.n.parentNode===xtHome.p?xtHome.n:null)}
