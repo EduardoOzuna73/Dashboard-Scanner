@@ -571,7 +571,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <p class="note"><b>Reading mass air flow:</b> compare it with your own baseline at the same RPM and load. Reading well below baseline with fuel trims going positive (+10% or more) means the sensor is under-reading (dirty or failing) or air is entering after it. Reading well above baseline with trims going negative points to a sensor over-reading. A clogged air filter or intake restriction shows up as low air flow and weak power at hard throttle, and the dial alone can’t separate that from a bad sensor, so compare before and after replacing the filter. These are checks, not a diagnosis.</p>
 <p class="note"><b>General rules of thumb (not your truck’s spec):</b> battery 12.4 to 12.8 V engine off and 13.5 to 14.8 V running. Hot oil pressure of roughly 10 psi per 1,000 rpm at minimum. Port-injected gas fuel pressure is usually somewhere in the 40 to 65 psi range, gas direct injection runs hundreds to a few thousand psi, and diesel common rail runs thousands of psi. Use the real number from your manual.</p>
 <h2>Best-mileage sweet spots (green dots)</h2>
-<p class="note">Two tiny green dots on the speed and engine speed dials mark where this kind of truck usually gets its best fuel mileage. The dot glows when the needle is inside the range. The starting numbers are only typical guesses: the real sweet spot depends on your gear, load, wind, tires and tow weight. Change them to what you have seen in the Economy tab, or tap Reset to go back to the typical numbers. They are saved for each truck.</p>
+<p class="note">Two tiny green lights on each of the speed and engine speed dials mark the ends of the range where this kind of truck usually gets its best fuel mileage: keep the needle between the two lights. Both lights glow when the needle is between them. The starting numbers are only typical guesses: the real sweet spot depends on your gear, load, wind, tires and tow weight. Change them to what you have seen in the Economy tab, or tap Reset to go back to the typical numbers. They are saved for each truck.</p>
 <div id="swRows"></div>
 <h2>My sensors (custom readings)</h2>
 <p class="note">Add any reading your truck supports, such as oil pressure, transmission temperature, or a reverse switch, once you have its request code from FORScan, GM service information, or a PID list for your exact truck. Read-only requests only (01, 02, 06, 09, 21, 22, 23). Each reading belongs to one system (engine, transmission, power steering, brakes, A/C), and the Live tab shows them in separate sections. Quick fill names it and sets the range; you still enter the request code.</p>
@@ -1591,19 +1591,21 @@ function anApply(){const on=anStyleOn(),b=$("dashStyle");
 GAUGES.forEach(g=>drawScale(g[0]));
 
 // ---- Best-mileage sweet spots: two tiny green dots on the speed and rpm dials ----
-var SW_DEF={f150:{spd:[50,58],rpm:[1700,1900]},duramax:{spd:[55,62],rpm:[1150,1450]},tacoma:{spd:[52,60],rpm:[1350,1750]},cruze:{spd:[50,60],rpm:[1600,2000]},equinox:{spd:[50,60],rpm:[1500,1900]}};
-var SW={spd:[50,58],rpm:[1700,1900]};
+var SW_DEF={f150:{spd:[50,58],rpm:[1600,2000]},duramax:{spd:[55,62],rpm:[1100,1500]},tacoma:{spd:[52,60],rpm:[1300,1800]},cruze:{spd:[50,60],rpm:[1600,2000]},equinox:{spd:[50,60],rpm:[1500,2000]}};
+var SW={spd:[50,58],rpm:[1600,2000]};
 function swKey(){return "sw:"+pkey()}
 function swLoad(){const d=SW_DEF[profile.value]||SW_DEF.f150;SW={spd:d.spd.slice(),rpm:d.rpm.slice()};
   try{const j=JSON.parse(localStorage.getItem(swKey())||"null");if(j)for(const k of ["spd","rpm"])if(Array.isArray(j[k])&&j[k].length===2&&j[k].every(x=>isFinite(x))&&+j[k][0]<+j[k][1])SW[k]=[+j[k][0],+j[k][1]]}catch(e){}}
 function swSave(){try{localStorage.setItem(swKey(),JSON.stringify(SW))}catch(e){}}
 function swPlace(){
-  for(const id of ["spd","rpm"]){const g=GAUGES.find(x=>x[0]===id),rg=$("rg-"+id);if(!g||!rg)continue;const svg=rg.querySelector("svg");if(!svg)continue;let h=$("swh-"+id),d=$("swd-"+id);
-    if(!h){h=document.createElementNS(NSVG,"circle");h.setAttribute("id","swh-"+id);h.setAttribute("r",5.5);h.setAttribute("fill","#39ff7a");svg.appendChild(h);
-      d=document.createElementNS(NSVG,"circle");d.setAttribute("id","swd-"+id);d.setAttribute("r",2.4);d.setAttribute("fill","#39ff7a");d.setAttribute("stroke","#03140a");d.setAttribute("stroke-width",.8);svg.appendChild(d)}
-    const mid=(SW[id][0]+SW[id][1])/2,p=Math.max(0,Math.min(1,(mid-g[3])/(g[4]-g[3]))),a=(135+270*p)*Math.PI/180,x=(100+84*Math.cos(a)).toFixed(1),y=(100+84*Math.sin(a)).toFixed(1);
-    for(const e of [h,d]){e.setAttribute("cx",x);e.setAttribute("cy",y)}h.setAttribute("opacity",0);d.setAttribute("opacity",.7);d.setAttribute("r",2.4)}}
-function swLight(id,val){if(!SW[id])return;const h=$("swh-"+id),d=$("swd-"+id);if(!h||!d)return;const on=val!=null&&val>=SW[id][0]&&val<=SW[id][1];h.setAttribute("opacity",on?.35:0);d.setAttribute("opacity",on?1:.7);d.setAttribute("r",on?3:2.4)}
+  for(const id of ["spd","rpm"]){const g=GAUGES.find(x=>x[0]===id),rg=$("rg-"+id);if(!g||!rg)continue;const svg=rg.querySelector("svg");if(!svg)continue;
+    [0,1].forEach(k=>{let h=$("swh"+k+"-"+id),d=$("swd"+k+"-"+id);
+      if(!h){h=document.createElementNS(NSVG,"circle");h.setAttribute("id","swh"+k+"-"+id);h.setAttribute("r",5.5);h.setAttribute("fill","#39ff7a");svg.appendChild(h);
+        d=document.createElementNS(NSVG,"circle");d.setAttribute("id","swd"+k+"-"+id);d.setAttribute("fill","#39ff7a");d.setAttribute("stroke","#03140a");d.setAttribute("stroke-width",.8);svg.appendChild(d)}
+      const p=Math.max(0,Math.min(1,(SW[id][k]-g[3])/(g[4]-g[3]))),an=(135+270*p)*Math.PI/180,x=(100+84*Math.cos(an)).toFixed(1),y=(100+84*Math.sin(an)).toFixed(1);
+      for(const e of [h,d]){e.setAttribute("cx",x);e.setAttribute("cy",y)}h.setAttribute("opacity",0);d.setAttribute("opacity",.7);d.setAttribute("r",2.4)})}}
+function swLight(id,val){if(!SW[id])return;const on=val!=null&&val>=SW[id][0]&&val<=SW[id][1];
+  [0,1].forEach(k=>{const h=$("swh"+k+"-"+id),d=$("swd"+k+"-"+id);if(!h||!d)return;h.setAttribute("opacity",on?.35:0);d.setAttribute("opacity",on?1:.7);d.setAttribute("r",on?3:2.4)})}
 function swBuild(){
   const box=$("swRows");if(!box)return;box.textContent="";
   const mk=(id,lab,unit)=>{const row=document.createElement("div");row.className="row";
