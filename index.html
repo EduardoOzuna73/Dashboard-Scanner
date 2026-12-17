@@ -3006,9 +3006,12 @@ const ENG_LAY={I3:{name:"Inline 3",banks:[3]},I4:{name:"Inline 4",banks:[4]},I5:
 const ENG_BY_N={3:"I3",4:"I4",5:"I5",6:"I6",8:"V8"};
 const ENG_GEN={I3:"1-2-3",I4:"1-3-4-2",I5:"1-2-4-5-3",I6:"1-5-3-6-2-4",V6:"1-2-3-4-5-6",V8:"1-8-7-2-6-5-4-3"};
 const ENG_PROF={f150:{layout:"V8",fo:"1-3-7-2-6-5-4-8",num:"seq"},duramax:{layout:"V8",fo:"1-2-7-8-4-5-6-3",num:"alt"},tacoma:{layout:"I4",fo:"1-3-4-2",num:"seq"},cruze:{layout:"I4",fo:"1-3-4-2",num:"seq"},equinox:{layout:"I4",fo:"1-3-4-2",num:"seq"}};
-function crkPts(xw,cy,yp,cs,r){const d=yp<cy?-1:1,y2=cy+r*1.75*cs,e=y2<cy?-1:1,L=Math.abs(y2-cy),q=v=>v.toFixed(1),P=a=>a.map(p=>q(p[0])+","+q(p[1])).join(" ");
-  const arm=P([[xw-5.6,cy],[xw-4.4,yp-d*2.4],[xw-2.2,yp],[xw+2.2,yp],[xw+4.4,yp-d*2.4],[xw+5.6,cy]]);
-  const cw=P([[xw-6,cy],[xw-8.6,cy+e*L*.5],[xw-7.2,y2-e*4],[xw-4,y2],[xw+4,y2],[xw+7.2,y2-e*4],[xw+8.6,cy+e*L*.5],[xw+6,cy]]);return[arm,cw]}
+var CRK_A=0.72,CRK_B=0.34;
+function crkOff(r,sn,cs){return[CRK_A*r*sn,-(r*cs+CRK_B*r*sn)]}
+function crkPts(xw,cy,r,sn,cs){const o=crkOff(r,sn,cs),q=v=>v.toFixed(1),P=a=>a.map(p=>q(p[0])+","+q(p[1])).join(" ");
+  const bar=(ex,ey,w0,w1,wm,chamf)=>{let dx=ex,dy=ey,L=Math.hypot(dx,dy);if(L<1){dx=0;dy=1;L=1}const ux=dx/L,uy=dy/L,nx=-uy,ny=ux,X=(t,w)=>[xw+ux*t+nx*w,cy+uy*t+ny*w];
+    return P([X(0,-w0),X(L*.5,-wm),X(L-chamf,-w1-1.8),X(L,-w1),X(L,w1),X(L-chamf,w1+1.8),X(L*.5,wm),X(0,w0)])};
+  return[bar(o[0],o[1],5.6,2.2,4.2,2.6),bar(-1.75*o[0],-1.75*o[1],6,4,8.6,4)]}
 function engParseFO(str,n){const a=String(str||"").split(/[^0-9]+/).filter(Boolean).map(Number);if(a.length!==n)return null;const seen=new Set(a);if(seen.size!==n||a.some(x=>x<1||x>n))return null;return a}
 function engDefaults(layout){const n=ENG_LAY[layout].banks.reduce((a,b)=>a+b,0),pf=cvCur()?null:ENG_PROF[profile.value];
   if(pf&&pf.layout===layout)return{fo:engParseFO(pf.fo,n),num:pf.num};
@@ -3311,14 +3314,14 @@ function engDrawFrame(ts){
   for(let k=0;k<n;k++){
     const o=V.cyl[k];if(!o)continue;const cx=o.cx,p=(n-(V.pos[k]!=null?V.pos[k]:k))%n;
     const u=((((engTheta+p*(4*Math.PI/n))%(2*TAU))+2*TAU)%(2*TAU))/(2*TAU),th=u*2*TAU;
-    const sn=Math.sin(th),cs=Math.cos(th),px=cx,py=CY-r*cs,pp=py-L2,crown=pp-24;
+    const sn=Math.sin(th),cs=Math.cos(th),co=crkOff(r,sn,cs),px=cx+co[0],py=CY+co[1],pp=CY-r*cs-L2,crown=pp-24;
     o.piston.setAttribute("transform","translate(0,"+f1(crown)+")");
     {const dx=px-cx,dy=py-pp,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,nx=-uy,ny=ux,at=(t,w)=>[cx+ux*t*d+nx*w,pp+uy*t*d+ny*w],bt=(t,w)=>at(t,-w);
       const A=[at(0,5.2),at(0.32,3.2),at(0.74,3.8),at(1,9.5),bt(1,9.5),bt(0.74,3.8),bt(0.32,3.2),bt(0,5.2)];
       o.rod.setAttribute("points",A.map(q=>f1(q[0])+","+f1(q[1])).join(" "));
       o.rodHi.setAttribute("x1",f1(cx));o.rodHi.setAttribute("y1",f1(pp+4));o.rodHi.setAttribute("x2",f1(px));o.rodHi.setAttribute("y2",f1(py))}
-    o.pin.setAttribute("transform","translate(0,"+f1(py)+")");o.pin2.setAttribute("cy",f1(py));
-    {for(const a of o.wA){const w=crkPts(a.x,CY,py,cs,r);a.arm.setAttribute("points",w[0]);a.cw.setAttribute("points",w[1])}}
+    o.pin.setAttribute("transform","translate("+f1(co[0])+","+f1(py)+")");o.pin2.setAttribute("cx",f1(px));o.pin2.setAttribute("cy",f1(py));
+    {for(const a of o.wA){const w=crkPts(a.x,CY,r,sn,cs);a.arm.setAttribute("points",w[0]);a.cw.setAttribute("points",w[1])}}
     const cutI=sim?!!engSim.off["inj"+k]:!!(engCut&&engCut.type==="inj"&&engCut.k===k),cutC=sim?!!engSim.off["coil"+k]:!!(engCut&&engCut.type==="coil"&&engCut.k===k);
     const pw=sim?(cutI?0:2.2+0.12*Math.sin(ts/500+k)):engInjVal(k),ip=sim?(cutI?0:rail*(1+0.012*Math.sin(k+ts/900))):engInjPress(k);
     pws[k]=pw;ips[k]=ip;
@@ -8283,12 +8286,12 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,TAU=Math.PI*2,
     pumpL[0].setAttribute("transform","translate(762,216) rotate("+f1(ts/6%360)+")");pumpL[0].style.display=(st.cr||st.run)?"":"none";
     const open=st.run?(st.hunt?18+10*Math.sin(ts/260):(st.rpm>1300?50:15)):(st.cr?12:4);thrP.setAttribute("transform","rotate("+f1(90-open)+" 691 60)");
     for(let k=0;k<4;k++){const o=cyl[k],cx=o.cx,u=((((st.theta+PH[k]*Math.PI)%(2*TAU))+2*TAU)%(2*TAU))/(2*TAU),th=u*2*TAU;
-      const sn=Math.sin(th),cs=Math.cos(th),px=cx,py=CY-R*cs,pp=py-LR,crown=pp-17;
+      const sn=Math.sin(th),cs=Math.cos(th),co=crkOff(R,sn,cs),px=cx+co[0],py=CY+co[1],pp=CY-R*cs-LR,crown=pp-17;
       o.pi.setAttribute("transform","translate(0,"+f1(crown)+")");
       {const dx=px-cx,dy=py-pp,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,nx=-uy,ny=ux,P=(t,w)=>[cx+ux*t*d+nx*w,pp+uy*t*d+ny*w];
         const A=[P(0,5),P(.32,3),P(.74,3.5),P(1,9),P(1,-9),P(.74,-3.5),P(.32,-3),P(0,-5)];o.rod.setAttribute("points",A.map(q=>f1(q[0])+","+f1(q[1])).join(" "))}
-      o.pin.setAttribute("transform","translate(0,"+f1(py)+")");o.pin2.setAttribute("cy",f1(py));
-      {for(const a of o.wA){const w=crkPts(a.x,CY,py,cs,R);a.arm.setAttribute("points",w[0]);a.cw.setAttribute("points",w[1])}}
+      o.pin.setAttribute("transform","translate("+f1(co[0])+","+f1(py)+")");o.pin2.setAttribute("cx",f1(px));o.pin2.setAttribute("cy",f1(py));
+      {for(const a of o.wA){const w=crkPts(a.x,CY,R,sn,cs);a.arm.setAttribute("points",w[0]);a.cw.setAttribute("points",w[1])}}
       const run=st.run,intake=moving&&u<0.25,exh=moving&&u>=0.75,comp=moving&&u>=0.25&&u<0.5,power=moving&&u>=0.5&&u<0.75;
       const bI=moving?(((u-0.125)*360+540)%360)-180:180,bE=moving?(((u-0.875)*360+540)%360)-180:180,lf=b=>Math.max(0,Math.exp(-(b/40)*(b/40))*4.6),lI=lf(bI),lE=lf(bE);
       o.cams[0].setAttribute("transform","translate("+(cx+10)+",116) rotate("+f1(bI)+")");o.cams[1].setAttribute("transform","translate("+(cx-10)+",116) rotate("+f1(bE)+")");
