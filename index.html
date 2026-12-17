@@ -7594,10 +7594,10 @@ const XT=[
    let f=full;if(!idle){f=m==="filter"?full*0.62:m==="pump"?full*0.72:full}
    P=f+(m==="pump"?1.6:0.6)*xtNz(e,5);
    tr=idle?(m==="pump"?9:m==="high"?-12:1):(m==="filter"?15:m==="pump"?17:m==="high"?-14:1)}
-  if(P<0)P=0;return{rpm:rpm+6*xtNz(e,3),volt:volt,fpr:P,frail:null,trim:tr+0.8*xtNz(e,4),load:rpm>1500?60:22}},
- read:function(){const t=LIVE.stft!=null&&LIVE.ltft!=null?LIVE.stft+LIVE.ltft:null;return{rpm:LIVE.rpm,volt:LIVE.volt,fpr:LIVE.fpr,frail:LIVE.frail,trim:t,load:LIVE.load}},
- tiles:[["rpm","ENGINE RPM",s=>s.rpm==null?"—":String(Math.round(s.rpm))],["fpr","FUEL PSI",s=>s.fpr==null?"no reading":s.fpr.toFixed(0)],["frail","RAIL PSI",s=>s.frail==null?"no reading":String(Math.round(s.frail))],["trim","TRIM (S+L) %",s=>s.trim==null?"no reading":(s.trim>=0?"+":"")+s.trim.toFixed(1)]],
- rows:[{k:"rpm",t:"Engine rpm",lo:0,hi:3000,c:"#7fd8ff"},{k:"fpr",t:"Fuel pressure (psi) · should hold steady at idle and stay close to it under load",lo:0,hi:100,c:"#ffd800"},{k:"trim",t:"Fuel trim, short + long (%) · green band is normal",lo:-25,hi:25,c:"#00d95a",band:[-8,8],ref:0}],
+  if(P<0)P=0;const pv=profile.value,hi=pv==="duramax"?[5800,16500]:(pv==="tacoma"||pv==="equinox")?[900,2100]:null,fr=hi&&rpm>=150?hi[rpm>1500?1:0]*(rpm<450?0.45:1)*(P/full)+(hi[0]*0.01)*xtNz(e,6):(hi?0:null);return{rpm:rpm+6*xtNz(e,3),volt:volt,fpr:P,frail:fr,tps:rpm<100?0:rpm<450?12:(rpm>1500?26:14)+0.3*xtNz(e,7),trim:tr+0.8*xtNz(e,4),load:rpm>1500?60:22}},
+ read:function(){const t=LIVE.stft!=null&&LIVE.ltft!=null?LIVE.stft+LIVE.ltft:null;return{rpm:LIVE.rpm,volt:LIVE.volt,fpr:LIVE.fpr,frail:LIVE.frail,tps:LIVE.tps,trim:t,load:LIVE.load}},
+ tiles:[["rpm","ENGINE RPM",s=>s.rpm==null?"—":String(Math.round(s.rpm))],["fpr","FUEL PSI",s=>s.fpr==null?"no reading":s.fpr.toFixed(0)],["frail","RAIL PSI",s=>s.frail==null?"no reading":String(Math.round(s.frail))],["tps","THROTTLE %",s=>s.tps==null?"no reading":s.tps.toFixed(0)],["trim","TRIM (S+L) %",s=>s.trim==null?"no reading":(s.trim>=0?"+":"")+s.trim.toFixed(1)]],
+ rows:[{k:"rpm",t:"Engine rpm",lo:0,hi:3000,c:"#7fd8ff"},{k:"fpr",t:"Fuel pressure (psi) · should hold steady at idle and stay close to it under load",lo:0,hi:100,c:"#ffd800"},{k:"frail",t:"Rail pressure, high side (psi) · direct injection and diesel only",lo:0,hi:3000,auto:true,c:"#ff9f1a"},{k:"tps",t:"Throttle position (%)",lo:0,hi:100,c:"#7fd8ff"},{k:"trim",t:"Fuel trim, short + long (%) · green band is normal",lo:-25,hi:25,c:"#00d95a",band:[-8,8],ref:0}],
  an:function(h){const E=[],dz=xtDiesel();let iRun=-1;for(let i=0;i<h.length;i++)if(h[i].rpm!=null&&h[i].rpm>=450){let ok=true;for(let j=i;j<Math.min(h.length,i+4);j++)if(!(h[j].rpm>=450))ok=false;if(ok){iRun=i;break}}
   const vals=(a,k)=>a.map(p=>p[k]).filter(v=>v!=null&&isFinite(v)),has=k=>h.some(p=>p[k]!=null&&isFinite(p[k]));
   if(iRun<0)return{head:"The engine never started during the test, so only the key-on prime could be checked.",ev:[xtE(1,"No start seen","The rpm reading never went above 450. Start the engine a few seconds after the key-on prime next time.","")],lvl:0.2};
@@ -8296,6 +8296,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
   S.appendChild(gL);
   CX.forEach((cx,i)=>{lab(cx,293,"CYL "+NUMS[i]);lab(cx,302,"FIRES "+(POS[i]+1)+(["ST","ND","RD"][POS[i]]||"TH"))});
   lab(400,24,(isV8?"V8 · NEAR BANK SHOWN · ":"")+"FIRING ORDER "+FA.join("-"));
+  let cd=null;if(isV8){cd=[];lab(706,13,"ALL 8:","end");for(let n=1;n<=8;n++){const cx=718+(n-1)*17,near=NUMS.indexOf(n)>=0;const c=M(S,"circle",{cx:cx,cy:10,r:6.6,fill:"#1b2227",stroke:near?"#7fd8ff":"#4a545c","stroke-width":near?1.6:1.1});const t=M(S,"text",{x:cx,y:12.8,"text-anchor":"middle",fill:"#c9d2d8","font-size":7.4,"font-weight":800},String(n));cd.push({n:n,c:c,t:t,ph:((NN-Math.max(0,FA.indexOf(n)))%NN)*(4/NN)})}}
   M(S,"rect",{x:288,y:100,width:274,height:186,rx:8,fill:"none",stroke:"#c3ccd2","stroke-opacity":.4,"stroke-width":1.2});
   /* ---- front: pulleys, belt, manifold, alternator ---- */
   const belt=M(S,"rect",{x:645,y:170,width:14,height:118,rx:4,fill:"url(#mRub)",stroke:"#05080a"});const beltL=[M(S,"line",{x1:649,x2:649,y1:172,y2:286,stroke:"#8a949c","stroke-width":1.4,"stroke-dasharray":"3 9",class:"fsf"}),M(S,"line",{x1:655,x2:655,y1:172,y2:286,stroke:"#8a949c","stroke-width":1.4,"stroke-dasharray":"3 9",class:"fsf"})];
@@ -8380,12 +8381,13 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
     K.part("filter","Fuel filter","The filter catches dirt before the injectors. A clogged filter lets the pressure sag when the engine works hard, which is what the Fuel system test looks for. On many trucks the filter is inside the tank and cannot be seen or changed separately.",g=>{
       const o=M(g,"rect",{x:673,y:128,width:22,height:46,rx:6,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":2});for(let q=0;q<5;q++)M(g,"line",{x1:674,x2:694,y1:136+q*7.5,y2:136+q*7.5,stroke:"#000","stroke-opacity":.3,"stroke-width":1.4});
       M(g,"rect",{x:677,y:121,width:14,height:8,rx:2,fill:"url(#mAH)",stroke:"#4a545c"});M(g,"rect",{x:677,y:173,width:14,height:8,rx:2,fill:"url(#mAH)",stroke:"#4a545c"});return[o]});
-    K.part("psi","Fuel pressure gauge","Shows the low-side fuel pressure the truck reports. It should rise when the key goes on (pump priming), hold steady at idle and stay close to that number when you ask for power. Not every truck reports it; then the gauge reads no reading and the test judges from the fuel trims.",g=>{
+    K.part("psi","Rail pressure gauge","Shows the fuel rail pressure the truck reports. On a gas truck with port injection that is about 40 to 65 psi; a direct-injection engine runs hundreds to a few thousand psi, and a diesel runs thousands to about 30,000 psi. It should rise when the key goes on (pump priming) or at cranking, hold steady at idle and stay close to that number when you ask for power. Not every truck reports it; then the gauge reads no reading and the test judges from the fuel trims.",g=>{
       const cx=770,cy=148,o=M(g,"circle",{cx:cx,cy:cy,r:29,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":2.5});M(g,"circle",{cx:cx,cy:cy,r:23.5,fill:"#06090b"});
       for(let q=0;q<=4;q++){const a=(-210+q*60)*Math.PI/180;M(g,"line",{x1:f1(cx+19*Math.cos(a)),y1:f1(cy+19*Math.sin(a)),x2:f1(cx+23*Math.cos(a)),y2:f1(cy+23*Math.sin(a)),stroke:"#aab4bb","stroke-width":1.6})}
       K.nd=M(g,"line",{x1:cx,y1:cy,x2:cx+19,y2:cy,stroke:"#ff6b5e","stroke-width":2.2,"stroke-linecap":"round",transform:"rotate(-210 "+cx+" "+cy+")"});M(g,"circle",{cx:cx,cy:cy,r:3.4,fill:"#aab4bb"});
-      K.pt=tx(g,cx,cy+16,"—",9,"#e8eef2");tx(g,cx,cy-34,"FUEL PSI",8,"#b9c3ca");return[o]});
-    K.psiUpd=p=>{K.nd.setAttribute("transform","rotate("+f1(-210+240*Math.max(0,Math.min(1,(p==null?0:p)/100)))+" 770 148)");K.pt.textContent=p==null?"—":String(Math.round(p))};
+      K.pt=tx(g,cx,cy+16,"—",9,"#e8eef2");tx(g,cx,cy-34,"RAIL PSI",8,"#b9c3ca");K.pm=tx(g,cx,cy+41,"",7,"#8a9aa5");return[o]});
+    K.tpsT=tx(S,691,96,"—",11,"#ffd27a");K.tpsT.setAttribute("stroke","#05080a");K.tpsT.setAttribute("stroke-width","3");K.tpsT.setAttribute("paint-order","stroke");
+    K.psiUpd=(p,mx)=>{K.nd.setAttribute("transform","rotate("+f1(-210+240*Math.max(0,Math.min(1,(p==null?0:p)/mx)))+" 770 148)");K.pt.textContent=p==null?"—":(p>=1000?(p/1000).toFixed(1)+"k":String(Math.round(p)));K.pm.textContent="scale 0 to "+(mx>=1000?(mx/1000)+"k":mx)+" psi"};
   }
   if(RDY){
     const ex=(d,w,c,o)=>M(S,"path",{d:d,fill:"none",stroke:c,"stroke-width":w,"stroke-linecap":"round","stroke-opacity":o||1});
@@ -8417,7 +8419,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
     const gv=M(HP,"path",{d:d,pathLength:100,fill:"none",stroke:"#7fd8ff","stroke-width":7,"stroke-linecap":"round","stroke-dasharray":"0 100"});
     tx(HP,x0+82,374,title,9,"#8a9aa5","start");const val=tx(HP,x0+82,400,"—",24,"#e8eef2","start");tx(HP,x0+82,415,unit,9,"#8a9aa5","start");
     return{set:(f,col,t)=>{const v=Math.max(0,Math.min(1,f));for(const e of [gv,gw]){e.setAttribute("stroke-dasharray",(v*100)+" 100");e.setAttribute("stroke",col)}val.textContent=t}}};
-  const gR=mkG(24,"ENGINE SPEED","rpm  (0 to 2000)"),gV=mkG(228,FUEL?"FUEL PRESSURE":"BATTERY",FUEL?"psi  (0 to 100)":"volts  (8 to 16)");K.gV=gV;
+  const gR=mkG(24,"ENGINE SPEED","rpm  (0 to 2000)"),gV=mkG(228,FUEL?"RAIL PRESSURE":"BATTERY",FUEL?"psi":"volts  (8 to 16)");K.gV=gV;
   tx(HP,550,372,"LAST 30 SECONDS",9,"#8a9aa5");for(let i=0;i<3;i++)M(HP,"line",{x1:444,y1:380+i*14,x2:656,y2:380+i*14,stroke:"#1d2830","stroke-width":1});
   const trR=M(HP,"polyline",{points:"",fill:"none",stroke:"#7fd8ff","stroke-width":2,"stroke-linejoin":"round"}),trV=M(HP,"polyline",{points:"",fill:"none",stroke:"#ffd800","stroke-width":2,"stroke-linejoin":"round"});K.trV=trV;
   tx(HP,446,425,"rpm",8,"#7fd8ff","start");tx(HP,476,425,FUEL?"psi":"volts",8,"#ffd800","start");
@@ -8433,7 +8435,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
     ring(fwL,CY,58,st.theta);ring(pnL,319,9,-st.theta*6);
     beltL.forEach(e=>{e.style.animationPlayState=moving?"running":"paused";e.style.animationDuration=Math.max(0.2,1.2-vis*0.15).toFixed(2)+"s"});
     pumpL[0].setAttribute("transform","translate(762,216) rotate("+f1(ts/6%360)+")");pumpL[0].style.display=(st.cr||st.run)?"":"none";
-    const open=st.run?(st.hunt?18+10*Math.sin(ts/260):(st.rpm>1300?50:15)):(st.cr?12:4);thrP.setAttribute("transform","rotate("+f1(90-open)+" 691 60)");
+    const open=K.tpsOv!=null?Math.min(85,3+K.tpsOv*0.85):st.run?(st.hunt?18+10*Math.sin(ts/260):(st.rpm>1300?50:15)):(st.cr?12:4);thrP.setAttribute("transform","rotate("+f1(90-open)+" 691 60)");
     shM.forEach(q=>{const ln=q.ln,a=st.theta+[0,2.1,4.2,1][q.j],yy=(CY-6.4*Math.cos(a)).toFixed(1);ln.setAttribute("y1",yy);ln.setAttribute("y2",yy);ln.setAttribute("opacity",(Math.max(0,Math.sin(a))*.75).toFixed(2))});
     for(let k=0;k<4;k++){const o=cyl[k],cx=o.cx,u=((((st.theta+PH[k]*Math.PI)%(2*TAU))+2*TAU)%(2*TAU))/(2*TAU),th=u*2*TAU;
       const sn=Math.sin(th),cs=Math.cos(th),co=crkOff(R,sn,cs),px=cx+co[0],py=CY+co[1],pp=CY-R*cs-LR,crown=pp-17;
@@ -8454,7 +8456,9 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
       o.flame.setAttribute("height",f1(gap));o.flame.setAttribute("opacity",burn?f1(fl*(0.8+0.2*Math.sin(ts/40+k*2))):"0");o.glow.setAttribute("opacity",burn?f1(fl*0.9):"0");o.crown.setAttribute("opacity",burn?f1(fl*0.7):"0");
       o.spray.setAttribute("opacity",sprayNow?"1":"0");o.spark.setAttribute("opacity",spk?"1":"0");o.led.setAttribute("fill",spk?"#ffffff":(run?"#bfe8ff":"#3a434b"));
       coilEl[k].setAttribute("fill",run?"#2f8fc4":"url(#mIr)");injEl[k].setAttribute("fill",run||st.cr?"#3ddc84":"#c9a24a");
-    }};
+    }
+    if(cd)cd.forEach(q=>{const u=((((st.theta+q.ph*Math.PI)%(2*TAU))+2*TAU)%(2*TAU))/(2*TAU);let col="#1b2227",tc="#c9d2d8";if(moving){if(u<0.25){col="#2f7fb0"}else if(u<0.5){col="#8fa6bd"}else if(u<0.75){if(st.run){col="#ff8a2a";tc="#1a0d02"}else col="#5c6770"}else col="#555d64"}q.c.setAttribute("fill",col);q.t.setAttribute("fill",tc)});
+    };
   if(typeof requestAnimationFrame==="function"){const tick=ts=>{if(!S.isConnected)return;try{draw(ts)}catch(e){}requestAnimationFrame(tick)};requestAnimationFrame(tick)}
   const fls=[cabS,cabG,cabA,fuelF,airF];
   return{map:[[/Cranked.*(slow|hard)/,["starter","battery","fuel","spark"]],[/Stalled|hunting|Idle speed|unsteady/,["air","fuel"]],[/Voltage fell/,["battery","starter"]],[/not charging/,["alt"]]],
@@ -8533,8 +8537,10 @@ XTSC.rdy=(K,car,T)=>{K.rdyMode=true;const r0=XTSC.str(K,car),u0=r0.upd;
     return{sev:sev,lines:ln}}}};
 XTSC.fuel=(K,car)=>{K.fuelMode=true;const r=XTSC.str(K,car),u0=r.upd;
   return{map:[[/prime|Pump|Slow or partial|Weak prime/,["fuel"]],[/ressure|Rail/,["filter","psi"]],[/Trims|trim/,["fuel"]],[/Supply voltage/,["battery"]]],
-   upd:(s,h)=>{const o=u0(s,h)||{},p=s.fpr;K.psiUpd(p);K.gV.set(p==null?0:Math.min(1,p/100),p==null?"#7fd8ff":"#3ddc84",p==null?"—":String(Math.round(p)));
-    const b=h.slice(-121).filter((_,i)=>i%2===0),pv=[];b.forEach((q,i)=>{const x=444+212*(i+61-b.length)/60;if(q.fpr!=null)pv.push(x.toFixed(1)+","+(418-Math.max(0,Math.min(1,q.fpr/100))*36).toFixed(1))});K.trV.setAttribute("points",pv.join(" "));
+   upd:(s,h)=>{const o=u0(s,h)||{},fr=s.frail,p=fr!=null?fr:s.fpr,mx=fr!=null?(car.dz?30000:(fr>150?3000:100)):100;K.psiUpd(p,mx);
+    K.gV.set(p==null?0:Math.min(1,p/mx),p==null?"#7fd8ff":"#3ddc84",p==null?"—":String(Math.round(p)));
+    K.tpsOv=s.tps!=null?s.tps:null;K.tpsT.textContent=s.tps==null?"TPS: no reading":"TPS "+Math.round(s.tps)+"%";
+    const b=h.slice(-121).filter((_,i)=>i%2===0),pv=[];b.forEach((q,i)=>{const x=444+212*(i+61-b.length)/60,v=q.frail!=null?q.frail:q.fpr;if(v!=null)pv.push(x.toFixed(1)+","+(418-Math.max(0,Math.min(1,v/mx))*36).toFixed(1))});K.trV.setAttribute("points",pv.join(" "));
     o.sev={};o.lines=[];return o}}};
 var xtHome=null;
 function xtPlace(n){const t=$("xtBox"),sv=$("svcXt");if(!t||!sv)return;if(!xtHome)xtHome={p:t.parentNode,n:t.nextSibling};
