@@ -8210,7 +8210,7 @@ XTSC.fan=(K,car)=>{const S=K.svg,tx=K.txt,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFix
     if(run&&state==="NOT COOLING ENOUGH"){sev.clutch=2;sev.fan=2;ln.push("Coolant is "+Math.round(t)+"°F and still climbing: the fan may not be pulling enough air.")}
     return{sev:sev,lines:ln,now:{clutch:on?"inferred from the temperature: "+state.toLowerCase():"engine off",fan:on?"estimated speed: "+(fs>=.8?"near pump speed":fs>=.5?"part speed":"slow"):"engine off",pump:on?Math.round(rpm)+" rpm engine":"engine off",coil:t==null?"no reading":"air is "+(t>=205?"hot (valve should open)":"cool (valve closed)"),body:eng>=.8?"fluid in the working chamber":"fluid in the reservoir",radiator:t==null?"no reading":Math.round(t)+" °F coolant"}}}}};
 // ---- Starting and idle ----
-XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMode,two2=BAT&&car.bat===2,TAU=Math.PI*2,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1);
+XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMode,FUEL=!!K.fuelMode,RDY=!!K.rdyMode,PL=BAT||RDY,two2=BAT&&car.bat===2,TAU=Math.PI*2,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1);
   const D=M(S,"defs",{}),G=(id,x1,y1,x2,y2,st)=>{const g=M(D,"linearGradient",{id:id,x1:x1,y1:y1,x2:x2,y2:y2});st.forEach(a=>M(g,"stop",{offset:a[0],"stop-color":a[1],"stop-opacity":a[2]==null?1:a[2]}))};
   G("mAH","0","0","1","0",[[0,"#56616a"],[.22,"#aab5bc"],[.45,"#eef2f5"],[.7,"#9aa5ad"],[1,"#505b64"]]);
   G("mAV","0","0","0","1",[[0,"#d3dade"],[.3,"#a1acb4"],[1,"#4f5a63"]]);
@@ -8348,12 +8348,12 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
       M(g,"rect",{x:cx+19.2,y:127.6,width:6.6,height:11,fill:"url(#qInjS)",stroke:"#4a545c","stroke-width":.7});M(g,"rect",{x:cx+18.2,y:136,width:8.6,height:3,rx:1.5,fill:"#1d5a33",stroke:"#0c2a17","stroke-width":.5});
       M(g,"polygon",{points:(cx+19.6)+",139 "+(cx+25.4)+",139 "+(cx+24.2)+",146 "+(cx+20.8)+",146",fill:"url(#qInjS)",stroke:"#4a545c","stroke-width":.6});M(g,"rect",{x:cx+22,y:145,width:1,height:2.4,fill:"#0b0e10"});
       cyl[i].spray=M(g,"polygon",{points:(cx+26)+",149 "+(cx+19)+",149 "+(cx+9)+",158 "+(cx+15)+",161",fill:"#ffd27a",opacity:0})});
-    if(BAT){tkF=M(g,"g",{});pumpL.push(M(g,"g",{}))}else{M(g,"path",{d:"M706 262 H836 V200 Q836 190 826 190 H716 Q706 190 706 200Z",fill:"url(#mAH)",stroke:"#5c6770","stroke-width":2.5});M(g,"path",{d:"M706 262 H836 V240 H706Z",fill:"#000","fill-opacity":.18});for(const xx of [730,790])M(g,"rect",{x:xx,y:186,width:6,height:78,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":.8});
+    if(PL){tkF=M(g,"g",{});pumpL.push(M(g,"g",{}))}else{M(g,"path",{d:"M706 262 H836 V200 Q836 190 826 190 H716 Q706 190 706 200Z",fill:"url(#mAH)",stroke:"#5c6770","stroke-width":2.5});M(g,"path",{d:"M706 262 H836 V240 H706Z",fill:"#000","fill-opacity":.18});for(const xx of [730,790])M(g,"rect",{x:xx,y:186,width:6,height:78,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":.8});
     tkF=M(g,"rect",{x:710,y:232,width:122,height:26,rx:5,fill:"#c9981c",opacity:.5});
     M(g,"circle",{cx:762,cy:216,r:17,fill:"#0b0e11",stroke:"#aab4bc","stroke-width":2.4});const pg=M(g,"g",{transform:"translate(762,216)"});M(pg,"path",{d:"M0 -12 V12 M-12 0 H12 M-8.5 -8.5 L8.5 8.5 M-8.5 8.5 L8.5 -8.5",stroke:"#aab4bc","stroke-width":2.2,"stroke-linecap":"round"});pumpL.push(pg);}
     return o});
   K.part("air","Air and throttle","The throttle body sets how much air the engine gets at idle. You can see the plate inside it: it is almost closed at idle. A dirty throttle body or a vacuum leak makes a hunting or high idle.",g=>{
-    const o=[];if(!BAT){const ab=M(g,"rect",{x:734,y:34,width:100,height:62,rx:9,fill:"url(#mAH)",stroke:"#5c6770","stroke-width":2.5});o.push(ab);for(let q=0;q<9;q++)M(g,"line",{x1:746+q*10,y1:44,x2:746+q*10,y2:86,stroke:"#000","stroke-opacity":.2,"stroke-width":2});M(g,"rect",{x:730,y:50,width:8,height:30,rx:2,fill:"url(#mRub)"});
+    const o=[];if(!PL){const ab=M(g,"rect",{x:734,y:34,width:100,height:62,rx:9,fill:"url(#mAH)",stroke:"#5c6770","stroke-width":2.5});o.push(ab);for(let q=0;q<9;q++)M(g,"line",{x1:746+q*10,y1:44,x2:746+q*10,y2:86,stroke:"#000","stroke-opacity":.2,"stroke-width":2});M(g,"rect",{x:730,y:50,width:8,height:30,rx:2,fill:"url(#mRub)"});
     M(g,"rect",{x:716,y:46,width:20,height:28,rx:4,fill:"url(#mRub)",stroke:"#05080a"});
     }
     const tb=M(g,"rect",{x:664,y:42,width:54,height:36,rx:6,fill:"url(#mSt)",stroke:"#5c6770","stroke-width":2.5});o.push(tb);M(g,"rect",{x:672,y:48,width:38,height:24,rx:3,fill:"#06090b"});bolt(g,668,46,2.2);bolt(g,668,74,2.2);M(g,"rect",{x:700,y:36,width:18,height:8,rx:2,fill:"#2a3238",stroke:"#5c6770"});
@@ -8371,27 +8371,59 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
   /* ---- pipes and cables on top ---- */
   const pipe=(d,col,w,fl)=>{M(S,"path",{d:d,fill:"none",stroke:"#05080a","stroke-width":w+4,"stroke-linecap":"round","stroke-linejoin":"round"});M(S,"path",{d:d,fill:"none",stroke:col,"stroke-width":w,"stroke-linecap":"round","stroke-linejoin":"round"});
     if(fl){const e=M(S,"path",{d:d,fill:"none",stroke:fl,"stroke-width":Math.max(2,w-3),"stroke-linecap":"round","stroke-dasharray":"7 9",class:"fsf",opacity:0});return e}};
-  airF=pipe("M664 60 H610 V134","#2b3238",10,BAT?null:"#9fe8ff");
-  fuelF=BAT?null:pipe("M706 226 H684 V91 H562","#8b7a3c",5,"#ffe58a");
+  airF=pipe("M664 60 H610 V134","#2b3238",10,PL?null:"#9fe8ff");
+  fuelF=PL?null:pipe("M706 226 H684 V91 H562","#8b7a3c",5,"#ffe58a");
   cabS=pipe("M"+(two2?64:70)+" 34 H26 V346 H394 V319 H388","#c9372b",7,"#ffd9d3");cabG=pipe(two2?"M128 34 V20 H236 V146":"M150 34 V24 H236 V146","#5b6770",5,"#cfe8ff");cabA=pipe("M556 176 H560 V14 H"+(two2?64:70)+" V34","#c9372b",4,BAT?"#7dffb0":"#ffd9d3");if(BAT)K.cabA=cabA;
   for(const [x,y] of [[26,90],[26,200],[26,300],[160,346],[300,346],[394,334],[236,60],[236,110],[560,60],[560,120],[300,14],[160,14]])M(S,"rect",{x:x-4,y:y-3,width:8,height:6,rx:1.5,fill:"#aab4bb",stroke:"#2b343b","stroke-width":.7});
   M(S,"circle",{cx:236,cy:148,r:5,fill:"#9aa5ad",stroke:"#2b343b"});bolt(S,236,148,2.4);
-  lab(112,166,"BELL HOUSING");lab(202,184,"FLYWHEEL RING GEAR");lab(296,298,"STARTER");lab(112,134,two2?"2 BATTERIES":"BATTERY");lab(604,252,"ALTERNATOR");lab(410,40,dz?"GLOW PLUGS":"COIL AND SPARK PLUG");lab(680,36,"THROTTLE");if(!BAT)lab(784,30,"AIR FILTER");if(!BAT)lab(770,276,"FUEL TANK AND PUMP");lab(475,334,"OIL PAN");lab(690,248,"BELT");lab(270,92,"FUEL RAIL");
+  if(FUEL){
+    K.part("filter","Fuel filter","The filter catches dirt before the injectors. A clogged filter lets the pressure sag when the engine works hard, which is what the Fuel system test looks for. On many trucks the filter is inside the tank and cannot be seen or changed separately.",g=>{
+      const o=M(g,"rect",{x:673,y:128,width:22,height:46,rx:6,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":2});for(let q=0;q<5;q++)M(g,"line",{x1:674,x2:694,y1:136+q*7.5,y2:136+q*7.5,stroke:"#000","stroke-opacity":.3,"stroke-width":1.4});
+      M(g,"rect",{x:677,y:121,width:14,height:8,rx:2,fill:"url(#mAH)",stroke:"#4a545c"});M(g,"rect",{x:677,y:173,width:14,height:8,rx:2,fill:"url(#mAH)",stroke:"#4a545c"});return[o]});
+    K.part("psi","Fuel pressure gauge","Shows the low-side fuel pressure the truck reports. It should rise when the key goes on (pump priming), hold steady at idle and stay close to that number when you ask for power. Not every truck reports it; then the gauge reads no reading and the test judges from the fuel trims.",g=>{
+      const cx=770,cy=148,o=M(g,"circle",{cx:cx,cy:cy,r:29,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":2.5});M(g,"circle",{cx:cx,cy:cy,r:23.5,fill:"#06090b"});
+      for(let q=0;q<=4;q++){const a=(-210+q*60)*Math.PI/180;M(g,"line",{x1:f1(cx+19*Math.cos(a)),y1:f1(cy+19*Math.sin(a)),x2:f1(cx+23*Math.cos(a)),y2:f1(cy+23*Math.sin(a)),stroke:"#aab4bb","stroke-width":1.6})}
+      K.nd=M(g,"line",{x1:cx,y1:cy,x2:cx+19,y2:cy,stroke:"#ff6b5e","stroke-width":2.2,"stroke-linecap":"round",transform:"rotate(-210 "+cx+" "+cy+")"});M(g,"circle",{cx:cx,cy:cy,r:3.4,fill:"#aab4bb"});
+      K.pt=tx(g,cx,cy+16,"—",9,"#e8eef2");tx(g,cx,cy-34,"FUEL PSI",8,"#b9c3ca");return[o]});
+    K.psiUpd=p=>{K.nd.setAttribute("transform","rotate("+f1(-210+240*Math.max(0,Math.min(1,(p==null?0:p)/100)))+" 770 148)");K.pt.textContent=p==null?"—":String(Math.round(p))};
+  }
+  if(RDY){
+    const ex=(d,w,c,o)=>M(S,"path",{d:d,fill:"none",stroke:c,"stroke-width":w,"stroke-linecap":"round","stroke-opacity":o||1});
+    ex("M652 146 H852",15,"#05080a");ex("M652 146 H852",11,"#8a949c");ex("M654 142.5 H850",2.4,"#ffffff",.5);
+    K.part("cat","Catalytic converter",dz?"The oxidation catalyst. It needs steady driving after a warm-up to finish its test.":"The catalytic converter. It needs steady driving after a warm-up to finish its test. The honeycomb inside is what cleans the exhaust.",g=>{
+      const o=M(g,"rect",{x:702,y:122,width:100,height:48,rx:14,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":2.2});M(g,"rect",{x:716,y:132,width:72,height:28,rx:4,fill:"#0c0f12",stroke:"#2b343b"});
+      for(let q=0;q<9;q++)M(g,"line",{x1:722+q*7.5,y1:134,x2:722+q*7.5,y2:158,stroke:"#6b5530","stroke-width":2});for(let q=0;q<3;q++)M(g,"line",{x1:718,x2:786,y1:141+q*8,y2:141+q*8,stroke:"#6b5530","stroke-width":1.2});
+      for(const q of [[708,128],[796,128],[708,164],[796,164]])bolt(g,q[0],q[1],2.4);return[o]});
+    K.part("o2","O2 sensors","The sensors before and after the catalyst. They need to be hot and the truck must be driven for them to finish their tests. The heaters get them hot quickly after a cold start.",g=>{
+      const o=[];for(const x of [676,820]){o.push(M(g,"rect",{x:x-6,y:126,width:12,height:20,rx:3,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":1.6}));M(g,"rect",{x:x-3,y:117,width:6,height:10,rx:2,fill:"#0e1317"});M(g,"path",{d:"M"+x+" 117 Q"+x+" 100 "+(x+18)+" 98",fill:"none",stroke:"#161b1f","stroke-width":3,"stroke-linecap":"round"});M(g,"path",{d:"M"+x+" 117 Q"+x+" 100 "+(x+18)+" 98",fill:"none",stroke:"#e8eef2","stroke-width":.9,"stroke-dasharray":"3 4"})}return o});
+    K.part("egr","EGR and valve timing","Exhaust gas recirculation and variable valve timing checks. The EGR valve lets a little exhaust back into the intake to lower combustion temperature.",g=>{
+      const o=M(g,"rect",{x:556,y:52,width:46,height:34,rx:7,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":2});M(g,"circle",{cx:579,cy:69,r:9,fill:"#06090b",stroke:"#8a949c"});M(g,"line",{x1:572,y1:69,x2:586,y2:69,stroke:"#cfd8de","stroke-width":2.4,"stroke-linecap":"round"});
+      for(const q of [[561,57],[597,57],[561,81],[597,81]])bolt(g,q[0],q[1],2);return[o]});
+    if(!dz)K.part("evap","EVAP system","The fuel vapor system: the gas cap, the charcoal canister and the purge valve. Often the last monitor to finish; it needs a cold start and a partly full tank. A loose gas cap is a common cause.",g=>{
+      const o=M(g,"rect",{x:716,y:214,width:100,height:44,rx:10,fill:"url(#mCov)",stroke:"#6d7882","stroke-width":2.2});for(let q=0;q<7;q++)M(g,"line",{x1:728+q*13,y1:218,x2:728+q*13,y2:254,stroke:"#fff","stroke-opacity":.1,"stroke-width":2});
+      M(g,"rect",{x:726,y:206,width:18,height:10,rx:2,fill:"url(#mAH)",stroke:"#4a545c"});M(g,"rect",{x:690,y:224,width:22,height:24,rx:4,fill:"url(#mIr)",stroke:"#5c6770","stroke-width":1.6});M(g,"circle",{cx:834,cy:236,r:9,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":1.8});M(g,"circle",{cx:834,cy:236,r:4.5,fill:"#2a3238"});M(g,"path",{d:"M816 236 H825",stroke:"#8a949c","stroke-width":3});return[o]});
+    lab(676,112,"UPSTREAM O2");lab(806,112,"DOWNSTREAM O2");lab(752,182,"CATALYST");lab(579,98,"EGR");if(!dz)lab(766,272,"EVAP CANISTER");if(!dz)lab(834,252,"GAS CAP");
+    K.mil=M(S,"g",{});M(K.mil,"rect",{x:724,y:24,width:116,height:40,rx:9,fill:"url(#mPan)",stroke:"#6d7882","stroke-width":2.2});K.milT=tx(K.mil,782,49,"CHECK ENGINE",10.5,"#8a949c");
+    const MON=dz?[["misfire","Misfire"],["fuelsys","Fuel system"],["comp","Components"],["cat","NMHC catalyst"],["egr","EGR / VVT"],["scr","NOx / SCR"],["dpf","DPF filter"],["boost","Boost pressure"],["egs","Exhaust gas sensor"],["o2","O2 sensors"]]:[["misfire","Misfire"],["fuelsys","Fuel system"],["comp","Components"],["cat","Catalyst"],["o2","O2 sensors"],["evap","EVAP"],["egr","EGR / VVT"],["sec","Secondary air"],["ac","A/C refrigerant"]];
+    K.rd={};MON.forEach((q,i)=>{const x=24+(i%5)*164,y=364+Math.floor(i/5)*34;M(S,"rect",{x:x,y:y,width:156,height:30,rx:10,fill:"#0b1115",stroke:"#25323b","stroke-width":1.5});K.rd[q[0]]=M(S,"circle",{cx:x+16,cy:y+15,r:6.5,fill:"#5c6770"});tx(S,x+30,y+19,q[1],10,"#c9d2d8","start",700)});
+  }
+  lab(112,166,"BELL HOUSING");lab(202,184,"FLYWHEEL RING GEAR");lab(296,298,"STARTER");lab(112,134,two2?"2 BATTERIES":"BATTERY");lab(604,252,"ALTERNATOR");lab(410,40,dz?"GLOW PLUGS":"COIL AND SPARK PLUG");lab(680,36,"THROTTLE");if(!PL)lab(784,30,"AIR FILTER");if(!PL)lab(770,276,"FUEL TANK AND PUMP");lab(475,334,"OIL PAN");lab(690,248,"BELT");lab(270,92,"FUEL RAIL");
   /* ---- HUD ---- */
-  const card=(x,w)=>M(S,"rect",{x:x,y:358,width:w,height:70,rx:12,fill:"#0b1115",stroke:"#25323b","stroke-width":1.5});card(24,196);card(228,196);card(432,236);card(676,160);
+  const HP=RDY?M(S,"g",{style:"display:none"}):S;
+  const card=(x,w)=>M(HP,"rect",{x:x,y:358,width:w,height:70,rx:12,fill:"#0b1115",stroke:"#25323b","stroke-width":1.5});card(24,196);card(228,196);card(432,236);card(676,160);
   const arc=(cx,cy,r,a0,a1)=>{const p=a=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];const A=p(a0),B=p(a1);return"M"+A[0].toFixed(1)+" "+A[1].toFixed(1)+" A"+r+" "+r+" 0 1 1 "+B[0].toFixed(1)+" "+B[1].toFixed(1)};
-  const mkG=(x0,title,unit)=>{const cx=x0+40,cy=394,d=arc(cx,cy,28,150,390);M(S,"path",{d:d,fill:"none",stroke:"#1d2830","stroke-width":8,"stroke-linecap":"round"});
-    const gw=M(S,"path",{d:d,pathLength:100,fill:"none",stroke:"#7fd8ff","stroke-width":14,"stroke-linecap":"round","stroke-dasharray":"0 100",opacity:.18});
-    const gv=M(S,"path",{d:d,pathLength:100,fill:"none",stroke:"#7fd8ff","stroke-width":7,"stroke-linecap":"round","stroke-dasharray":"0 100"});
-    tx(S,x0+82,374,title,9,"#8a9aa5","start");const val=tx(S,x0+82,400,"—",24,"#e8eef2","start");tx(S,x0+82,415,unit,9,"#8a9aa5","start");
+  const mkG=(x0,title,unit)=>{const cx=x0+40,cy=394,d=arc(cx,cy,28,150,390);M(HP,"path",{d:d,fill:"none",stroke:"#1d2830","stroke-width":8,"stroke-linecap":"round"});
+    const gw=M(HP,"path",{d:d,pathLength:100,fill:"none",stroke:"#7fd8ff","stroke-width":14,"stroke-linecap":"round","stroke-dasharray":"0 100",opacity:.18});
+    const gv=M(HP,"path",{d:d,pathLength:100,fill:"none",stroke:"#7fd8ff","stroke-width":7,"stroke-linecap":"round","stroke-dasharray":"0 100"});
+    tx(HP,x0+82,374,title,9,"#8a9aa5","start");const val=tx(HP,x0+82,400,"—",24,"#e8eef2","start");tx(HP,x0+82,415,unit,9,"#8a9aa5","start");
     return{set:(f,col,t)=>{const v=Math.max(0,Math.min(1,f));for(const e of [gv,gw]){e.setAttribute("stroke-dasharray",(v*100)+" 100");e.setAttribute("stroke",col)}val.textContent=t}}};
-  const gR=mkG(24,"ENGINE SPEED","rpm  (0 to 2000)"),gV=mkG(228,"BATTERY","volts  (8 to 16)");
-  tx(S,550,372,"LAST 30 SECONDS",9,"#8a9aa5");for(let i=0;i<3;i++)M(S,"line",{x1:444,y1:380+i*14,x2:656,y2:380+i*14,stroke:"#1d2830","stroke-width":1});
-  const trR=M(S,"polyline",{points:"",fill:"none",stroke:"#7fd8ff","stroke-width":2,"stroke-linejoin":"round"}),trV=M(S,"polyline",{points:"",fill:"none",stroke:"#ffd800","stroke-width":2,"stroke-linejoin":"round"});
-  tx(S,446,425,"rpm",8,"#7fd8ff","start");tx(S,476,425,"volts",8,"#ffd800","start");
-  const chip=M(S,"rect",{x:696,y:366,width:120,height:26,rx:13,fill:"#1d2830",stroke:"#3a4852"}),chipT=tx(S,756,383,"NO READING",11,"#8a9aa5");
-  const ctT=tx(S,756,410,"",17,"#e8eef2"),ctL=tx(S,756,422,"",8,"#8a9aa5");
-  K.legend(BAT?[["#ffd9d3","starter current"],["#7dffb0","charging current"],["#cfe8ff","ground"]]:[["#ff6b5e","starter current"],["#ffe58a","fuel"],["#9fe8ff","air"]]);
+  const gR=mkG(24,"ENGINE SPEED","rpm  (0 to 2000)"),gV=mkG(228,FUEL?"FUEL PRESSURE":"BATTERY",FUEL?"psi  (0 to 100)":"volts  (8 to 16)");K.gV=gV;
+  tx(HP,550,372,"LAST 30 SECONDS",9,"#8a9aa5");for(let i=0;i<3;i++)M(HP,"line",{x1:444,y1:380+i*14,x2:656,y2:380+i*14,stroke:"#1d2830","stroke-width":1});
+  const trR=M(HP,"polyline",{points:"",fill:"none",stroke:"#7fd8ff","stroke-width":2,"stroke-linejoin":"round"}),trV=M(HP,"polyline",{points:"",fill:"none",stroke:"#ffd800","stroke-width":2,"stroke-linejoin":"round"});K.trV=trV;
+  tx(HP,446,425,"rpm",8,"#7fd8ff","start");tx(HP,476,425,FUEL?"psi":"volts",8,"#ffd800","start");
+  const chip=M(HP,"rect",{x:696,y:366,width:120,height:26,rx:13,fill:"#1d2830",stroke:"#3a4852"}),chipT=tx(HP,756,383,"NO READING",11,"#8a9aa5");
+  const ctT=tx(HP,756,410,"",17,"#e8eef2"),ctL=tx(HP,756,422,"",8,"#8a9aa5");
+  K.legend(RDY?[["#3ddc84","ready"],["#ffc400","not ready yet"],["#5c6770","not on this truck"]]:BAT?[["#ffd9d3","starter current"],["#7dffb0","charging current"],["#cfe8ff","ground"]]:[["#ff6b5e","starter current"],["#ffe58a","fuel"],["#9fe8ff","air"]]);
   /* ---- motion ---- */
   const st={rpm:0,v:null,cr:false,run:false,hunt:false,theta:0,last:0,buf:[],t0:null,tc:null};
   const lift=u=>u<0.25?0:0;const ring=(lines,cy,rad,ang,keep)=>{lines.forEach((l,i)=>{const a=ang+i*TAU/lines.length,c=Math.cos(a);if(c<=0.05){l.setAttribute("opacity","0");return}const y=cy+rad*Math.sin(a);l.setAttribute("y1",f1(y));l.setAttribute("y2",f1(y));l.setAttribute("opacity",f1(0.25+0.6*c))})};
@@ -8491,28 +8523,19 @@ XTSC.rst=(K,car)=>{const S=K.svg,tx=K.txt,mods=["BODY","RADIO","TRANS","ABS","EN
     if(v!=null&&v<12.0){sev.battery=3;ln.push("Battery is very low at "+v.toFixed(2)+" V.")}
     return{sev:sev,lines:ln}}}};
 // ---- Emissions readiness ----
-XTSC.rdy=(K,car,T)=>{const S=K.svg,tx=K.txt,dz=car.dz,E={},ex=[];
-  K.eng(60,150,200,130,car);tx(S,160,300,car.n+" ENGINE",10,"#9aa6af");
-  nv(S,"path",{d:"M260 215 L780 215",stroke:"#05080a","stroke-width":20,"stroke-linecap":"round"});nv(S,"path",{d:"M260 215 L780 215",stroke:"#8a949c","stroke-width":15,"stroke-linecap":"round"});nv(S,"path",{d:"M262 211 L778 211",stroke:"#fff","stroke-opacity":.5,"stroke-width":2.5,"stroke-linecap":"round"});const ef=K.fl("M260 215 L780 215","#8a949c",4);
-  const box=(id,x,y,w,h,t,info,sub)=>K.part(id,t,info,g=>{const o=nv(g,"rect",{x:x,y:y,width:w,height:h,rx:10,fill:"#151a1f",stroke:"#5c6770","stroke-width":3});tx(g,x+w/2,y+h/2-(sub?2:-4),t.toUpperCase(),9.5);if(sub)tx(g,x+w/2,y+h/2+11,sub,8,"#9aa6af");E[id]=nv(g,"circle",{cx:x+w-10,cy:y+10,r:6,fill:"#5c6770"});return[o]});
-  box("misfire",80,60,100,40,"Misfire","A monitor that watches for misfires all the time. Not ready right after a battery disconnect, usually ready after normal driving.");
-  box("fuelsys",190,60,100,40,"Fuel system","Watches the fuel trims for a fuel delivery problem.");
-  box("comp",300,60,100,40,"Components","Watches the sensors and actuators for faults.");
-  box("evap",80,360,110,44,"EVAP","The fuel vapor system: the gas cap, the charcoal canister and the purge valve. Often the last monitor to finish; it needs a cold start and a partly full tank. A loose gas cap is a common cause.");
-  box("egr",300,130,100,40,dz?"EGR / VVT":"EGR / VVT","Exhaust gas recirculation and variable valve timing check.");
-  box("o2",430,120,110,50,"O2 sensors","The sensors before and after the catalyst. They need to be hot and the truck must be driven for them to complete.","and heaters");
-  box("cat",560,160,120,110,dz?"NMHC catalyst":"Catalyst","The catalytic converter. It needs steady driving after a warm-up to finish its test.");
-  box("sec",430,260,110,40,"Secondary air","A pump that puts air into the exhaust at cold start on some trucks. Not fitted on many.");
-  box("ac",300,260,100,40,"A/C refrigerant","Only on some trucks; checks the A/C system is not leaking refrigerant.");
-  if(dz){box("scr",700,160,120,50,"NOx / SCR","The urea (DEF) system that cleans NOx. Needs DEF fluid and a long warm drive.");box("dpf",700,230,120,50,"DPF filter","The soot filter. It may need a regeneration to finish its test.");box("boost",430,330,110,40,"Boost","Turbo boost pressure monitor.");box("egs",560,300,120,40,"Exhaust gas sensor","Exhaust gas temperature and pressure sensors.")}
-  K.mil=nv(S,"g",{});nv(K.mil,"rect",{x:700,y:340,width:110,height:44,rx:9,fill:"#151a1f",stroke:"#5c6770","stroke-width":2.5});K.milT=tx(K.mil,755,368,"CHECK ENGINE",10,"#8a949c");
-  const MAP={"Misfire":"misfire","Fuel system":"fuelsys","Components":"comp","Catalyst":"cat","Heated catalyst":"cat","Evaporative system (EVAP)":"evap","Secondary air":"sec","A/C refrigerant":"ac","O2 sensor":"o2","O2 sensor heater":"o2","EGR / VVT system":"egr","NMHC catalyst":"cat","NOx / SCR system":"scr","Boost pressure":"boost","Exhaust gas sensor":"egs","Particulate filter (DPF)":"dpf"};
-  K.legend([["#3ddc84","ready"],["#ffc400","not ready yet"],["#5c6770","not on this truck"]]);
-  return{map:[],noRes:true,upd:(s)=>{const r=xtS.res.rdy,sev={},ln=[],st={};K.run([ef],1.2,!!r);
+XTSC.rdy=(K,car,T)=>{K.rdyMode=true;const r0=XTSC.str(K,car),u0=r0.upd;
+  const MAP={"Misfire":"misfire","Fuel system":"fuelsys","Components":"comp","Catalyst":"cat","Heated catalyst":"cat","Evaporative system (EVAP)":"evap","Secondary air":"sec","A/C refrigerant":"ac","O2 sensor":"o2","O2 sensor heater":"o2","EGR / VVT system":"egr","NMHC catalyst":"cat","NOx / SCR system":"scr","Boost pressure":"boost","Exhaust gas sensor":"egs","Particulate filter (DPF)":"dpf"},PM={misfire:"spark",fuelsys:"fuel"};
+  return{map:[],noRes:true,upd:(s)=>{u0({},[]);const r=xtS.res.rdy,sev={},ln=[],st={};
     if(r&&r.mon){for(const m of r.mon){const id=MAP[m.n];if(!id)continue;const v=!m.sup?-1:m.rdy?0:1;st[id]=st[id]===undefined?v:Math.max(st[id],v)}}
-    for(const id in E){const v=st[id];E[id].setAttribute("fill",!r?"#5c6770":v===undefined||v===-1?"#5c6770":v===1?"#ffc400":"#3ddc84");if(r&&v===1)sev[id]=2}
-    if(r){const nr=r.mon.filter(m=>m.sup&&!m.rdy);if(nr.length)ln.push(nr.length+" monitor"+(nr.length>1?"s are":" is")+" not ready: "+nr.map(m=>m.n).join(", ")+".");else ln.push("All supported monitors are ready.");const mil=r.ev&&r.ev.some(e=>/check engine light is on/.test(e.t));K.milT.setAttribute("fill",mil?"#ff5a4d":"#8a949c")}else ln.push("Tap Read monitors (or Simulate). Each box lights green when its self-test is done.");
+    for(const id in K.rd){const v=st[id];K.rd[id].setAttribute("fill",!r?"#5c6770":v===undefined||v===-1?"#5c6770":v===1?"#ffc400":"#3ddc84")}
+    for(const id in st)if(st[id]===1)sev[PM[id]||id]=2;
+    if(r){const nr=r.mon.filter(m=>m.sup&&!m.rdy);if(nr.length)ln.push(nr.length+" monitor"+(nr.length>1?"s are":" is")+" not ready: "+nr.map(m=>m.n).join(", ")+".");else ln.push("All supported monitors are ready.");const mil=r.ev&&r.ev.some(e=>/check engine light is on/.test(e.t));K.milT.setAttribute("fill",mil?"#ff5a4d":"#8a949c")}else ln.push("Tap Read monitors (or Simulate). Each light turns green when that self-test is done.");
     return{sev:sev,lines:ln}}}};
+XTSC.fuel=(K,car)=>{K.fuelMode=true;const r=XTSC.str(K,car),u0=r.upd;
+  return{map:[[/prime|Pump|Slow or partial|Weak prime/,["fuel"]],[/ressure|Rail/,["filter","psi"]],[/Trims|trim/,["fuel"]],[/Supply voltage/,["battery"]]],
+   upd:(s,h)=>{const o=u0(s,h)||{},p=s.fpr;K.psiUpd(p);K.gV.set(p==null?0:Math.min(1,p/100),p==null?"#7fd8ff":"#3ddc84",p==null?"—":String(Math.round(p)));
+    const b=h.slice(-121).filter((_,i)=>i%2===0),pv=[];b.forEach((q,i)=>{const x=444+212*(i+61-b.length)/60;if(q.fpr!=null)pv.push(x.toFixed(1)+","+(418-Math.max(0,Math.min(1,q.fpr/100))*36).toFixed(1))});K.trV.setAttribute("points",pv.join(" "));
+    o.sev={};o.lines=[];return o}}};
 var xtHome=null;
 function xtPlace(n){const t=$("xtBox"),sv=$("svcXt");if(!t||!sv)return;if(!xtHome)xtHome={p:t.parentNode,n:t.nextSibling};
   if(n==="S"){if(t.parentNode!==sv)sv.appendChild(t)}else if(t.parentNode!==xtHome.p)xtHome.p.insertBefore(t,xtHome.n&&xtHome.n.parentNode===xtHome.p?xtHome.n:null)}
