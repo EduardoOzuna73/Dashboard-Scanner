@@ -658,6 +658,11 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <pre id="mcSum">No trip data yet.</pre>
 <div class="row"><button id="mcSaveB">Save my mileage profile as "before"</button><button id="mcCmp">Compare now with "before"</button><button id="mcClr">Delete "before"</button></div>
 <pre id="mcCmpOut"></pre>
+<h2>Shift coach and tune sheet</h2>
+<p class="note">This is the planning side of a tuner. It reads the truck and does the math, but it never writes to the transmission or engine computer. Changing real shift points needs a locked flash from a tuner such as Edge, and I will not fake that. The gear ratios below are typical numbers I filled in: check them against your truck and edit them.</p>
+<div id="shRows"></div>
+<div id="shNow" class="mc">Connect and drive. The coach will name the gear you are in and say when a higher gear would still pull cleanly.</div>
+<pre id="shOut"></pre>
 <p class="note"><b>How to use it for a tune, a part or a new tire size:</b> first drive steady speeds (35 to 65 mph) until the Sweet spots section under Service shows a learned result, then tap <b>Save my mileage profile as "before"</b>. After the change, tap <b>Learn again from my driving</b> (Service, sweet spots), drive the same speeds on a similar road, and tap <b>Compare</b>. Wind, hills, temperature, A/C, tire pressure and load change the numbers, so only trust differences of a few percent or more, and repeat it to be sure. The mileage is estimated from the air flow sensor (or the fuel rate on the diesel); calibrate it with a fill-up for true numbers.</p>
 <p class="note" id="ecoTip"></p>
 <div class="row"><button id="ecoReset">Reset trip</button><input type="text" id="ecoName" placeholder="Trip name" autocomplete="off"><button id="ecoSave">Save trip</button></div>
@@ -1720,6 +1725,53 @@ function mcCmp(){let b=null;try{b=JSON.parse(localStorage.getItem(mcBKey())||"nu
   for(const k of ks){const bb=b.p[k],nn=now[k],c=(nn-bb)/bb*100;sum+=c;L.push(String(k).padStart(3)+" mph   "+bb.toFixed(1).padStart(5)+"   "+nn.toFixed(1).padStart(5)+"   "+(c>=0?"+":"")+c.toFixed(1)+"%")}
   const av=sum/ks.length;L.push("","Average change: "+(av>=0?"+":"")+av.toFixed(1)+"% across "+ks.length+" speeds.",Math.abs(av)<3?"That is within the normal noise from wind, hills and temperature, so it is not a clear change.":av>0?"Looks like a real improvement, if the road, weather and load were similar. Repeat it once to be sure.":"Mileage got worse. Check tire pressure, load, A/C, weather and the fuel system tests before blaming the change.");
   mcOut(L.join("\n"))}
+
+// ---- Shift coach and tune sheet (read-only) ----
+var SH_DEF={f150:{g:[2.84,1.55,1,.7],ax:3.55,d:31.6,fl:1200,tr:"4-speed 4R75E"},duramax:{g:[3.1,1.81,1.41,1,.71,.61],ax:3.73,d:32.7,fl:1000,tr:"6-speed Allison"},tacoma:{g:[4.714,3.143,2.106,1.667,1.285,1,.839,.667],ax:3.73,d:31.6,fl:1200,tr:"8-speed automatic"},cruze:{g:[4.584,2.964,1.912,1.446,1,.746],ax:3.53,d:25.7,fl:1300,tr:"6-speed automatic"},equinox:{g:[4.584,2.964,1.912,1.446,1,.746],ax:3.17,d:28.4,fl:1300,tr:"6-speed automatic"}};
+var SH={cfg:null,hist:{},gear:null,stab:null,stabN:0,last:null,upN:0,pm:null,pt:null};
+function shBase(){const d=SH_DEF[profile.value]||SH_DEF.f150;return JSON.parse(JSON.stringify(d))}
+function shKey(k){return "sh"+k+":"+pkey()}
+function shLoad(){SH.cfg=shBase();try{const c=JSON.parse(localStorage.getItem(shKey("c"))||"null");if(c&&c.g&&c.g.length)SH.cfg=c}catch(e){}try{SH.hist=JSON.parse(localStorage.getItem(shKey("h"))||"{}")||{}}catch(e){SH.hist={}}}
+function shSave(){try{localStorage.setItem(shKey("c"),JSON.stringify(SH.cfg));localStorage.setItem(shKey("h"),JSON.stringify(SH.hist))}catch(e){}}
+function shK(i){const c=SH.cfg;return c.g[i]*c.ax*336.13/c.d}  // rpm per mph in gear i
+function shRpm(i,mph){return shK(i)*mph}
+function shGearOf(mph,rpm){if(!(mph>=8)||!(rpm>0))return null;const r=rpm/mph;let b=null,bd=1;for(let i=0;i<SH.cfg.g.length;i++){const d=Math.abs(r/shK(i)-1);if(d<bd){bd=d;b=i}}return bd<=0.07?b:null}
+function shTarget(i){return SH.cfg.fl/shK(i+1)}  // mph where next gear would sit at the lug floor
+function shStep(){
+  if(typeof running==="undefined"||!running||!SH.cfg)return;
+  const mph=LIVE.spd,rpm=LIVE.rpm,tps=LIVE.tps;const g=shGearOf(mph,rpm);SH.gear=g;
+  if(g!=null&&g===SH.stab)SH.stabN++;else{if(g!=null&&SH.stab!=null&&SH.stabN>=3&&g===SH.stab+1&&SH.pm!=null&&(SH.pt==null||SH.pt<=45)){const h=SH.hist[SH.stab]||(SH.hist[SH.stab]={n:0,m:0,t:0});h.n++;h.m+=SH.pm;h.t+=SH.pt==null?0:SH.pt;shSave();shOutRender()}
+    SH.stab=g;SH.stabN=1}
+  SH.pm=mph;SH.pt=tps;
+  let t=null;const n=SH.cfg.g.length;
+  if(g==null)t=["a",mph>=8?"Gear not recognized (converter slipping, low gear change, or the ratios below need editing).":"Stopped or very slow."];
+  else if(g<n-1){const nm=shRpm(g+1,mph);
+    if(tps!=null&&tps>40)t=["a","Gear "+(g+1)+" of "+n+". Pedal is down, so the truck will hold this gear. That is normal when you need power."];
+    else if(nm>=SH.cfg.fl*1.05)t=["g","Gear "+(g+1)+" of "+n+" at "+Math.round(rpm)+" rpm. Gear "+(g+2)+" would run about "+Math.round(nm)+" rpm, so it would still pull cleanly. An earlier shift would save fuel."];
+    else t=["g","Gear "+(g+1)+" of "+n+" at "+Math.round(rpm)+" rpm. Next gear would drop to about "+Math.round(nm)+" rpm, near the lugging limit, so holding this gear is right."]}
+  else{const exp=shRpm(g,mph);t=["g","Top gear ("+n+" of "+n+") at "+Math.round(rpm)+" rpm. "+(rpm>exp*1.03?"A bit high: torque converter may not be locked.":"Converter looks locked. Good.")]}
+  const e=$("shNow");if(e){e.textContent=t[1];e.className="mc "+t[0]}}
+function shOutRender(){const e=$("shOut");if(!e||!SH.cfg)return;const c=SH.cfg,n=c.g.length,L=[];
+  L.push("Shift sheet for "+(profile.options&&profile.selectedIndex>=0?profile.options[profile.selectedIndex].text:profile.value));
+  L.push("Tire "+c.d+" in, axle "+c.ax+", lug floor "+c.fl+" rpm (editable assumptions)","");
+  L.push("Upshift     Your truck does now (light throttle)   Earliest clean shift   Gap");
+  for(let i=0;i<n-1;i++){const h=SH.hist[i],tg=shTarget(i);let now="not learned yet",gap="";if(h&&h.n>=3){const m=h.m/h.n;now=m.toFixed(0)+" mph ("+h.n+" shifts)";const d=m-tg;gap=d>3?"could shift "+d.toFixed(0)+" mph earlier":d<-3?"already early":"close"}
+    L.push(String(i+1)+" to "+(i+2)+"       "+now.padEnd(38)+" "+(tg.toFixed(0)+" mph").padEnd(20)+" "+gap)}
+  L.push("","Rpm at steady speeds (gear by gear):");const sp=[30,40,50,60,70];L.push("Gear  "+sp.map(x=>String(x).padStart(6)).join(""));
+  for(let i=0;i<n;i++)L.push(String(i+1).padStart(2)+"    "+sp.map(x=>String(Math.round(shRpm(i,x))).padStart(6)).join(""));
+  L.push("","Notes for a tuner: the earliest clean shift is only the lug floor math. Whether the engine really pulls cleanly at that rpm, and the right torque converter lock-up points, are for a professional tuner to confirm. Nothing here changes the truck.");
+  e.textContent=L.join("\n")}
+function shBuild(){const r=$("shRows");if(!r||!SH.cfg)return;const c=SH.cfg;r.innerHTML="";
+  const mk=(lab,val,cb,w)=>{const d=document.createElement("label");d.className="note";d.style.cssText="display:inline-block;margin:3px 8px 3px 0";d.textContent=lab+" ";const i=document.createElement("input");i.type="text";i.value=val;i.size=w||6;i.inputMode="decimal";i.onchange=()=>{cb(i.value);shSave();shOutRender()};d.appendChild(i);r.appendChild(d)};
+  mk("Tire diameter (in)",c.d,v=>{const x=parseFloat(v);if(x>15&&x<50)c.d=x});
+  mk("Axle ratio",c.ax,v=>{const x=parseFloat(v);if(x>1.5&&x<7)c.ax=x});
+  mk("Lug floor (rpm)",c.fl,v=>{const x=parseFloat(v);if(x>600&&x<3000)c.fl=x});
+  mk("Gear ratios (comma list)",c.g.join(", "),v=>{const a=v.split(/[ ,]+/).map(parseFloat).filter(x=>x>0.3&&x<8);if(a.length>=3){c.g=a;SH.hist={};shBuild()}},34);
+  const b=document.createElement("button");b.textContent="Reset to typical numbers";b.onclick=()=>{SH.cfg=shBase();SH.hist={};shSave();shBuild();shOutRender()};r.appendChild(b);
+  const b2=document.createElement("button");b2.textContent="Forget learned shifts";b2.onclick=()=>{SH.hist={};shSave();shOutRender()};r.appendChild(b2);
+  const b3=document.createElement("button");b3.textContent="Copy tune sheet";b3.onclick=()=>{try{navigator.clipboard.writeText($("shOut").textContent)}catch(e){}};r.appendChild(b3);
+  const q=document.createElement("div");q.className="note";q.textContent="Speedometer check: if you change tire size, true speed = shown speed x new diameter / old diameter ("+c.d+" in now).";r.appendChild(q)}
+try{shLoad();shBuild();shOutRender();profile.addEventListener("change",()=>{shLoad();shBuild();shOutRender()});setInterval(()=>{try{shStep()}catch(e){}},1000)}catch(e){}
 try{$("mcSaveB").onclick=mcSaveB;$("mcCmp").onclick=mcCmp;$("mcClr").onclick=()=>{try{localStorage.removeItem(mcBKey())}catch(e){}mcOut("Deleted the saved \"before\" profile.")};
   $("ecoReset").addEventListener("click",mcReset);profile.addEventListener("change",()=>{mcReset()});
   setInterval(()=>{try{mcStep()}catch(e){}},1000)}catch(e){}
@@ -7299,6 +7351,7 @@ const MN_GROUPS=[
   ["All test steps","The full list of every test step","T","All steps","steps list"]]],
  ["Economy","Fuel use and savings",[
   ["Fuel economy","MPG, trips and totals","E",null,"mpg fuel economy trip"],
+  ["Shift coach and tune sheet","Gear and tire math, learned shift points, sheet for a tuner","E",null,"shift tuner edge transmission gear ratio tire speedometer rpm tune sheet"],
   ["Mileage coach","Live advice, where the fuel went, before and after a change","E",null,"mileage coach fuel economy tips before after tuner idle throttle"],
   ["Fuel savings check","Compare before and after a fix","S","Fuel savings check","fuel savings compare"],
   ["Calibrate","Match the MPG reading to your real fill-ups","E","Calibrate","calibrate mpg"]]],
