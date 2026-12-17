@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 203</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 204</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -3804,7 +3804,7 @@ setInterval(()=>{const on=running&&tChecks()&&!tBusy;document.querySelectorAll("
 profile.addEventListener("change",()=>{try{ltBuild()}catch(e){}ltEnsure();ltPaint()});
 
 // ---- Exhaust system drawing and forced regen ----
-var exSim={on:false,hot:false,clog:false,defclog:false,t0:0},exViz=null,exAng={spin:0,off:0,pis:0},exLast=0,exTog={},exPuff=[0,0.33,0.66];
+var exSim={on:false,hot:false,clog:false,defclog:false,t0:0},exO2H=[],exViz=null,exAng={spin:0,off:0,pis:0},exLast=0,exTog={},exPuff=[0,0.33,0.66];
 const EX_STEPS=[["EGR valve","egr",["EGR valve open","EGR valve close"]],["Intake throttle","thr",["Intake throttle close","Intake throttle open"]],["Turbo vanes (VGT)","vgt",["Turbo vanes close","Turbo vanes open"]],["DEF injector","def",["DEF injector test"]]];
 function exEnsure(){
   let add=false;
@@ -3822,7 +3822,7 @@ function exState(){
     const heat=ph===0?0:ph===1?k:ph===2?1:1-k,regen=ph===1||ph===2;
     const e1=L(320,1180,heat),e2=L(290,(exSim.hot&&ph===2?1470:1090),heat),e3=L(250,960,heat),e4=L(210,620,heat);
     const soot=ph<2?78:ph===2?L(78,12,k):12;let eArr=[e1,e2,e3,e4];if(diesel){const hh=ph===2&&exSim.hot,cg=exSim.clog,Lb=(a,b2)=>L(a,b2,heat);eArr=[Lb(300,680),Lb(280,hh?1470:1090),cg?Lb(300,790):Lb(300,690),cg?Lb(280,650):Lb(280,hh?1450:1080)]}
-    return{sim:true,diesel,run:true,rpm:ph===2?1500:800,e:eArr,clog:!!exSim.clog,soot,dp:2+soot*0.13,egr:regen?0:(ph===3?20:38+8*Math.sin(t)),egrT:210+110*heat*(regen?0.3:1),egrP:1.6+0.5*Math.sin(t),xT:e1*1.08,tO:e1*0.985,trpm:30000+(regen?9:4)*6500,xP:(regen?11:4.5)+(diesel&&exSim.clog?9:0),vgt:regen?70:45,thr:regen?55:100,def:ph>=1&&heat>0.4?1:0,defLvl:62,noxU:regen?60:130,noxD:(diesel&&exSim.defclog?(regen?60:130)*0.88:(regen?12:22)),defP:diesel?(exSim.defclog?24:88):null,regen:diesel&&regen,boost:regen?9:4,o2:[0.45,0.7,0.45,0.7],ect:190};
+    return{sim:true,diesel,run:true,rpm:ph===2?1500:800,e:eArr,clog:!!exSim.clog,soot,dp:2+soot*0.13,egr:regen?0:(ph===3?20:38+8*Math.sin(t)),egrT:210+110*heat*(regen?0.3:1),egrP:1.6+0.5*Math.sin(t),xT:e1*1.08,tO:e1*0.985,trpm:30000+(regen?9:4)*6500,xP:(regen?11:4.5)+(diesel&&exSim.clog?9:0),vgt:regen?70:45,thr:regen?55:100,def:ph>=1&&heat>0.4?1:0,defLvl:62,noxU:regen?60:130,noxD:(diesel&&exSim.defclog?(regen?60:130)*0.88:(regen?12:22)),defP:diesel?(exSim.defclog?24:88):null,regen:diesel&&regen,boost:regen?9:4,o2:(!diesel&&profile.value==="f150")?exGasO2((Date.now()-exSim.t0)/1000):[0.45,0.7,0.45,0.7],ect:190};
   }
   const rpm=LIVE.rpm,e=[exTemp(LIVE.egt1a),exTemp(LIVE.egt1b),exTemp(LIVE.egt2a),exTemp(LIVE.egt2b)];
   const rg=exNum(/regen/);
@@ -3842,15 +3842,15 @@ function exBuild(){
   const sb=document.createElement("button");sb.className="simbtn";sb.textContent=diesel?"▶ Simulate forced regen":"▶ Simulate exhaust";sb.setAttribute("aria-pressed","false");
   const hb=document.createElement("button");hb.textContent="Simulate overheating";hb.setAttribute("aria-pressed","false");
   const nt=document.createElement("div");nt.className="exnote";
-  const IDLE=diesel?"Both banks are drawn, each with a temperature sensor before and after its catalyst. Pipes and parts turn from blue to orange to red as they heat up. A standard scan gives two exhaust temperatures per bank, so the DPF and SCR are shaded from the after-catalyst reading.":"Drawing follows your live readings: catalytic converters, O2 sensors, muffler. Gas trucks do not have a forced regen.";nt.textContent=IDLE;
+  const IDLE=diesel?"Both banks are drawn, each with a temperature sensor before and after its catalyst. Pipes and parts turn from blue to orange to red as they heat up. A standard scan gives two exhaust temperatures per bank, so the DPF and SCR are shaded from the after-catalyst reading.":dual?"Both banks are drawn with an O2 sensor before and after each catalytic converter, plus the EGR valve and its return pipe. A good catalyst makes the rear O2 read steady while the front one swings. Pipes are not colored by temperature because gas trucks do not report exhaust temperature.":"Drawing follows your live readings: catalytic converters, O2 sensors, muffler. Gas trucks do not have a forced regen.";nt.textContent=IDLE;
   let cb=null,cb2=null;
   sb.onclick=()=>{exSim.on=!exSim.on;exSim.t0=Date.now();if(!exSim.on){exSim.hot=false;hb.classList.remove("sel");exSim.clog=false;exSim.defclog=false;if(cb){cb.classList.remove("sel");cb.setAttribute("aria-pressed","false")}if(cb2){cb2.classList.remove("sel");cb2.setAttribute("aria-pressed","false")}}sb.textContent=exSim.on?"■ Stop simulation":(diesel?"▶ Simulate forced regen":"▶ Simulate exhaust");sb.classList.toggle("sel",exSim.on);sb.setAttribute("aria-pressed",exSim.on?"true":"false");nt.textContent=exSim.on?"SIMULATION · example values, nothing is sent to the truck":IDLE};
   hb.onclick=()=>{exSim.hot=!exSim.hot;hb.classList.toggle("sel",exSim.hot);hb.setAttribute("aria-pressed",exSim.hot?"true":"false");if(exSim.hot&&!exSim.on)sb.onclick()};
-  bar.appendChild(sb);bar.appendChild(hb);
-  if(diesel){cb=document.createElement("button");cb.textContent="Simulate clogged catalyst";cb.setAttribute("aria-pressed","false");cb.onclick=()=>{exSim.clog=!exSim.clog;cb.classList.toggle("sel",exSim.clog);cb.setAttribute("aria-pressed",exSim.clog?"true":"false");if(exSim.clog&&!exSim.on)sb.onclick()};bar.appendChild(cb);cb2=document.createElement("button");cb2.textContent="Simulate clogged DEF filter";cb2.setAttribute("aria-pressed","false");cb2.onclick=()=>{exSim.defclog=!exSim.defclog;cb2.classList.toggle("sel",exSim.defclog);cb2.setAttribute("aria-pressed",exSim.defclog?"true":"false");if(exSim.defclog&&!exSim.on)sb.onclick()};bar.appendChild(cb2)}
+  bar.appendChild(sb);if(!dual)bar.appendChild(hb);
+  if(diesel||dual){cb=document.createElement("button");cb.textContent=diesel?"Simulate clogged catalyst":"Simulate bad catalyst";cb.setAttribute("aria-pressed","false");cb.onclick=()=>{exSim.clog=!exSim.clog;cb.classList.toggle("sel",exSim.clog);cb.setAttribute("aria-pressed",exSim.clog?"true":"false");if(exSim.clog&&!exSim.on)sb.onclick()};bar.appendChild(cb);if(diesel){cb2=document.createElement("button");cb2.textContent="Simulate clogged DEF filter";cb2.setAttribute("aria-pressed","false");cb2.onclick=()=>{exSim.defclog=!exSim.defclog;cb2.classList.toggle("sel",exSim.defclog);cb2.setAttribute("aria-pressed",exSim.defclog?"true":"false");if(exSim.defclog&&!exSim.on)sb.onclick()};bar.appendChild(cb2)}}
   bar.appendChild(nt);
   const wrap=document.createElement("div");wrap.className="exw";box.appendChild(wrap);
-  if(diesel){exViz=null;try{exRegBuild(wrap);return}catch(err){wrap.textContent="The picture could not be drawn on this browser: "+String(err&&err.message||err)}}
+  if(diesel||dual){exViz=null;try{exRegBuild(wrap);return}catch(err){wrap.textContent="The picture could not be drawn on this browser: "+String(err&&err.message||err)}}
   const svg=document.createElementNS(NS,"svg");const TI=diesel||ENG4.indexOf(profile.value)>=0,VH=TI?626:360;svg.setAttribute("viewBox","0 0 1080 "+VH);svg.setAttribute("role","img");
   svg.setAttribute("aria-label",diesel?"Diesel exhaust system: engine, EGR valve and cooler, turbo, DOC, DPF, DEF injector, SCR, NOx and temperature sensors, muffler and tailpipe":"Exhaust system: manifolds, catalytic converters, O2 sensors, resonator, muffler and tailpipe");
   wrap.appendChild(svg);
@@ -4055,6 +4055,20 @@ async function exRun(name){
   return res;
 }
 var exReg=null,exRegT=0;
+function exGasO2(ts){const w=Math.PI*2,fr=ph=>0.45+0.4*Math.tanh(4*Math.sin(w*ts+ph)),n=k=>0.01*Math.sin(ts*7.3+k);
+  return[fr(0)+n(1),0.68+0.03*Math.sin(w*0.13*ts)+n(2),fr(1.7)+n(3),exSim.clog?0.45+0.36*Math.tanh(2.2*Math.sin(w*ts+0.7))+n(4):0.67+0.03*Math.sin(w*0.11*ts+1)+n(5)]}
+function exO2Stat(h,i){const v=h.filter(q=>q.v[i]!=null);if(v.length<10||v[v.length-1].t-v[0].t<6000)return null;let mn=9,mx=-9,st=null,cr=0;for(const q of v){const x=q.v[i];if(x<mn)mn=x;if(x>mx)mx=x;const z=x>0.55?1:x<0.35?-1:0;if(z!==0){if(st!==null&&z!==st)cr++;st=z}}return{sw:mx-mn,cr:cr}}
+function exO2Bank(h,b){const f=exO2Stat(h,b*2),r=exO2Stat(h,b*2+1),o={f:f,r:r,fs:null,rs:null,ratio:null,st:"unknown"};
+  if(f)o.fs=f.sw>=0.5&&f.cr>=3?"switching":f.sw<0.25?"steady":"weak";if(r)o.rs=r.sw<0.3?"steady":(r.sw>=0.5&&r.cr>=3)?"switching":"moving";
+  if(f&&r&&o.fs==="switching"){o.ratio=r.sw/f.sw;o.st=o.ratio<0.4?"good":(o.ratio>=0.7||(r.cr>=0.6*f.cr&&r.sw>=0.3))?"bad":"borderline"}return o}
+function exVerdictGas(s){const B=[exO2Bank(exO2H,0),exO2Bank(exO2H,1)],bad=[],good=[],bord=[];B.forEach((o,b)=>{if(o.st==="bad")bad.push(b+1);else if(o.st==="good")good.push(b+1);else if(o.st==="borderline")bord.push(b+1)});
+  const ev=B.map((o,b)=>"Bank "+(b+1)+": front O2 "+(o.f?o.f.sw.toFixed(2)+" V swing ("+o.fs+")":"not enough readings")+" · rear O2 "+(o.r?o.r.sw.toFixed(2)+" V swing ("+o.rs+")":"not enough readings")+(o.ratio==null?"":" · rear is "+Math.round(o.ratio*100)+"% of front"));
+  let t,c,x;
+  if(bad.length){c="#ff9f1a";t="Likely the CATALYST (bank "+bad.join(" and ")+") is worn or not working";x="The rear O2 sensor is swinging almost like the front one, so the catalyst is not storing oxygen the way a good one does. That is the same sign as a P0420 or P0430 code."+(good.length?" Bank "+good.join(" and ")+" looks normal.":"")+" Before replacing it, check for an exhaust leak ahead of the rear sensor, misfires, and a lazy rear sensor. A catalyst that is blocked (restricted) shows as low power and a very hot pipe, which this test cannot see."}
+  else if(bord.length){c="#ffc400";t="Borderline (bank "+bord.join(" and ")+")";x="The rear O2 sensor is moving more than a healthy one, but not clearly like the front. Watch it for longer, or check again after a fully warm drive."}
+  else if(good.length){c="#3ddc84";t="No catalyst problem seen";x="The front O2 switches and the rear O2 stays steady on "+(good.length===2?"both banks":"bank "+good[0])+"."+(good.length===1?" The other bank does not have enough readings yet.":"")}
+  else{c="#8a9aa5";t="Not enough data yet";x="The engine must be warm and in closed loop, with the front O2 sensors swinging between about 0.1 and 0.9 V, and I need about 10 to 20 seconds of readings. Keep the engine running at a steady idle or cruise."}
+  return{t:t,c:c,x:x,ev:ev}}
 function exVerdict(s){
   if(!s||!s.diesel)return null;
   const e=s.e||[],pr=[[e[0],e[1]],[e[2],e[3]]],dl=pr.map(q=>q[0]!=null&&q[1]!=null?q[1]-q[0]:null),warm=pr.map(q=>q[0]!=null&&q[0]>=500),F=v=>(v>=0?"+":"-")+Math.abs(Math.round(v))+"°F";
@@ -4072,15 +4086,15 @@ function exVerdict(s){
   else if(catOk&&scrOk){c="#3ddc84";t="No problem seen";x="The catalyst is heating the gas and the DEF side is cleaning NOx."}
   else{c="#8a9aa5";t="Not enough data yet";const need=[];if(s.regen!==true&&!cmp.length)need.push("a regen or hot exhaust on both banks");if(eff==null)need.push("NOx before and after the SCR");if(!dosing)need.push("DEF dosing on (needs hot exhaust)");x="To decide, I need: "+(need.length?need.join(", "):"hotter exhaust or a regen")+". "+(catOk?"The catalyst looks fine so far.":scrOk?"The DEF side looks fine so far.":"")}
   return{t:t,c:c,x:x,ev:ev}}
-function exVerdictShow(vd,s){const v=exVerdict(s);if(!v){vd.style.display="none";return}vd.style.display="";vd.style.borderColor=v.c;vd.textContent="";
+function exVerdictShow(vd,s){const v=s.diesel?exVerdict(s):(exReg&&exReg.gas?exVerdictGas(s):null);if(!v){vd.style.display="none";return}vd.style.display="";vd.style.borderColor=v.c;vd.textContent="";
   const a=document.createElement("div");a.textContent="RESULT · "+(s.sim?"SIMULATION · ":"")+v.t;a.style.cssText="font:800 15px/1.3 system-ui;color:"+v.c;const b=document.createElement("div");b.textContent=v.x;b.style.cssText="margin-top:4px";const c=document.createElement("div");c.textContent=v.ev.join("\n");c.style.cssText="margin-top:6px;font:600 12.5px/1.45 system-ui;color:#aab6bf;white-space:pre-wrap";const d=document.createElement("div");d.textContent="A sign, not proof. It compares sensor readings; it does not test the parts.";d.style.cssText="margin-top:6px;font:600 12px/1.4 system-ui;color:#8a9aa5";[a,b,c,d].forEach(e=>vd.appendChild(e))}
-function exRegBuild(host){const mk=(css,t)=>{const d=document.createElement("div");d.style.cssText=css;if(t)d.textContent=t;return d};
+function exRegBuild(host){exO2H.length=0;const mk=(css,t)=>{const d=document.createElement("div");d.style.cssText=css;if(t)d.textContent=t;return d};
   host.textContent="";const H={figDx:mk("margin:8px 2px 0;padding:8px 10px;border:1px solid #2b333a;border-radius:10px;background:#0f1418;font:700 13.5px/1.45 system-ui;color:#e8eef2;white-space:pre-wrap"),figInfo:mk("margin:6px 2px 0;font:600 13px/1.45 system-ui;color:#c9d2d8;white-space:pre-wrap","Tap any part of the picture for what it does and what to check. When the truck is connected, tapping EGR, throttle, turbo vanes or the DEF injector can run the saved test for that part.")};
   H.figInfo.setAttribute("aria-live","polite");
-  const K=xtKit(host,H,"Diesel dual exhaust animated picture: two engine banks, a catalyst with temperature sensors before and after, DPF, DEF injector and tank, SCR and muffler on each side"),U=XTSC.reg(K,xtCar(),null);K.after();
+  const gas=profile.value!=="duramax",K=xtKit(host,H,(gas?"Gas truck dual exhaust animated picture: two engine banks, O2 sensors before and after each catalytic converter, mufflers and the EGR valve return":"Diesel dual exhaust animated picture: two engine banks, a catalyst with temperature sensors before and after, DPF, DEF injector and tank, SCR and muffler on each side")),U=(K.gasMode=gas,XTSC.reg(K,xtCar(),null));K.after();
   for(const [id,key] of [["egr","egr"],["turbo","vgt"],["def","def"],["def2","def"],["air","thr"]]){const q=K.P[id];if(q&&q.g)q.g.addEventListener("click",()=>exTap(key))}
   const vd=mk("margin:0 2px 8px;padding:10px 12px;border:2px solid #8a9aa5;border-radius:12px;background:#0f1418;font:600 13.5px/1.45 system-ui;color:#e8eef2");vd.setAttribute("aria-live","polite");host.insertBefore(vd,host.firstChild);
-  exReg={host:host,H:H,K:K,U:U,upd:s=>{const L=U.upd(s);K.apply(L.sev||{},L.lines||[],L.now,(s.sim?"SIMULATION · ":""));exVerdictShow(vd,s)}};
+  exReg={host:host,H:H,K:K,U:U,gas:gas,upd:s=>{const L=U.upd(s);K.apply(L.sev||{},L.lines||[],L.now,(s.sim?"SIMULATION · ":""));exVerdictShow(vd,s)}};
   try{exReg.upd(exState())}catch(e){}}
 function exFrame(ts){
   if(typeof requestAnimationFrame==="function")requestAnimationFrame(exFrame);
@@ -8438,13 +8452,13 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
     const gv=M(HP,"path",{d:d,pathLength:100,fill:"none",stroke:"#7fd8ff","stroke-width":7,"stroke-linecap":"round","stroke-dasharray":"0 100"});
     tx(HP,x0+82,374,title,9,"#8a9aa5","start");const val=tx(HP,x0+82,400,"—",24,"#e8eef2","start");tx(HP,x0+82,415,unit,9,"#8a9aa5","start");
     return{set:(f,col,t)=>{const v=Math.max(0,Math.min(1,f));for(const e of [gv,gw]){e.setAttribute("stroke-dasharray",(v*100)+" 100");e.setAttribute("stroke",col)}val.textContent=t}}};
-  const gR=mkG(24,"ENGINE SPEED","rpm  (0 to 2000)"),gV=mkG(228,FUEL?"RAIL PRESSURE":COOL?"COOLANT TEMP":REG?"DPF SOOT LOAD":"BATTERY",FUEL?"psi":COOL?"°F  (100 to 260)":REG?"%  (0 to 100)":"volts  (8 to 16)");K.gV=gV;
+  const gR=mkG(24,"ENGINE SPEED","rpm  (0 to 2000)"),gV=mkG(228,FUEL?"RAIL PRESSURE":COOL?"COOLANT TEMP":REG?(K.gasMode?"O2 AFTER CAT":"DPF SOOT LOAD"):"BATTERY",FUEL?"psi":COOL?"°F  (100 to 260)":REG?(K.gasMode?"volts  (0 to 1)":"%  (0 to 100)"):"volts  (8 to 16)");K.gV=gV;
   tx(HP,550,372,"LAST 30 SECONDS",9,"#8a9aa5");for(let i=0;i<3;i++)M(HP,"line",{x1:444,y1:380+i*14,x2:656,y2:380+i*14,stroke:"#1d2830","stroke-width":1});
   const trR=M(HP,"polyline",{points:"",fill:"none",stroke:"#7fd8ff","stroke-width":2,"stroke-linejoin":"round"}),trV=M(HP,"polyline",{points:"",fill:"none",stroke:"#ffd800","stroke-width":2,"stroke-linejoin":"round"});K.trV=trV;
-  tx(HP,446,425,"rpm",8,"#7fd8ff","start");tx(HP,476,425,FUEL?"psi":COOL||REG?"°F":"volts",8,"#ffd800","start");
+  tx(HP,446,425,"rpm",8,"#7fd8ff","start");tx(HP,476,425,FUEL?"psi":K.gasMode?"":COOL||REG?"°F":"volts",8,"#ffd800","start");
   const chip=M(HP,"rect",{x:696,y:366,width:120,height:26,rx:13,fill:"#1d2830",stroke:"#3a4852"}),chipT=tx(HP,756,383,"NO READING",11,"#8a9aa5");
   const ctT=tx(HP,756,410,"",17,"#e8eef2"),ctL=tx(HP,756,422,"",8,"#8a9aa5");
-  K.legend(REG?[["#4aa8ff","DEF fluid"],["#ff9f1a","hot exhaust"],["#ff2a1f","too hot"]]:COOL?[["#ff8a3d","hot coolant"],["#bfeaff","coolant moving"],["#ff3b30","too hot"]]:RDY?[["#3ddc84","ready"],["#ffc400","not ready yet"],["#5c6770","not on this truck"]]:BAT?[["#ffd9d3","starter current"],["#7dffb0","charging current"],["#cfe8ff","ground"]]:[["#ff6b5e","starter current"],["#ffe58a","fuel"],["#9fe8ff","air"]]);
+  K.legend(REG?(K.gasMode?[["#3ddc84","looks normal"],["#ffc400","check"],["#ff6a3d","looks bad"]]:[["#4aa8ff","DEF fluid"],["#ff9f1a","hot exhaust"],["#ff2a1f","too hot"]]):COOL?[["#ff8a3d","hot coolant"],["#bfeaff","coolant moving"],["#ff3b30","too hot"]]:RDY?[["#3ddc84","ready"],["#ffc400","not ready yet"],["#5c6770","not on this truck"]]:BAT?[["#ffd9d3","starter current"],["#7dffb0","charging current"],["#cfe8ff","ground"]]:[["#ff6b5e","starter current"],["#ffe58a","fuel"],["#9fe8ff","air"]]);
   if(NOEL)for(const id of ["alt","starter","battery"]){const q=K.P[id];if(q&&q.g)q.g.style.display="none"}
   /* ---- motion ---- */
   const st={rpm:0,v:null,cr:false,run:false,hunt:false,theta:0,last:0,buf:[],t0:null,tc:null};
@@ -8681,6 +8695,10 @@ const REGINFO={
  scr:["SCR catalyst","The NOx catalyst. Ammonia from the DEF reacts with NOx on it and turns it into harmless nitrogen and water. The NOx sensors before and after show how well it works: the number after should be much lower."],
  egr:["EGR valve and cooler","Lets a little exhaust back into the intake to lower combustion temperature and NOx. The valve is closed during a regen. A sticky or sooty valve causes rough running and codes."],
  muffler:["Muffler and tailpipe","Quiets the exhaust. During a regen the tailpipe gases are very hot, so park outside away from anything that burns. Steam is normal; heavy black smoke is not."],
+ catg:["Catalytic converter","Burns leftover fuel and carbon monoxide and cuts NOx using the precious metals inside. A good one stores and releases oxygen, so the O2 sensor after it reads steady while the one before it swings up and down. If the rear sensor starts swinging like the front one, the catalyst is worn (the P0420 and P0430 codes). A blocked one causes low power and a glowing-hot pipe, and this test cannot see that."],
+ o2:["O2 sensor","Measures oxygen in the exhaust as a voltage. The sensor before the catalyst switches between about 0.1 V (lean) and 0.9 V (rich) about once a second when the engine is warm and in closed loop. The sensor after it should stay fairly steady (around 0.5 to 0.8 V) if the catalyst works."],
+ mufg:["Muffler and tailpipe","Quiets the exhaust. A rusted or collapsed muffler or pipe can restrict the exhaust and cause low power. A leak before the rear O2 sensor can fake a bad catalyst reading."],
+ egrg:["EGR valve and return pipe","Lets a little exhaust flow back into the intake to lower combustion temperature and NOx. The pipe takes exhaust from the manifold, through the valve, to the intake manifold. A valve stuck open causes rough idle or stalling; a clogged passage or a valve stuck closed causes pinging and EGR codes."],
  sens:["Exhaust temperature sensors","One sits just before the catalyst and one just after, on each bank. Compare them: the after reading should be well above the before reading during a regen. Standard scan data gives two exhaust temperatures per bank (before and after the catalyst). A sensor that shows no reading is left gray here."],
  thr:["Intake throttle","Many diesels have a throttle valve on the intake. It closes partly during a regen to raise exhaust temperature."]
 };
@@ -8697,7 +8715,8 @@ XTSC.reg=(K,car)=>{K.regMode=true;const r=XTSC.str(K,car),u0=r.upd,S=K.svg,tx=K.
   const g1=K.engG,g2=g1.cloneNode(true);g2.setAttribute("transform","translate(-80,156) scale(.5)");g1.parentNode.insertBefore(g2,g1.nextSibling);
   const pr=[];(function wk(a,b){if(a.nodeType!==1||!b)return;pr.push([a,b]);for(let i=0;i<a.children.length;i++)wk(a.children[i],b.children[i])})(g1,g2);pr.shift();
   const mirror=()=>{for(let k=0;k<pr.length;k++){const a=pr[k][0],b=pr[k][1],at=a.attributes;for(let i=0;i<at.length;i++){const n=at[i].name,v=at[i].value;if(b.getAttribute(n)!==v)b.setAttribute(n,v)}}};
-  L(48,9,"BANK 1 · CYLINDERS 1-3-5-7",null,8.5).setAttribute("text-anchor","start");L(48,173,"BANK 2 · CYLINDERS 2-4-6-8",null,8.5).setAttribute("text-anchor","start");
+  let alt=true;try{alt=engLoad().numbering==="alt"}catch(e){}
+  L(48,9,"BANK 1 · CYLINDERS "+(alt?"1-3-5-7":"1-2-3-4"),null,8.5).setAttribute("text-anchor","start");L(48,173,"BANK 2 · CYLINDERS "+(alt?"2-4-6-8":"5-6-7-8"),null,8.5).setAttribute("text-anchor","start");
   const px=(d,w)=>{M(S,"path",{d:d,fill:"none",stroke:"#05080a","stroke-width":w+6,"stroke-linecap":"round","stroke-linejoin":"round"});M(S,"path",{d:d,fill:"none",stroke:"#6b7680","stroke-width":w+2.5,"stroke-linecap":"round","stroke-linejoin":"round"});
     const c=M(S,"path",{d:d,fill:"none",stroke:"#4a82be","stroke-width":w,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.92});M(S,"path",{d:d,fill:"none",stroke:"#fff","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round","stroke-opacity":.16,transform:"translate(0,-"+(w/2-1)+")"});
     const f=M(S,"path",{d:d,fill:"none",stroke:"#fff","stroke-width":2.4,"stroke-linecap":"round","stroke-linejoin":"round","stroke-opacity":.5,class:"fsf"});return{c:c,f:f}};
@@ -8714,6 +8733,7 @@ XTSC.reg=(K,car)=>{K.regMode=true;const r=XTSC.str(K,car),u0=r.upd,S=K.svg,tx=K.
     const heat=M(g,"rect",{x:wx,y:wy,width:ww,height:wh,rx:wh*.3,fill:"#4a82be",opacity:0});
     M(g,"rect",{x:x+10,y:y+3,width:w-20,height:2.2,rx:1.1,fill:"#fff","fill-opacity":.55});M(g,"rect",{x:x+10,y:y+h-5,width:w-20,height:2,rx:1,fill:"#000","fill-opacity":.35});
     return{body:body,glow:glow,soot:soot,heat:heat}};
+  if(K.gasMode)return XTSC.regGas(K,r,{S:S,tx:tx,M:M,f1:f1,cl:cl,L:L,bolt:bolt,px:px,can:can,mirror:mirror});
   const RI=REGINFO,W=[];
   /* ---- EGR valve (shared) */
   K.part("egr",RI.egr[0],RI.egr[1],g=>{M(g,"rect",{x:250,y:160,width:18,height:8,rx:2,fill:"url(#mSt)",stroke:"#2b343b"});
@@ -8806,6 +8826,62 @@ XTSC.reg=(K,car)=>{K.regMode=true;const r=XTSC.str(K,car),u0=r.upd,S=K.svg,tx=K.
     if(!rg&&s.soot!=null&&s.soot>=80){sev.dpf=2;sev.dpf2=2;ln.push("The DPF is "+Math.round(s.soot)+"% full of soot. It will need a regen soon.")}
     if(s.defLvl!=null&&s.defLvl<=15){sev.deftank=2;ln.push("DEF fluid is low ("+Math.round(s.defLvl)+"%).")}
     o.sev=sev;o.lines=ln;o.now=now;return o}}};
+XTSC.regGas=(K,r,h)=>{const S=h.S,tx=h.tx,M=h.M,f1=h.f1,cl=h.cl,L=h.L,bolt=h.bolt,px=h.px,can=h.can,mirror=h.mirror,u0=r.upd,RI=REGINFO,STEEL="#8da0b0",ROWS=[];
+  /* EGR return: exhaust from the bank 1 manifold, through the valve, into the intake between the banks */
+  const egp=px("M262 108 V132 H285 V152",7);egp.c.setAttribute("stroke","#c98a4a");
+  K.part("egr",RI.egrg[0],RI.egrg[1],g=>{M(g,"rect",{x:250,y:160,width:18,height:8,rx:2,fill:"url(#mSt)",stroke:"#2b343b"});
+    const o=M(g,"rect",{x:266,y:152,width:38,height:24,rx:6,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":1.8});M(g,"circle",{cx:285,cy:164,r:7,fill:"#06090b",stroke:"#8a949c"});
+    K.egrP=M(g,"line",{x1:279,y1:164,x2:291,y2:164,stroke:"#cfd8de","stroke-width":2.2,"stroke-linecap":"round"});K.egrP.style.transformBox="fill-box";K.egrP.style.transformOrigin="center";
+    for(const q of [[270,156],[300,156],[270,172],[300,172]])bolt(g,q[0],q[1],1.6);return[o]});
+  L(312,155,"EGR VALVE",null,9).setAttribute("text-anchor","start");const eV=L(312,167,"",null,9);eV.setAttribute("text-anchor","start");const eR=L(312,179,"(return to intake)",null,8);eR.setAttribute("text-anchor","start");
+  const ROW=b=>{const cy=b?252:84,d=b?1:-1,BK=b?"bank 2":"bank 1",R={cy:cy,d:d};
+    const pA=px("M272 "+cy+" H330",12),pB=px("M464 "+cy+" H560",12),pD=px("M700 "+cy+" H826",12);R.pipes=[pA,pB,pD];R.pipes.forEach(q=>q.c.setAttribute("stroke",STEEL));
+    {const g=M(S,"g",{});for(const dy of [-18,-6,6,18])M(g,"rect",{x:244,y:cy+dy-3,width:10,height:6,rx:2,fill:"url(#mIr)",stroke:"#10161a"});
+     M(g,"rect",{x:252,y:cy-24,width:20,height:48,rx:8,fill:"url(#mCov)",stroke:"#2b343b","stroke-width":1.8});M(g,"rect",{x:255,y:cy-21,width:4,height:42,rx:2,fill:"#fff","fill-opacity":.28});for(const dy of [-17,17])bolt(g,262,cy+dy,1.8)}
+    const sensor=(id,ttl,x,tt)=>{const o=[];K.part(id,RI.o2[0]+" ("+BK+", "+tt+")",RI.o2[1],g=>{const y0=cy+d*6;M(g,"rect",{x:x-7,y:Math.min(y0,y0+d*4),width:14,height:4,rx:1.5,fill:"url(#mSt)",stroke:"#2b343b"});
+        const q=M(g,"rect",{x:x-5,y:Math.min(y0+d*4,y0+d*18),width:10,height:14,rx:3,fill:"#1b2227",stroke:"#5c6770","stroke-width":1.8});M(g,"path",{d:"M"+x+" "+(y0+d*18)+" Q"+x+" "+(y0+d*25)+" "+(x+9)+" "+(y0+d*25),stroke:"#161b1f","stroke-width":2.2,fill:"none"});o.push(q);return[q]});
+      L(x,cy+d*37,ttl,null,8.5);const v=L(x,cy+d*48,"",null,11);return{v:v,o:o[0]}};
+    R.s1=sensor("o2"+(b+1)+"a","O2 BEFORE CAT",300,"before catalyst");R.s2=sensor("o2"+(b+1)+"b","O2 AFTER CAT",500,"after catalyst");
+    K.part("cat"+(b+1),RI.catg[0]+", "+BK,RI.catg[1],g=>{R.cc=can(g,342,cy-27,110,54,"doc");return[R.cc.body]});
+    K.part("muffler"+(b+1),RI.mufg[0]+", "+BK,RI.mufg[1],g=>{const o=M(g,"rect",{x:560,y:cy-23,width:140,height:46,rx:23,fill:"url(#rgMuf)",stroke:"#2b343b","stroke-width":2.2});
+      for(const dx of [596,630,664])M(g,"path",{d:"M"+dx+" "+(cy-19)+" V"+(cy+19),stroke:"#2b343b","stroke-width":1.5,"stroke-opacity":.7});M(g,"rect",{x:578,y:cy-20,width:104,height:2.4,rx:1.2,fill:"#fff","fill-opacity":.5});
+      M(g,"rect",{x:824,y:cy-8,width:10,height:16,rx:3,fill:"url(#rgMuf)",stroke:"#2b343b","stroke-width":1.4});return[o]});
+    const nm=d<0?cy+46:cy-46,nn=d<0?cy+57:cy-57;L(397,nm,"CATALYTIC CONVERTER",null,9);R.dT=L(397,nn,"",null,9.5);L(630,nm,"MUFFLER",null,9);
+    R.pf=[0,1,2,3,4].map(i=>({e:M(S,"circle",{cx:838,cy:cy,r:5,fill:"url(#cSteam)",opacity:0,"pointer-events":"none"}),u:i/5}));return R};
+  ROWS.push(ROW(0),ROW(1));
+  /* O2 waveform panel */
+  const PX=470,PY=146,PW=380,PH2=48,PL=162,PB=190;M(S,"rect",{x:PX,y:PY,width:PW,height:PH2,rx:8,fill:"#0b1115",stroke:"#2b333a"});
+  tx(S,PX+8,PY+10,"O2 SENSOR VOLTS · LAST 10 SECONDS · solid = before cat · dashed = after cat",7.5,"#9fb0bb","start");
+  for(const v of [0.1,0.45,0.9])M(S,"line",{x1:PX+6,y1:PB-v*(PB-PL),x2:PX+PW-6,y2:PB-v*(PB-PL),stroke:"#1d2830","stroke-width":1});
+  tx(S,PX+PW-8,PB-0.9*(PB-PL)-1,"0.9 V",6.5,"#5c6770","end");tx(S,PX+PW-8,PB-0.1*(PB-PL)-1,"0.1 V",6.5,"#5c6770","end");
+  const WL=[["#ffd800",""],["#ffd800","5 3"],["#3ddc84",""],["#3ddc84","5 3"]].map(q=>M(S,"polyline",{points:"",fill:"none",stroke:q[0],"stroke-width":1.6,"stroke-dasharray":q[1]||"none","stroke-linejoin":"round"}));
+  tx(S,PX+8,PB-1,"bank 1",7,"#ffd800","start");tx(S,PX+44,PB-1,"bank 2",7,"#3ddc84","start");
+  const st={run:false,lastTs:0,mt:0};
+  const loop=ts=>{if(!S.isConnected&&ts>4000)return;requestAnimationFrame(loop);if(document.hidden||ts-st.lastTs<33)return;const dt=Math.min(.08,(ts-st.lastTs)/1000);st.lastTs=ts;
+    if(ts-st.mt>66){st.mt=ts;mirror()}
+    for(const R of ROWS)for(const q of R.pf){if(!st.run){q.e.setAttribute("opacity",0);continue}q.u=(q.u+dt*.6)%1;const u=q.u;q.e.setAttribute("cx",f1(840+u*14));q.e.setAttribute("cy",f1(R.cy-R.d*(u*10)));q.e.setAttribute("r",f1(5+u*11));q.e.setAttribute("opacity",f1((1-u)*.5))}};
+  requestAnimationFrame(loop);
+  const GC={g:"#3ddc84",a:"#ffc400",r:"#ff6a3d",n:"#8a9aa5"};
+  return{map:[[/O2|catalyst|P04[23]0/i,["cat1","cat2","o21a","o21b","o22a","o22b"]],[/EGR/i,["egr"]]],
+   upd:(s)=>{const run=!!s.run,o2=s.o2||[null,null,null,null],now=Date.now();
+    const o=u0({rpm:s.rpm,volt:s.sim&&run?14.1:undefined,ect:s.ect},[])||{};K.tpsOv=s.thr!=null?s.thr:null;st.run=run;K.trV.setAttribute("points","");
+    exO2H.push({t:now,v:o2.slice()});while(exO2H.length&&now-exO2H[0].t>20000)exO2H.shift();
+    const B=[exO2Bank(exO2H,0),exO2Bank(exO2H,1)],flows=[],sev={},nw={},V=v=>v==null?"no reading":v.toFixed(2)+" V";
+    ROWS.forEach((R,b)=>{const q=B[b];R.pipes.forEach(p=>flows.push(p.f));
+      const fc=q.fs==="switching"?GC.g:q.fs?GC.a:GC.n,rc=q.st==="bad"?GC.r:q.st==="borderline"?GC.a:q.st==="good"?GC.g:GC.n;
+      R.s1.v.textContent=V(o2[b*2])+(q.fs?" · "+(q.fs==="switching"?"switching":q.fs==="steady"?"steady":"weak swing"):"");R.s1.v.setAttribute("fill",fc);R.s1.o.setAttribute("stroke",fc);
+      R.s2.v.textContent=V(o2[b*2+1])+(q.rs?" · "+(q.rs==="steady"?"steady":q.rs==="switching"?"switching":"moving"):"");R.s2.v.setAttribute("fill",rc);R.s2.o.setAttribute("stroke",rc);
+      R.dT.textContent=q.ratio==null?"":"rear swing "+Math.round(q.ratio*100)+"% of front";R.dT.setAttribute("fill",rc);
+      R.cc.soot.setAttribute("opacity",q.st==="bad"?.6:0);R.cc.heat.setAttribute("opacity",0);R.cc.glow.setAttribute("opacity",0);
+      nw["o2"+(b+1)+"a"]=V(o2[b*2]);nw["o2"+(b+1)+"b"]=V(o2[b*2+1]);if(q.st==="bad")sev["cat"+(b+1)]=2});
+    flows.push(egp.f);
+    K.run(flows,Math.max(.5,1.4-(s.rpm||0)/2600),run);K.egrP.setAttribute("transform","rotate("+(s.egr==null?0:cl(s.egr,0,100)*.9)+")");eV.textContent=s.egr==null?"no reading":Math.round(s.egr)+"% open";
+    egp.f.setAttribute("opacity",run&&s.egr!=null&&s.egr>3?.85:0);
+    const t0=now-10000;[0,1,2,3].forEach(i=>{const pts=[];for(const h of exO2H){const v=h.v[i];if(v==null||h.t<t0)continue;pts.push((PX+6+(h.t-t0)/10000*(PW-12)).toFixed(1)+","+(PB-cl(v,0,1)*(PB-PL)).toFixed(1))}WL[i].setAttribute("points",pts.join(" "))});
+    const rv=o2[1],rcol=B[0].st==="bad"?GC.r:B[0].st==="good"?GC.g:GC.n;K.gV.set(rv==null?0:cl(rv,0,1),rv==null?GC.n:rcol,rv==null?"—":rv.toFixed(2));
+    const ln=[];[0,1].forEach(b=>{const q=B[b],f=q.f,rr=q.r;ln.push("Bank "+(b+1)+": front O2 "+(f?"swings "+f.sw.toFixed(2)+" V ("+q.fs+")":"not enough readings yet")+" · rear O2 "+(rr?"swings "+rr.sw.toFixed(2)+" V ("+q.rs+")":"not enough readings yet")+(q.ratio==null?"":" · rear is "+Math.round(q.ratio*100)+"% of front")+(q.st==="bad"?" · looks like a weak catalyst":q.st==="good"?" · looks normal":q.st==="borderline"?" · borderline":""))});
+    ln.push([s.egr==null?"EGR: no reading":"EGR "+Math.round(s.egr)+"% open",s.rpm==null?"engine speed: no reading":"engine "+Math.round(s.rpm)+" rpm"].join(" · "));
+    o.sev=sev;o.lines=ln;o.now=nw;return o}}};
 var xtHome=null;
 function xtPlace(n){const t=$("xtBox"),sv=$("svcXt");if(!t||!sv)return;if(!xtHome)xtHome={p:t.parentNode,n:t.nextSibling};
   if(n==="S"){if(t.parentNode!==sv)sv.appendChild(t)}else if(t.parentNode!==xtHome.p)xtHome.p.insertBefore(t,xtHome.n&&xtHome.n.parentNode===xtHome.p?xtHome.n:null)}
