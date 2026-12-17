@@ -7761,13 +7761,13 @@ function xtPdTick(){const now=Date.now(),dt=Math.max(0.01,Math.min(0.2,(now-xtPd
   if(xtPdMan()){try{xtLive()}catch(e){}}}
 function xtPedal(root,H,id){xtPd.tv=0;xtPd.tc=0;xtPd.rel=0;
   const box=xtMk("div","margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:#11161b;border:1px solid #2c363e;display:"+(xtS.sim.on?"block":"none"));
-  box.appendChild(xtMk("div","font:700 12.5px system-ui;color:#9fe8ff;margin:0 0 7px","TOUCH PEDAL · press and slide your finger along the bar (simulation only)"));
+  box.appendChild(xtMk("div","font:800 14px system-ui;color:#ffffff;margin:0 0 8px","TOUCH PEDAL · press and slide your finger along the bar (simulation only)"));
   const trk=xtMk("div","position:relative;height:58px;border-radius:12px;background:#1b2329;border:1px solid #3a444b;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer");
   const fill=xtMk("div","position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,#1f8f5f,#ffb020 70%,#ff5a4d)");
-  const txt=xtMk("div","position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center;font:800 22px system-ui;color:#fff;text-shadow:0 0 4px #000,0 0 3px #000","0%");
-  const lab=xtMk("div","position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;font:700 13px system-ui;color:#e8eef3;text-shadow:0 0 3px #000","foot off the pedal  →  floor it");
+  const txt=xtMk("div","position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center;font:800 26px system-ui;color:#fff;text-shadow:0 0 5px #000,0 0 4px #000,0 1px 2px #000","0%");
+  const lab=xtMk("div","position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;font:800 15px system-ui;color:#ffffff;text-shadow:0 0 3px #000,0 0 5px #000,0 1px 2px #000","foot off the pedal  →  floor it");
   trk.appendChild(fill);trk.appendChild(lab);trk.appendChild(txt);box.appendChild(trk);
-  box.appendChild(xtMk("div","font:12px system-ui;color:#8a949c;margin-top:6px","Let go and the pedal springs back. After you stop touching, the scripted demo comes back after a few seconds."+(id==="thr"?"":" If the demo engine is off or cranking, touching the pedal starts it running.")));
+  box.appendChild(xtMk("div","font:600 13.5px system-ui;color:#e3eaef;margin-top:8px","Let go and the pedal springs back. After you stop touching, the scripted demo comes back after a few seconds."+(id==="thr"?"":" If the demo engine is off or cranking, touching the pedal starts it running.")));
   let down=false;const set=x=>{const r=trk.getBoundingClientRect();xtPd.tv=Math.max(0,Math.min(100,(x-r.left)/Math.max(1,r.width)*100))};
   const dn=x=>{down=true;set(x)},mv=x=>{if(down)set(x)},up=()=>{if(!down)return;down=false;xtPd.tv=0;xtPd.rel=Date.now()};
   trk.addEventListener("touchstart",e=>{e.preventDefault();const t=e.touches[0];if(t)dn(t.clientX)},{passive:false});
@@ -8465,7 +8465,14 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
 // ---- Throttle and pedal ----
 XTSC.thr=(K,car)=>{const S=K.svg,tx=K.txt;
   K.part("pedal","Accelerator pedal and sensor","Two position sensors on the pedal tell the computer how far your foot is down. A worn sensor causes dead spots, surging or dropouts. The sensor has no moving linkage on modern trucks: it is all electronic.",g=>{const o=nv(g,"rect",{x:50,y:150,width:110,height:90,rx:10,fill:"#151a1f",stroke:"#5c6770","stroke-width":3});tx(g,105,172,"PEDAL SENSOR",9.5);K.pt=tx(g,105,214,"—",20,"#e8eef2");return[o]});
-  K.pa=nv(K.svg,"rect",{x:90,y:262,width:30,height:84,rx:8,fill:"#232c33",stroke:"#aab4bc","stroke-width":2.5});K.pa.style.transformBox="fill-box";K.pa.style.transformOrigin="50% 100%";tx(K.svg,105,372,"PEDAL",9.5,"#9aa6af");
+  K.pa=nv(K.svg,"rect",{x:90,y:262,width:30,height:84,rx:8,fill:"#232c33",stroke:"#aab4bc","stroke-width":2.5});K.pa.style.transformBox="fill-box";K.pa.style.transformOrigin="50% 100%";tx(K.svg,105,372,"PEDAL",11,"#ffffff",null,800);
+  {const ph=nv(K.svg,"rect",{x:50,y:236,width:110,height:150,rx:12,fill:"#ffd800","fill-opacity":0,"pointer-events":"all"});ph.style.touchAction="none";K.pht=nv(K.svg,"g",{});tx(K.pht,105,388,"DRAG THE PEDAL",10,"#ffd800",null,800);tx(K.pht,105,401,"DOWN TO PRESS",10,"#ffd800",null,800);K.pht.setAttribute("opacity",0);K.phr=ph;
+   const sv=K.svg,Y=cy=>{const r=sv.getBoundingClientRect(),vb=sv.viewBox&&sv.viewBox.baseVal,H=vb&&vb.height?vb.height:452;return (cy-r.top)*(H/Math.max(1,r.height))},val=cy=>Math.max(0,Math.min(100,(Y(cy)-250)/96*100));
+   let dn=false;const set=cy=>{if(xtS.sim.on)xtPd.tv=val(cy)},end=()=>{if(!dn)return;dn=false;xtPd.tv=0;xtPd.rel=Date.now()};
+   ph.addEventListener("touchstart",e=>{e.preventDefault();const t=e.touches[0];if(t&&xtS.sim.on){dn=true;set(t.clientY)}},{passive:false});
+   ph.addEventListener("touchmove",e=>{e.preventDefault();const t=e.touches[0];if(t&&dn)set(t.clientY)},{passive:false});
+   ph.addEventListener("touchend",e=>{e.preventDefault();if(!e.touches.length)end()},{passive:false});ph.addEventListener("touchcancel",end);
+   if(window.PointerEvent){ph.addEventListener("pointerdown",e=>{if(e.pointerType==="touch"||!xtS.sim.on)return;dn=true;try{ph.setPointerCapture(e.pointerId)}catch(_){}set(e.clientY)});ph.addEventListener("pointermove",e=>{if(e.pointerType!=="touch"&&dn)set(e.clientY)});ph.addEventListener("pointerup",e=>{if(e.pointerType!=="touch")end()});ph.addEventListener("pointercancel",e=>{if(e.pointerType!=="touch")end()})}}
   K.part("ecm","Engine computer","Reads the pedal and decides how far to open the throttle. If you see a gap between pedal and throttle here, the fault is the sensor, the wiring or the throttle, not the computer.",g=>{const o=nv(g,"rect",{x:300,y:70,width:150,height:50,rx:10,fill:"#151a1f",stroke:"#5c6770","stroke-width":3});tx(g,375,100,"ENGINE COMPUTER",10);return[o]});
   K.dash("M160 195 L300 100","#7fd8ff",2.5);K.dash("M450 95 L545 100","#7fd8ff",2.5);K.dash("M570 146 L570 200","#7fd8ff",2.5);K.dash("M700 166 L690 216","#7fd8ff",2.5);
   K.part("motor","Throttle motor","An electric motor that opens and closes the throttle plate when the computer asks. A lazy or sticky motor, or a dirty bore, makes the throttle late to follow the pedal.",g=>{const o=nv(g,"rect",{x:520,y:100,width:100,height:46,rx:9,fill:"#151a1f",stroke:"#5c6770","stroke-width":3});tx(g,570,126,"THROTTLE MOTOR",8.5);return[o]});
@@ -8475,7 +8482,7 @@ XTSC.thr=(K,car)=>{const S=K.svg,tx=K.txt;
   K.bp=nv(K.svg,"rect",{x:250,y:350,width:0,height:16,rx:4,fill:"#ffd800"});K.bt=nv(K.svg,"rect",{x:250,y:376,width:0,height:16,rx:4,fill:"#7fd8ff"});nv(K.svg,"rect",{x:250,y:350,width:300,height:16,rx:4,fill:"none",stroke:"#3a444b"});nv(K.svg,"rect",{x:250,y:376,width:300,height:16,rx:4,fill:"none",stroke:"#3a444b"});tx(K.svg,240,363,"PEDAL",9.5,"#9aa6af","end");tx(K.svg,240,389,"THROTTLE",9.5,"#9aa6af","end");K.pp=tx(K.svg,560,363,"",11,"#e8eef2","start");K.tp=tx(K.svg,560,389,"",11,"#e8eef2","start");
   K.legend([["#9fe8ff","air into the engine"],["#7fd8ff","sensor signals","3 5"]]);
   return{map:[[/slow|lag/,["motor","body"]],[/loosely|dropped out/,["pedal","tps"]]],
-   upd:(s,h)=>{const pd=s.ped,tp=s.tps,pp=xtN(pd,0),tt=xtN(tp,0);K.pt.textContent=pd==null?"no reading":Math.round(pd)+"%";K.tt.textContent=tp==null?"no reading":Math.round(tp)+"%";K.pa.style.transform="rotate("+(-pp*0.22)+"deg)";
+   upd:(s,h)=>{K.pht.setAttribute("opacity",xtS.sim.on?1:0);const pd=s.ped,tp=s.tps,pp=xtN(pd,0),tt=xtN(tp,0);K.pt.textContent=pd==null?"no reading":Math.round(pd)+"%";K.tt.textContent=tp==null?"no reading":Math.round(tp)+"%";K.pa.style.transform="rotate("+(-pp*0.22)+"deg)";
     K.pl.style.transform="rotate("+(tt*0.9)+"deg)";K.bp.setAttribute("width",Math.max(0,Math.min(1,pp/100))*300);K.bt.setAttribute("width",Math.max(0,Math.min(1,tt/100))*300);K.pp.textContent=pd==null?"":Math.round(pp)+"%";K.tp.textContent=tp==null?"":Math.round(tt)+"%";
     K.run([air],Math.max(0.3,1.6-tt/70),tt>3||xtN(s.rpm,0)>300);const sev={},ln=[];
     if(pd!=null&&tp!=null){const r=h.slice(-6),gap=pp-tt,rate=r.length>=2?Math.abs(r[r.length-1].ped-r[0].ped):0;if(Math.abs(pp*0.92+3-tt)>18&&rate<6){sev.body=2;sev.motor=2;ln.push("Throttle is not matching the pedal ("+Math.round(pp)+"% pedal, "+Math.round(tt)+"% throttle).")}}
