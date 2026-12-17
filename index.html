@@ -3008,13 +3008,17 @@ const ENG_GEN={I3:"1-2-3",I4:"1-3-4-2",I5:"1-2-4-5-3",I6:"1-5-3-6-2-4",V6:"1-2-3
 const ENG_PROF={f150:{layout:"V8",fo:"1-3-7-2-6-5-4-8",num:"seq"},duramax:{layout:"V8",fo:"1-2-7-8-4-5-6-3",num:"alt"},tacoma:{layout:"I4",fo:"1-3-4-2",num:"seq"},cruze:{layout:"I4",fo:"1-3-4-2",num:"seq"},equinox:{layout:"I4",fo:"1-3-4-2",num:"seq"}};
 var CRK_A=0.72,CRK_B=0.34;
 function crkOff(r,sn,cs){return[CRK_A*r*sn,-(r*cs+CRK_B*r*sn)]}
-function crkFace(xw,cy,r,th){const h=.85*r,lg=1.45*r,cw=1.55*r,T=7,A=[],B=[];
-  for(let d=0;d<360;d+=6){const a=d>180?d-360:d,ra=Math.abs(a),dv=Math.abs(ra-180);let rr=h;
-    if(ra<38)rr=ra<24?lg:h+(lg-h)*(38-ra)/14;
-    if(dv<52)rr=cw;else if(dv<64)rr=Math.max(rr,h+(cw-h)*(64-dv)/12);
-    const q=th+a*Math.PI/180,v=rr*Math.cos(q),z=rr*Math.sin(q),x=xw+CRK_A*z,y=cy-v-CRK_B*z;
-    A.push((x+T/2).toFixed(1)+","+y.toFixed(1));B.push((x-T/2).toFixed(1)+","+y.toFixed(1))}
-  return[A.join(" "),B.join(" ")]}
+function crkMk(mk){const k={};k.back=mk("polygon",{points:"0,0",fill:"#232b30",stroke:"#0d1215","stroke-width":.9,"stroke-linejoin":"miter"});k.front=mk("polygon",{points:"0,0",fill:"url(#CHH)",stroke:"#10161a","stroke-width":.9,"stroke-linejoin":"miter"});
+  k.bev=mk("polygon",{points:"0,0",fill:"none",stroke:"#ffffff","stroke-opacity":.6,"stroke-width":.9,"stroke-linejoin":"miter"});
+  k.h1=mk("polygon",{points:"0,0",fill:"#070a0c",stroke:"#cfd8de","stroke-width":.7});k.h2=mk("polygon",{points:"0,0",fill:"#070a0c",stroke:"#cfd8de","stroke-width":.7});
+  k.hub=mk("polygon",{points:"0,0",fill:"url(#CHH)",stroke:"#10161a","stroke-width":.8});k.hub2=mk("polygon",{points:"0,0",fill:"#0b0f12",stroke:"none"});return k}
+function crkSet(k,xw,cy,r,th){const h=.85*r,lg=1.45*r,cw=1.55*r,T=7,pr=(rr,a)=>{const q=th+a*Math.PI/180;return[rr*Math.cos(q),rr*Math.sin(q)]},sc=(v,z,dx)=>[(xw+CRK_A*z+dx).toFixed(1),(cy-v-CRK_B*z).toFixed(1)].join(","),A=[],B=[],C=[];
+  for(let d=0;d<360;d+=6){const a=d>180?d-360:d,ra=Math.abs(a),dv=Math.abs(ra-180);let rr=h;if(ra<38)rr=ra<24?lg:h+(lg-h)*(38-ra)/14;if(dv<52)rr=cw;else if(dv<64)rr=Math.max(rr,h+(cw-h)*(64-dv)/12);
+    const p=pr(rr,a),p2=pr(rr*.86,a);A.push(sc(p[0],p[1],T/2));B.push(sc(p[0],p[1],-T/2));C.push(sc(p2[0],p2[1],-T/2))}
+  k.back.setAttribute("points",A.join(" "));k.front.setAttribute("points",B.join(" "));k.bev.setAttribute("points",C.join(" "));
+  const circ=(rc,ac,rd,dx,n)=>{const c=pr(rc,ac),o=[];for(let i=0;i<n;i++){const t=i*2*Math.PI/n;o.push(sc(c[0]+rd*Math.cos(t),c[1]+rd*Math.sin(t),dx))}return o.join(" ")};
+  k.h1.setAttribute("points",circ(1.12*r,180-24,.17*r,-T/2,12));k.h2.setAttribute("points",circ(1.12*r,180+24,.17*r,-T/2,12));
+  k.hub.setAttribute("points",circ(0,0,.5*r,-T/2-.4,16));k.hub2.setAttribute("points",circ(0,0,.2*r,-T/2-.6,10))}
 function engParseFO(str,n){const a=String(str||"").split(/[^0-9]+/).filter(Boolean).map(Number);if(a.length!==n)return null;const seen=new Set(a);if(seen.size!==n||a.some(x=>x<1||x>n))return null;return a}
 function engDefaults(layout){const n=ENG_LAY[layout].banks.reduce((a,b)=>a+b,0),pf=cvCur()?null:ENG_PROF[profile.value];
   if(pf&&pf.layout===layout)return{fo:engParseFO(pf.fo,n),num:pf.num};
@@ -3237,9 +3241,12 @@ function engDrawBuild(parent,layout){
       }
       o.vI=o.valves[0];o.vE=o.valves[1];
       if(i===0){add(g,"rect",{x:"8",y:"283",width:String(BW-16),height:"14",fill:"url(#egChV)",stroke:"#1b2227","stroke-width":"0.8"});add(g,"rect",{x:"8",y:"285.5",width:String(BW-16),height:"1.6",fill:"#fff","fill-opacity":"0.75"});
+        add(g,"polygon",{points:"8,276 12,272 22,272 26,276 26,304 22,308 12,308 8,304",fill:"url(#egChV)",stroke:"#10161a","stroke-width":"0.9"});for(const by of [276,304])add(g,"circle",{cx:"17",cy:String(by===276?277:303),r:"2",fill:"#0b0f12",stroke:"#cfd8de","stroke-width":"0.6"});
+        for(let q=0;q<7;q++)add(g,"rect",{x:String(BW-34+q*3.6),y:"276",width:"2",height:"28",fill:"#9aa6ae",stroke:"#10161a","stroke-width":"0.5"});add(g,"rect",{x:String(BW-34),y:"283",width:"26",height:"3",fill:"#0e1317","fill-opacity":"0.0"});
         for(let q=-1;q<m;q++){const mx=X0+q*SP+SP/2;add(g,"polygon",{points:(mx-11)+",282 "+(mx-8)+",278 "+(mx+8)+",278 "+(mx+11)+",282 "+(mx+11)+",298 "+(mx+8)+",302 "+(mx-8)+",302 "+(mx-11)+",298",fill:"url(#egChH)",stroke:"#1b2227","stroke-width":"0.8"});add(g,"rect",{x:String(mx-14),y:"302",width:"28",height:"12",rx:"2",fill:"#59646d",stroke:"#2b343b"});add(g,"circle",{cx:String(mx-8),cy:"308",r:"2.2",fill:"#aab4bb",stroke:"#2b343b","stroke-width":"0.6"});add(g,"circle",{cx:String(mx+8),cy:"308",r:"2.2",fill:"#aab4bb",stroke:"#2b343b","stroke-width":"0.6"})}}
-      o.wA=[-18,18].map(dx=>({x:cx+dx,cw:add(g,"polygon",{points:"0,0",fill:"#27302f",stroke:"#10161a","stroke-width":"0.9","stroke-linejoin":"miter"}),arm:add(g,"polygon",{points:"0,0",fill:"url(#egChH)",stroke:"#1b2227","stroke-width":"0.9","stroke-linejoin":"miter"})}));
-      o.pin=add(g,"polygon",{points:(cx-21)+",-4 "+(cx-18)+",-7.5 "+(cx+18)+",-7.5 "+(cx+21)+",-4 "+(cx+21)+",4 "+(cx+18)+",7.5 "+(cx-18)+",7.5 "+(cx-21)+",4",fill:"url(#egChV)",stroke:"#1b2227","stroke-width":"0.8"});
+      o.wA=[-18,18].map(dx=>({x:cx+dx,k:crkMk((t,a)=>{if(a.fill==="url(#CHH)")a.fill="url(#egChH)";return add(g,t,a)})}));
+      o.pin=add(g,"g",{});add(o.pin,"polygon",{points:(cx-21)+",-4 "+(cx-18)+",-7.5 "+(cx+18)+",-7.5 "+(cx+21)+",-4 "+(cx+21)+",4 "+(cx+18)+",7.5 "+(cx-18)+",7.5 "+(cx-21)+",4",fill:"url(#egChV)",stroke:"#10161a","stroke-width":"0.8"});
+      for(const bx of [-14,14])add(o.pin,"rect",{x:String(cx+bx-1),y:"-7.5",width:"2",height:"15",fill:"#0e1317","fill-opacity":"0.55"});add(o.pin,"ellipse",{cx:String(cx+8),cy:"-1",rx:"2.4",ry:"1.6",fill:"#05080a"});add(o.pin,"rect",{x:String(cx-16),y:"-6",width:"30",height:"1.4",fill:"#fff","fill-opacity":"0.7"});
       o.piston=add(g,"g",{});
       add(o.piston,"rect",{x:String(cx-21),y:"8",width:"42",height:"30",rx:"3",fill:"url(#egSk)",stroke:"#4d5861"});
       add(o.piston,"rect",{x:String(cx-21),y:"0",width:"42",height:"15",rx:"2.5",fill:"url(#egP)",stroke:"#5c6770"});
@@ -3324,7 +3331,7 @@ function engDrawFrame(ts){
       o.rod.setAttribute("points",A.map(q=>f1(q[0])+","+f1(q[1])).join(" "));
       o.rodHi.setAttribute("x1",f1(cx));o.rodHi.setAttribute("y1",f1(pp+4));o.rodHi.setAttribute("x2",f1(px));o.rodHi.setAttribute("y2",f1(py))}
     o.pin.setAttribute("transform","translate("+f1(co[0])+","+f1(py)+")");o.pin2.setAttribute("cx",f1(px));o.pin2.setAttribute("cy",f1(py));
-    {for(const a of o.wA){const w=crkFace(a.x,CY,r,th);a.cw.setAttribute("points",w[0]);a.arm.setAttribute("points",w[1])}}
+    {for(const a of o.wA)crkSet(a.k,a.x,CY,r,th)}
     const cutI=sim?!!engSim.off["inj"+k]:!!(engCut&&engCut.type==="inj"&&engCut.k===k),cutC=sim?!!engSim.off["coil"+k]:!!(engCut&&engCut.type==="coil"&&engCut.k===k);
     const pw=sim?(cutI?0:2.2+0.12*Math.sin(ts/500+k)):engInjVal(k),ip=sim?(cutI?0:rail*(1+0.012*Math.sin(k+ts/900))):engInjPress(k);
     pws[k]=pw;ips[k]=ip;
@@ -8173,6 +8180,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,TAU=Math.PI*2,
   M(S,"rect",{x:292,y:104,width:266,height:56,fill:"#0c1217"});
   /* ---- one shared crankshaft: nose, main journals, bearing caps ---- */
   M(S,"rect",{x:292,y:CY-7,width:360,height:14,fill:"url(#qChV)",stroke:"#1b2227","stroke-width":.8});M(S,"rect",{x:292,y:CY-4.6,width:360,height:1.5,fill:"#fff","fill-opacity":.75});
+  for(let q=0;q<6;q++)M(S,"rect",{x:572+q*3.4,y:CY-15,width:1.9,height:30,fill:"#9aa6ae",stroke:"#10161a","stroke-width":.5});M(S,"rect",{x:626,y:CY-1,width:20,height:2.2,fill:"#05080a"});
   M(S,"polygon",{points:"600,"+(CY-6)+" 603,"+(CY-9)+" 647,"+(CY-9)+" 650,"+(CY-6)+" 650,"+(CY+6)+" 647,"+(CY+9)+" 603,"+(CY+9)+" 600,"+(CY+6),fill:"url(#qChV)",stroke:"#1b2227","stroke-width":.8});
   [293,359,425,491,557].forEach(mx=>{M(S,"polygon",{points:(mx-10)+","+(CY-8)+" "+(mx-7)+","+(CY-11)+" "+(mx+7)+","+(CY-11)+" "+(mx+10)+","+(CY-8)+" "+(mx+10)+","+(CY+8)+" "+(mx+7)+","+(CY+11)+" "+(mx-7)+","+(CY+11)+" "+(mx-10)+","+(CY+8),fill:"url(#qChH)",stroke:"#1b2227","stroke-width":.8});M(S,"rect",{x:mx-13,y:CY+11,width:26,height:14,rx:2,fill:"#59646d",stroke:"#2b343b"});M(S,"circle",{cx:mx-8,cy:CY+18,r:2.2,fill:"#aab4bb",stroke:"#2b343b","stroke-width":.6});M(S,"circle",{cx:mx+8,cy:CY+18,r:2.2,fill:"#aab4bb",stroke:"#2b343b","stroke-width":.6})});
   CX.forEach((cx,i)=>{const o={cx:cx};
@@ -8191,8 +8199,9 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,TAU=Math.PI*2,
       let sd="M0 0";for(let q=1;q<=9;q++)sd+="L"+(q%2?4.2:-4.2)+" "+(q*22/9).toFixed(2);o.sps.push(M(S,"path",{d:sd+"L0 22",fill:"none",stroke:kind==="I"?"#a9c9e6":"#e6b48a","stroke-width":1.4,"stroke-linejoin":"round",transform:"translate("+vx+",132)"}));
       const vg=M(S,"g",{});M(vg,"rect",{x:vx-5.5,y:123,width:11,height:6,rx:2,fill:"#7f8b94",stroke:"#3d474f"});M(vg,"rect",{x:vx-4.6,y:129,width:9.2,height:3,fill:"#c3ccd2",stroke:"#4a545c","stroke-width":.7});M(vg,"rect",{x:vx-1.2,y:132,width:2.4,height:28,fill:"#e8edf0"});
       M(vg,"polygon",{points:(vx-7.5)+",159 "+(vx+7.5)+",159 "+(vx+5)+",163 "+(vx-5)+",163",fill:kind==="I"?"#d5dde2":"#c9904f",stroke:"#3d474f","stroke-width":.7});o.vs.push(vg)}
-    o.wA=[-16,16].map(dx=>({x:cx+dx,cw:M(S,"polygon",{points:"0,0",fill:"#27302f",stroke:"#10161a","stroke-width":.8}),arm:M(S,"polygon",{points:"0,0",fill:"url(#qChH)",stroke:"#1b2227","stroke-width":.8})}));
-    o.pin=M(S,"polygon",{points:(cx-18)+",-3.5 "+(cx-15.5)+",-6 "+(cx+15.5)+",-6 "+(cx+18)+",-3.5 "+(cx+18)+",3.5 "+(cx+15.5)+",6 "+(cx-15.5)+",6 "+(cx-18)+",3.5",fill:"url(#qChV)",stroke:"#1b2227","stroke-width":.7});
+    o.wA=[-16,16].map(dx=>({x:cx+dx,k:crkMk((t,a)=>{if(a.fill==="url(#CHH)")a.fill="url(#qChH)";return M(S,t,a)})}));
+    o.pin=M(S,"g",{});M(o.pin,"polygon",{points:(cx-18)+",-3.5 "+(cx-15.5)+",-6 "+(cx+15.5)+",-6 "+(cx+18)+",-3.5 "+(cx+18)+",3.5 "+(cx+15.5)+",6 "+(cx-15.5)+",6 "+(cx-18)+",3.5",fill:"url(#qChV)",stroke:"#10161a","stroke-width":.7});
+    for(const bx of [-12,12])M(o.pin,"rect",{x:cx+bx-.8,y:-6,width:1.6,height:12,fill:"#0e1317","fill-opacity":.55});M(o.pin,"ellipse",{cx:cx+7,cy:-.8,rx:2,ry:1.3,fill:"#05080a"});M(o.pin,"rect",{x:cx-13,y:-4.6,width:26,height:1.2,fill:"#fff","fill-opacity":.7});
     o.pi=M(S,"g",{});M(o.pi,"rect",{x:cx-18,y:6,width:36,height:23,rx:3,fill:"url(#mSk)",stroke:"#4d5861"});M(o.pi,"rect",{x:cx-18,y:0,width:36,height:12,rx:2.5,fill:"url(#mP)",stroke:"#5c6770"});
     for(const yy of [3,6.2,9.4]){M(o.pi,"rect",{x:cx-18,y:yy,width:36,height:1.4,fill:"#1c2226"});M(o.pi,"rect",{x:cx-18,y:yy+1.4,width:36,height:.6,fill:"#fff","fill-opacity":.4})}
     o.crown=M(o.pi,"rect",{x:cx-18,y:0,width:36,height:3,rx:1.5,fill:"#ff8a2a",opacity:0});M(o.pi,"circle",{cx:cx,cy:17,r:5.4,fill:"#cdd5da",stroke:"#6d7882"});M(o.pi,"circle",{cx:cx,cy:17,r:2.2,fill:"#2a3238"});
@@ -8294,7 +8303,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,TAU=Math.PI*2,
       {const dx=px-cx,dy=py-pp,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,nx=-uy,ny=ux,P=(t,w)=>[cx+ux*t*d+nx*w,pp+uy*t*d+ny*w];
         const A=[P(0,5),P(.32,3),P(.74,3.5),P(1,9),P(1,-9),P(.74,-3.5),P(.32,-3),P(0,-5)];o.rod.setAttribute("points",A.map(q=>f1(q[0])+","+f1(q[1])).join(" "))}
       o.pin.setAttribute("transform","translate("+f1(co[0])+","+f1(py)+")");o.pin2.setAttribute("cx",f1(px));o.pin2.setAttribute("cy",f1(py));
-      {for(const a of o.wA){const w=crkFace(a.x,CY,R,th);a.cw.setAttribute("points",w[0]);a.arm.setAttribute("points",w[1])}}
+      {for(const a of o.wA)crkSet(a.k,a.x,CY,R,th)}
       const run=st.run,intake=moving&&u<0.25,exh=moving&&u>=0.75,comp=moving&&u>=0.25&&u<0.5,power=moving&&u>=0.5&&u<0.75;
       const bI=moving?(((u-0.125)*360+540)%360)-180:180,bE=moving?(((u-0.875)*360+540)%360)-180:180,lf=b=>Math.max(0,Math.exp(-(b/40)*(b/40))*4.6),lI=lf(bI),lE=lf(bE);
       o.cams[0].setAttribute("transform","translate("+(cx+10)+",116) rotate("+f1(bI)+")");o.cams[1].setAttribute("transform","translate("+(cx-10)+",116) rotate("+f1(bE)+")");
