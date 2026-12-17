@@ -8006,7 +8006,7 @@ XTSC.bat=(K,car)=>{K.batMode=true;const r=XTSC.str(K,car),u0=r.upd;
     if(v!=null){if(rpm<50){if(v<11.9){sev.battery=3;ln.push("Battery is discharged at rest ("+v.toFixed(1)+" V).")}else if(v<12.2){sev.battery=2;ln.push("Battery is low at rest ("+v.toFixed(1)+" V).")}}
      else if(cr){if(v<9){sev.battery=3;sev.starter=2;ln.push("Voltage fell to "+v.toFixed(1)+" V while cranking.")}else if(v<10){sev.battery=2;ln.push("Cranking voltage is low ("+v.toFixed(1)+" V).")}}
      else if(run){if(v<13){sev.alt=3;ln.push("Charging only "+v.toFixed(1)+" V: the alternator is not keeping up.")}else if(v<13.5){sev.alt=2;ln.push("Charging a little low ("+v.toFixed(1)+" V).")}else if(v>15){sev.alt=3;ln.push("Charging too high ("+v.toFixed(1)+" V): regulator problem.")}}}
-    if(K.ldUpd)K.ldUpd(s.loads,run,v);o.sev=sev;o.lines=ln;return o}}};
+    if(K.cabA)K.cabA.style.animationDirection="normal";if(K.ldUpd)K.ldUpd(s.loads,run,v);o.sev=sev;o.lines=ln;return o}}};
 // ---- 4WD system ----
 XTSC.fwd=(K,car)=>{const S=K.svg,tx=K.txt,wh=[];
   const D=S.querySelector("defs"),GR=(id,x1,y1,x2,y2,st)=>{const g=nv(D,"linearGradient",{id:id,x1:x1,y1:y1,x2:x2,y2:y2});st.forEach(a=>nv(g,"stop",{offset:a[0],"stop-color":a[1]}))};
@@ -8357,14 +8357,14 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
       M(g,"circle",{cx:785,cy:62,r:15,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":2});M(g,"circle",{cx:785,cy:62,r:11.5,fill:"#06090b"});
       M(g,"rect",{x:806,y:46,width:28,height:32,rx:3,fill:"#0b0f12",stroke:"#4a545c","stroke-width":1.4});const dl=[];for(let q=0;q<5;q++)dl.push(M(g,"line",{x1:810,x2:830,y1:51+q*6,y2:51+q*6,stroke:"#4a2a1c","stroke-width":1.7,"stroke-linecap":"round"}));
       tx(g,745,88,"LIGHTS",7,"#9aa6af");tx(g,785,88,"BLOWER",7,"#9aa6af");tx(g,820,88,"DEFROST",7,"#9aa6af");K.ldT=tx(g,782,101,"",8,"#8a9aa5");
-      K.ldUpd=(on,run,v)=>{const lit=on===true;hg.setAttribute("opacity",lit?".9":"0");hb.setAttribute("fill",lit?"#ffffff":"#8a949c");dl.forEach(l=>l.setAttribute("stroke",lit?"#ff9a3d":"#4a2a1c"));if(K.bl)K.run([K.bl],0.25,lit&&run);K.ldT.textContent=on==null?"switches not visible":lit?"ON":"OFF";K.ldT.setAttribute("fill",on==null?"#8a9aa5":lit?"#ffd27a":"#8a9aa5");K.altT.textContent=run&&v!=null?v.toFixed(1)+" V out":"off"};
-      return[o]});K.bl=K.spin(785,62,10,"#9fe8ff");K.bl.style.pointerEvents="none";K.altT=tx(S,604,264,"off",11,"#ffd27a")}
+      K.ldUpd=(on,run,v)=>{const lit=on===true;hg.setAttribute("opacity",lit?".9":"0");hb.setAttribute("fill",lit?"#ffffff":"#8a949c");dl.forEach(l=>l.setAttribute("stroke",lit?"#ff9a3d":"#4a2a1c"));if(K.bl)K.run([K.bl],0.25,lit&&run);K.ldT.textContent=on==null?"switches not visible":lit?"ON":"OFF";K.ldT.setAttribute("fill",on==null?"#8a9aa5":lit?"#ffd27a":"#8a9aa5");K.altT.textContent=run&&v!=null?v.toFixed(1)+" V out":"off";K.altT.setAttribute("fill",run&&v!=null?"#3ddc84":"#8a9aa5")};
+      return[o]});K.bl=K.spin(785,62,10,"#9fe8ff");K.bl.style.pointerEvents="none";K.altT=tx(S,604,264,"off",11.5,"#8a9aa5","middle",800);K.altT.setAttribute("stroke","#05080a");K.altT.setAttribute("stroke-width","3");K.altT.setAttribute("paint-order","stroke")}
   /* ---- pipes and cables on top ---- */
   const pipe=(d,col,w,fl)=>{M(S,"path",{d:d,fill:"none",stroke:"#05080a","stroke-width":w+4,"stroke-linecap":"round","stroke-linejoin":"round"});M(S,"path",{d:d,fill:"none",stroke:col,"stroke-width":w,"stroke-linecap":"round","stroke-linejoin":"round"});
     if(fl){const e=M(S,"path",{d:d,fill:"none",stroke:fl,"stroke-width":Math.max(2,w-3),"stroke-linecap":"round","stroke-dasharray":"7 9",class:"fsf",opacity:0});return e}};
   airF=pipe("M664 60 H610 V134","#2b3238",10,BAT?null:"#9fe8ff");
   fuelF=BAT?null:pipe("M706 226 H684 V91 H562","#8b7a3c",5,"#ffe58a");
-  cabS=pipe("M"+(two2?64:70)+" 34 H26 V346 H394 V319 H388","#c9372b",7,"#ffd9d3");cabG=pipe(two2?"M128 34 V20 H236 V146":"M150 34 V24 H236 V146","#5b6770",5,"#cfe8ff");cabA=pipe("M556 176 H560 V14 H"+(two2?64:70)+" V34","#c9372b",4,"#ffd9d3");
+  cabS=pipe("M"+(two2?64:70)+" 34 H26 V346 H394 V319 H388","#c9372b",7,"#ffd9d3");cabG=pipe(two2?"M128 34 V20 H236 V146":"M150 34 V24 H236 V146","#5b6770",5,"#cfe8ff");cabA=pipe("M556 176 H560 V14 H"+(two2?64:70)+" V34","#c9372b",4,BAT?"#7dffb0":"#ffd9d3");if(BAT)K.cabA=cabA;
   for(const [x,y] of [[26,90],[26,200],[26,300],[160,346],[300,346],[394,334],[236,60],[236,110],[560,60],[560,120],[300,14],[160,14]])M(S,"rect",{x:x-4,y:y-3,width:8,height:6,rx:1.5,fill:"#aab4bb",stroke:"#2b343b","stroke-width":.7});
   M(S,"circle",{cx:236,cy:148,r:5,fill:"#9aa5ad",stroke:"#2b343b"});bolt(S,236,148,2.4);
   lab(112,166,"BELL HOUSING");lab(202,184,"FLYWHEEL RING GEAR");lab(296,298,"STARTER");lab(112,134,two2?"2 BATTERIES":"BATTERY");lab(604,252,"ALTERNATOR");lab(410,40,dz?"GLOW PLUGS":"COIL AND SPARK PLUG");lab(680,36,"THROTTLE");if(!BAT)lab(784,30,"AIR FILTER");if(!BAT)lab(770,276,"FUEL TANK AND PUMP");lab(475,334,"OIL PAN");lab(690,248,"BELT");lab(270,92,"FUEL RAIL");
@@ -8382,7 +8382,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
   tx(S,446,425,"rpm",8,"#7fd8ff","start");tx(S,476,425,"volts",8,"#ffd800","start");
   const chip=M(S,"rect",{x:696,y:366,width:120,height:26,rx:13,fill:"#1d2830",stroke:"#3a4852"}),chipT=tx(S,756,383,"NO READING",11,"#8a9aa5");
   const ctT=tx(S,756,410,"",17,"#e8eef2"),ctL=tx(S,756,422,"",8,"#8a9aa5");
-  K.legend(BAT?[["#ff6b5e","battery current"],["#cfe8ff","ground"]]:[["#ff6b5e","starter current"],["#ffe58a","fuel"],["#9fe8ff","air"]]);
+  K.legend(BAT?[["#ffd9d3","starter current"],["#7dffb0","charging current"],["#cfe8ff","ground"]]:[["#ff6b5e","starter current"],["#ffe58a","fuel"],["#9fe8ff","air"]]);
   /* ---- motion ---- */
   const st={rpm:0,v:null,cr:false,run:false,hunt:false,theta:0,last:0,buf:[],t0:null,tc:null};
   const lift=u=>u<0.25?0:0;const ring=(lines,cy,rad,ang,keep)=>{lines.forEach((l,i)=>{const a=ang+i*TAU/lines.length,c=Math.cos(a);if(c<=0.05){l.setAttribute("opacity","0");return}const y=cy+rad*Math.sin(a);l.setAttribute("y1",f1(y));l.setAttribute("y2",f1(y));l.setAttribute("opacity",f1(0.25+0.6*c))})};
