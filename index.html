@@ -7808,8 +7808,8 @@ function xtBody(){
   const nt=xtMk("div","margin:8px 0");nt.className="note";nt.textContent=T.note;root.appendChild(nt);
   const st=xtMk("div","margin:0 0 8px;padding:8px 10px;border:1px solid #2b333a;border-radius:10px;background:#0f1418;font:600 13px/1.45 system-ui;color:#c9d2d8");st.appendChild(xtMk("b","color:#ffd27a","How to do it: "));st.appendChild(document.createTextNode(T.steps));root.appendChild(st);
   const bar=xtMk("div");bar.className="acbar";root.appendChild(bar);
-  const sb=xtMk("button",null,"▶ Simulate");sb.className="simbtn";sb.onclick=()=>{xtS.sim.on=!xtS.sim.on;if(xtS.run)xtFinish();xtSyncBtn();xtSay(xtS.sim.on?"SIMULATION · example values, nothing is sent to the truck":"")};bar.appendChild(sb);H.sb=sb;H.mb=[];
-  for(const [k,t] of T.modes){const b=xtMk("button",null,t);b.onclick=()=>{xtS.sim.mode=k;if(!xtS.sim.on)sb.onclick();else if(xtS.run)xtFinish(true);xtSyncBtn()};bar.appendChild(b);H.mb.push([k,b])}
+  const sb=xtMk("button",null,"▶ Simulate");sb.className="simbtn";sb.onclick=()=>{xtS.sim.on=!xtS.sim.on;if(xtS.run)xtFinish();xtSyncBtn();if(xtS.sim.on&&T.type==="read")xtRdyRun();xtSay(xtS.sim.on?"SIMULATION · example values, nothing is sent to the truck":"")};bar.appendChild(sb);H.sb=sb;H.mb=[];
+  for(const [k,t] of T.modes){const b=xtMk("button",null,t);b.onclick=()=>{xtS.sim.mode=k;if(!xtS.sim.on)sb.onclick();else{if(xtS.run)xtFinish(true);if(T.type==="read")xtRdyRun()}xtSyncBtn()};bar.appendChild(b);H.mb.push([k,b])}
   if(XTSC[T.id]){H.fig=xtMk("div","margin:10px 0");root.appendChild(H.fig);try{xtScene(H.fig,H,T.id)}catch(e){H.figUpd=null;H.fig.textContent="The picture could not be drawn on this browser: "+String(e&&e.message||e)+". The test still works without it.";H.fig.style.cssText="margin:10px 0;padding:8px 10px;border:1px solid #a8851a;border-radius:10px;color:#ffc247;font:700 13px/1.4 system-ui"}}
   if(T.type==="read"){const b2=xtMk("div");b2.className="acbar";root.appendChild(b2);const go=xtMk("button",null,"▶ Read monitors");go.className="p";go.onclick=xtRdyRun;b2.appendChild(go)}
   else{
@@ -8529,7 +8529,7 @@ XTSC.rst=(K,car)=>{const S=K.svg,tx=K.txt,mods=["BODY","RADIO","TRANS","ABS","EN
 // ---- Emissions readiness ----
 XTSC.rdy=(K,car,T)=>{K.rdyMode=true;const r0=XTSC.str(K,car),u0=r0.upd;
   const MAP={"Misfire":"misfire","Fuel system":"fuelsys","Components":"comp","Catalyst":"cat","Heated catalyst":"cat","Evaporative system (EVAP)":"evap","Secondary air":"sec","A/C refrigerant":"ac","O2 sensor":"o2","O2 sensor heater":"o2","EGR / VVT system":"egr","NMHC catalyst":"cat","NOx / SCR system":"scr","Boost pressure":"boost","Exhaust gas sensor":"egs","Particulate filter (DPF)":"dpf"},PM={misfire:"spark",fuelsys:"fuel"};
-  return{map:[],noRes:true,upd:(s)=>{u0({},[]);const r=xtS.res.rdy,sev={},ln=[],st={};
+  return{map:[],noRes:true,upd:(s)=>{u0(xtS.sim.on||(typeof LIVE!=="undefined"&&LIVE.rpm>=450)?{rpm:xtS.sim.on?760:LIVE.rpm,volt:14.1,ect:195}:{},[]);const r=xtS.res.rdy,sev={},ln=[],st={};
     if(r&&r.mon){for(const m of r.mon){const id=MAP[m.n];if(!id)continue;const v=!m.sup?-1:m.rdy?0:1;st[id]=st[id]===undefined?v:Math.max(st[id],v)}}
     for(const id in K.rd){const v=st[id];K.rd[id].setAttribute("fill",!r?"#5c6770":v===undefined||v===-1?"#5c6770":v===1?"#ffc400":"#3ddc84")}
     for(const id in st)if(st[id]===1)sev[PM[id]||id]=2;
