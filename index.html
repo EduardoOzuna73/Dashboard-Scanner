@@ -845,6 +845,14 @@ function show(id,val,dp,bar,max){
   el.innerHTML=(val==null?"—":val.toFixed(dp))+u;
   if(bar)$(bar).style.width=val==null?"0":Math.min(100,val/max*100)+"%";
 }
+let fk=0,noRV=0;
+/* Fast lane: engine speed and the adapter's own battery-voltage reading are asked for every few requests,
+   so cranking and starting show up within a fraction of a second instead of waiting for the whole list. */
+async function fastLane(){
+  if(!running)return;
+  try{if(!unsupported.has("0C")){const r=await send("010C",1500),d=parse(r,"0C");if(d)show("rpm",(d[0]*256+d[1])/4,0,"rpmBar",7000);else if(got.rpm)show("rpm",null,0,"rpmBar",7000)}}catch(e){if(!running)return}
+  try{if(noRV<3){const r=await send("ATRV",900),m=r.match(/(\d{1,2}(?:\.\d)?)\s*V/i);if(m){LIVE.pv=parseFloat(m[1]);noRV=0}else{LIVE.pv=null;noRV++}}}catch(e){if(!running)return}
+}
 async function loop(){
   while(running){
     while(paused&&running)await new Promise(r=>setTimeout(r,150));
@@ -855,9 +863,10 @@ async function loop(){
       if(unsupported.has(pid)||(SLOW.has(pid)&&cyc%4!==1)){continue}
       try{
         const r=await send("01"+pid,2500),d=parse(r,pid);
-        if(!d){if(/NO DATA|UNABLE|ERROR|\?/.test(r)){unsupported.add(pid);naFor(pid)}show(id,null,dp,bar,max)}
+        if(!d){if(/NO DATA|UNABLE|ERROR|\?/.test(r)&&!got[id]){unsupported.add(pid);naFor(pid)}show(id,null,dp,bar,max)}
         else show(id,fn(d),dp,bar,max);
       }catch(e){if(!running)return}
+      if(++fk%3===0)await fastLane();
     }
     if(cyc%4===2)await pollCustom();
   }
@@ -7465,14 +7474,14 @@ function xtLin(a){const n=a.length;if(n<3)return 0;let sx=0,sy=0,sxy=0,sxx=0;for
 const XT_HAND4="Hand checks the app cannot do: the 4WD light on the dash should come on and stay on in 4H and 4L; you should hear the transfer case motor run when you shift; in 4H the truck should feel slightly more planted on loose gravel; and in 4L it should crawl with a strong engine pull. Only shift into 4L when stopped (or moving very slowly) with the transmission in neutral, as your owner's manual says.";
 const XT=[
 {id:"bat",name:"Battery and charging",scale:1,simDur:60,max:150,every:0.25,
- note:"Checks the battery at rest, how far the voltage sags while the starter cranks, and what the alternator puts out at idle, at 2000 rpm and with the electrical loads on. It only reads voltage; it changes nothing.",
+ note:"Checks the battery at rest, how far the voltage sags while the starter cranks, and what the alternator puts out at idle, at 2000 rpm and with the electrical loads on. It only reads voltage; it changes nothing. With the key off or the engine cranking, the voltage comes from the adapter's own meter, which cheap adapters can read a couple of tenths of a volt off.",
  steps:"1) Turn the key OFF and tap Start. 2) Wait 5 seconds, then start the engine and let it idle for 20 seconds. 3) Raise the engine to about 2000 rpm for 10 seconds, then back to idle. 4) For the last 15 seconds turn on the headlights, the blower on high and the rear defrost, then tap Stop.",
  modes:[["ok","Healthy"],["weak","Weak battery"],["alt","Weak alternator"],["over","Overcharging"],["rip","Ripple (bad diode)"]],
  sim:function(m,e){let v,rpm=0;const rest=m==="weak"?11.9:12.62;
   if(e<10)v=rest+0.01*xtNz(e,1);else if(e<11.6){v=(m==="weak"?8.2:10.4)+(e-10)*0.4;rpm=180+(e-10)*40}
   else{rpm=e<14?1000-(e-11.6)*100:(e<30?740:(e<40?2000:740));const b=m==="alt"?12.6:m==="over"?15.6:14.25;v=b+0.03*xtNz(e,2)+(m==="rip"?0.5*Math.sin(e*13):0);if(rpm>1500)v+=m==="alt"?0.1:0.05;if(e>=45)v-=m==="alt"?0.5:0.22}
   return{volt:v,rpm:rpm+8*xtNz(e,3),loads:e>=45}},
- read:function(){return{volt:LIVE.volt,rpm:LIVE.rpm}},
+ read:function(){return{volt:(LIVE.rpm>=450&&LIVE.volt!=null)?LIVE.volt:(LIVE.pv!=null?LIVE.pv:LIVE.volt),pv:LIVE.pv,rpm:LIVE.rpm}},
  tiles:[["volt","BATTERY V",s=>s.volt==null?"—":s.volt.toFixed(2)],["rpm","ENGINE RPM",s=>s.rpm==null?"—":String(Math.round(s.rpm))]],
  rows:[{k:"volt",t:"Battery voltage (V) · green band is a healthy charging range",lo:8,hi:16,c:"#ffd800",band:[13.5,14.8],ref:12.6},{k:"rpm",t:"Engine rpm",lo:0,hi:3000,c:"#7fd8ff"}],
  an:function(h){const E=[],dz=xtDiesel();let iRun=-1;for(let i=0;i<h.length;i++)if(h[i].rpm!=null&&h[i].rpm>=450){let ok=true;for(let j=i;j<Math.min(h.length,i+4);j++)if(!(h[j].rpm>=450))ok=false;if(ok){iRun=i;break}}
@@ -7624,7 +7633,7 @@ const XT=[
  steps:"1) Key OFF. Tap Start. 2) Wait about 5 seconds, then start the engine in one go and do not touch the pedal. 3) Let it idle for 30 seconds, then tap Stop.",
  modes:[["ok","Healthy"],["hard","Hard starting"],["rough","Rough, hunting idle"],["stall","Stalls after start"]],
  sim:function(m,e){const cr=m==="hard"?5:1.1,s0=5;let rpm=0,volt=12.6;if(e>=s0&&e<s0+cr){rpm=170+20*xtNz(e,1);volt=10.2}else if(e>=s0+cr){const u=e-s0-cr;rpm=740+420*Math.exp(-u/1.4)+6*xtNz(e,2);volt=14.2;if(m==="rough")rpm+=110*Math.sin(u*2.3)+25*xtNz(e,4);if(m==="stall"&&u>14)rpm=Math.max(0,740-(u-14)*190)}return{rpm:rpm,volt:volt,ect:60}},
- read:function(){return{rpm:LIVE.rpm,volt:LIVE.volt,ect:LIVE.ect}},
+ read:function(){return{rpm:LIVE.rpm,volt:(LIVE.rpm>=450&&LIVE.volt!=null)?LIVE.volt:(LIVE.pv!=null?LIVE.pv:LIVE.volt),pv:LIVE.pv,ect:LIVE.ect}},
  tiles:[["rpm","ENGINE RPM",s=>s.rpm==null?"—":String(Math.round(s.rpm))],["volt","BATTERY V",s=>s.volt==null?"—":s.volt.toFixed(2)],["ect","COOLANT °F",s=>s.ect==null?"—":String(Math.round(s.ect))]],
  rows:[{k:"rpm",t:"Engine rpm",lo:0,hi:1500,c:"#7fd8ff"},{k:"volt",t:"Battery voltage (V) · dips while cranking",lo:8,hi:16,c:"#ffd800"}],
  an:function(h){const E=[],dz=xtDiesel();let iFirst=h.findIndex(p=>p.rpm!=null&&p.rpm>=30),iRun=-1;for(let i=0;i<h.length;i++)if(h[i].rpm>=500){let ok=true;for(let j=i;j<Math.min(h.length,i+4);j++)if(!(h[j].rpm>=450))ok=false;if(ok){iRun=i;break}}
@@ -8424,7 +8433,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
     const vf=v==null?0:(v-8)/8,vc=v==null?"#7fd8ff":(cr?(v<9.5?"#ff5a4d":v<10.5?"#ffc400":"#3ddc84"):run?(v<13?"#ff5a4d":v<13.4?"#ffc400":"#3ddc84"):(v<11.9?"#ff5a4d":v<12.4?"#ffc400":"#3ddc84"));gV.set(vf,vc,v==null?"—":v.toFixed(1));
     btV.textContent=v==null?"—":v.toFixed(1)+" V";const lit=v==null?0:Math.max(0,Math.min(8,Math.round((v-11.4)/0.2)));btSeg.forEach((e,i)=>e.setAttribute("fill",(i%8)<lit?(lit<=2?"#ff5a4d":lit<=4?"#ffc400":"#3ddc84"):"#26323a"));
     const n=st.buf.length,pr=[],pv=[];st.buf.forEach((q,i)=>{const x=444+212*(i+61-n)/60;if(q.r!=null)pr.push(f1(x)+","+f1(418-Math.min(1,q.r/1500)*36));if(q.v!=null)pv.push(f1(x)+","+f1(418-Math.max(0,Math.min(1,(q.v-8)/8))*36))});trR.setAttribute("points",pr.join(" "));trV.setAttribute("points",pv.join(" "));
-    const lb=s.rpm==null?"NO READING":run?"RUNNING":cr?"CRANKING":"ENGINE OFF";chipT.textContent=lb;const cc=run?"#3ddc84":cr?"#ffc400":"#8a9aa5";chipT.setAttribute("fill",cc);chip.setAttribute("stroke",cc);
+    const lb=s.rpm==null?(s.pv!=null?"KEY OFF":"NO READING"):run?"RUNNING":cr?"CRANKING":"ENGINE OFF";chipT.textContent=lb;const cc=run?"#3ddc84":cr?"#ffc400":"#8a9aa5";chipT.setAttribute("fill",cc);chip.setAttribute("stroke",cc);
     if(st.t0!=null){const e=((st.tc||now)-st.t0)/1000;ctT.textContent=e.toFixed(1)+" s";ctL.textContent=st.tc?"CRANK TIME":"CRANKING…"}else{ctT.textContent="";ctL.textContent=""}
     const act=[cr,cr,run,run||cr,run||cr];fls.forEach((e,i)=>{if(!e)return;e.style.opacity=act[i]?"0.95":"0";e.style.animationPlayState=act[i]?"running":"paused"});
     if(cabA)cabA.style.animationDirection="reverse";
