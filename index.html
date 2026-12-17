@@ -435,6 +435,7 @@ main{max-width:1100px}
 .lamp.on::before{opacity:1}
 .ch{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
+.mc{border-left:4px solid #7fd8ff;background:rgba(10,24,36,.75);padding:9px 14px;margin:8px 0;border-radius:10px;font:700 15px/1.45 system-ui;color:#e8eef2}.mc.g{border-color:#39ff7a}.mc.a{border-color:#ffc400}.mc.r{border-color:#ff5a4d}
 </style>
 </head>
 <body>
@@ -465,6 +466,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><radialGradient id="gDisc" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#17304a"/><stop offset=".55" stop-color="#0a1522"/><stop offset="1" stop-color="#04080d"/></radialGradient><linearGradient id="gRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe0ec"/><stop offset=".45" stop-color="#3d5062"/><stop offset="1" stop-color="#a9bccb"/></linearGradient></defs></svg>
 <div class="cluster">
 <div class="lamps"><span class="lamp am" id="lp-mil">CHECK ENGINE</span><span class="lamp" id="lp-bat">BATTERY</span><span class="lamp" id="lp-ect">COOLANT HOT</span><span class="lamp am" id="lp-fuel">LOW FUEL</span><span class="lamp gr" id="lp-link">LINK</span></div>
+<div id="mcLive" class="mc" style="display:none" aria-live="polite"></div>
 <div class="row3"><div class="col" id="cl-l"></div><div class="col mid" id="cl-m"></div><div class="col" id="cl-r"></div></div>
 <div class="strip" id="cl-s"></div>
 <h2 class="ch">Exhaust · bank 1 and bank 2</h2>
@@ -651,6 +653,12 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <div class="tile"><div class="k">Fuel used</div><div class="v" id="ecoGal">0.00<span class="u">gal</span></div></div>
 <div class="tile"><div class="k">Time idling</div><div class="v" id="ecoIdle">0<span class="u">%</span></div></div>
 </div>
+<h2>Mileage coach</h2>
+<div id="mcNow" class="mc" aria-live="polite">Connect to the truck and drive. The coach reads your speed, engine speed, throttle and fuel use and tells you, as you go, what will save fuel. It only reads: it never changes anything in the truck.</div>
+<pre id="mcSum">No trip data yet.</pre>
+<div class="row"><button id="mcSaveB">Save my mileage profile as "before"</button><button id="mcCmp">Compare now with "before"</button><button id="mcClr">Delete "before"</button></div>
+<pre id="mcCmpOut"></pre>
+<p class="note"><b>How to use it for a tune, a part or a new tire size:</b> first drive steady speeds (35 to 65 mph) until the Sweet spots section under Service shows a learned result, then tap <b>Save my mileage profile as "before"</b>. After the change, tap <b>Learn again from my driving</b> (Service, sweet spots), drive the same speeds on a similar road, and tap <b>Compare</b>. Wind, hills, temperature, A/C, tire pressure and load change the numbers, so only trust differences of a few percent or more, and repeat it to be sure. The mileage is estimated from the air flow sensor (or the fuel rate on the diesel); calibrate it with a fill-up for true numbers.</p>
 <p class="note" id="ecoTip"></p>
 <div class="row"><button id="ecoReset">Reset trip</button><input type="text" id="ecoName" placeholder="Trip name" autocomplete="off"><button id="ecoSave">Save trip</button></div>
 <pre id="tripList">No saved trips.</pre>
@@ -1653,6 +1661,68 @@ function swBuild(){
 }
 setInterval(()=>{try{if(typeof running!=="undefined"&&running){const g=gph(),mph=LIVE.spd;swLFeed(mph,LIVE.rpm,g!=null&&g>0&&mph!=null?mph/g:null,LIVE.ect,LIVE.tps)}}catch(e){}},1000);
 try{swLoad();swLLoad();swPlace();swBuild();profile.addEventListener("change",()=>{try{swLoad();swLLoad();swPlace();swBuild()}catch(e){}})}catch(e){}
+
+// ---- Mileage coach (read-only): live advice, where the fuel went, before and after ----
+var mc={sec:0,gal:0,mi:0,idleS:0,idleG:0,heavyS:0,heavyG:0,fastS:0,fastG:0,fastX:0,coldS:0,coldG:0,hard:0,prev:null,hardOn:false,tip:null,tipT:0,warm:0};
+function mcReset(){const k=mc;k.sec=k.gal=k.mi=k.idleS=k.idleG=k.heavyS=k.heavyG=k.fastS=k.fastG=k.fastX=k.coldS=k.coldG=k.hard=k.warm=0;k.prev=null;k.hardOn=false;k.tip=null;k.tipT=0;mcRender()}
+function mcBinMpg(k){const b=swL.bins[k];return b&&b.n>=20?b.m/b.n:null}
+function mcTip(mph,rpm,g,L){
+  const tps=L.tps,ect=L.ect,hi=SW.spd[1],lo=SW.spd[0],tr=(L.stft!=null&&L.ltft!=null)?L.stft+L.ltft:null;
+  if(ect!=null&&ect<170&&mph>=1)return mc.sec>900&&ect<165?["a","Running cool ("+Math.round(ect)+"°F) after a long time. A fan clutch stuck on or a thermostat stuck open wastes fuel. See the Fan clutch and Cooling tests."]:["a","Engine is still warming up. It burns extra fuel until it reaches about 180°F, so combine short trips."];
+  if(mph<1&&rpm!=null&&rpm>300&&mc.idleS>60)return["a","Idling gets 0 mpg. If you will wait more than about a minute, shutting the engine off saves fuel."];
+  if(tps!=null&&tps>50&&mph>=1)return["r","Heavy throttle. Ease into the pedal: a gentle push uses much less fuel."];
+  if(mc.hardOn)return["a","Accelerating hard. Squeeze the pedal slowly and let the speed build."];
+  if(mph>hi+3){const b=swL.res&&!swL.res.edge?(swL.bins[Math.round((swL.res.spd[0]+swL.res.spd[1])/2)]):null,c=mcBinMpg(Math.round(mph));
+    return["r","Above the sweet spot ("+lo+" to "+hi+" mph)."+(b&&c?" At "+Math.round(mph)+" mph you get about "+c.toFixed(1)+" mpg; at the sweet spot about "+(b.m/b.n).toFixed(1)+" mpg (estimates from your own driving).":" Mileage usually falls quickly above 50 mph.")]}
+  if(mph>=lo&&mph<=hi){if(rpm!=null&&rpm>SW.rpm[1]*1.12)return["a","Speed is in the sweet spot but engine speed is high ("+Math.round(rpm)+"). The transmission may be in a lower gear or the torque converter unlocked (hill, wind, tow/haul mode)."];
+    return["g","In the sweet spot. Hold it steady."]}
+  if(tr!=null&&Math.abs(tr)>10&&mph>=1)return["a","Fuel trims are off by "+tr.toFixed(0)+"%. A fuel or air problem can cost mileage. See the Fuel system test."];
+  if(mph>=25&&mph<lo)return["g","Below the sweet spot: fine for mileage, though the transmission may not be in its top gear yet."];
+  if(mph>=1)return["g","Cruising. Keep it steady and look ahead so you can coast instead of braking."];
+  return["g","Stopped."]}
+function mcStep(){
+  if(typeof running==="undefined"||!running)return;
+  const mph=LIVE.spd,rpm=LIVE.rpm,g=gph();
+  if(mph==null||g==null){mcShow(["a","Waiting for speed and fuel readings (air flow or fuel rate)."]);return}
+  mc.sec++;mc.gal+=g/3600;mc.mi+=mph/3600;
+  if(mph<1&&rpm!=null&&rpm>300){mc.idleS++;mc.idleG+=g/3600}
+  if(((LIVE.tps!=null&&LIVE.tps>50)||(LIVE.load!=null&&LIVE.load>80))&&mph>=1){mc.heavyS++;mc.heavyG+=g/3600}
+  if(mph>SW.spd[1]+8){mc.fastS++;mc.fastG+=g/3600;const b=swL.res&&!swL.res.edge?swL.bins[Math.round((swL.res.spd[0]+swL.res.spd[1])/2)]:null,c=mcBinMpg(Math.round(mph));if(b&&c&&b.m/b.n>c)mc.fastX+=g/3600*(1-c/(b.m/b.n))}
+  if(LIVE.ect!=null&&LIVE.ect<170&&mph>=1){mc.coldS++;mc.coldG+=g/3600}
+  const hardNow=mc.prev!=null&&mph-mc.prev>3.5;if(hardNow&&!mc.hardOn)mc.hard++;mc.hardOn=hardNow;mc.prev=mph;
+  const t=mcTip(mph,rpm,g,LIVE);if(!mc.tip||mc.tip[1]!==t[1]){if(!mc.tip||Date.now()-mc.tipT>3500||t[0]==="r"){mc.tip=t;mc.tipT=Date.now()}}
+  mcShow(mc.tip);if(mc.sec%3===0)mcRender()}
+function mcShow(t){for(const id of ["mcNow","mcLive"]){const e=$(id);if(!e)continue;e.textContent=(id==="mcLive"?"Mileage coach: ":"")+t[1];e.className="mc "+t[0];if(id==="mcLive")e.style.display=""}}
+function mcRender(){const e=$("mcSum");if(!e)return;
+  if(mc.sec<5){e.textContent="No trip data yet.";return}
+  const pc=(x)=>mc.gal>0?Math.round(x/mc.gal*100):0,tm=x=>x>=120?Math.floor(x/60)+" min":x+" s",L=[];
+  L.push("This trip: "+mc.mi.toFixed(1)+" mi, "+(mc.gal>0.005?(mc.mi/mc.gal).toFixed(1):"—")+" mpg (estimate), "+mc.gal.toFixed(2)+" gal");
+  L.push("Where the fuel went:");
+  const rows=[["Idling (stopped, engine on)",mc.idleG,mc.idleS,"Shut off when you will wait more than about a minute."],["Heavy throttle (over 50% pedal or high load)",mc.heavyG,mc.heavyS,"Squeeze the pedal slowly."],["Cold engine (under 170°F)",mc.coldG,mc.coldS,"Combine short trips so the engine stays warm."]];
+  if(mc.fastS)rows.push(["Speeds more than 8 mph above the sweet spot",mc.fastG,mc.fastS,"Slowing toward the sweet spot saves the most on the highway."]);
+  for(const r of rows)L.push("  "+r[0]+": "+pc(r[1])+"% of the fuel ("+tm(r[2])+")");
+  L.push("Hard accelerations: "+mc.hard);
+  if(mc.fastX>0.001)L.push("Extra fuel burned above the sweet spot (estimate from your own driving): "+mc.fastX.toFixed(2)+" gal, about "+pc(mc.fastX)+"% of the trip");
+  let top=null;for(const r of rows)if(r[1]>0&&(!top||r[1]>top[1]))top=r;
+  if(mc.fastX>0&&(!top||mc.fastX>top[1]))top=["Speed above the sweet spot",mc.fastX,0,"Slowing toward the sweet spot saves the most on the highway."];
+  if(top&&pc(top[1])>=5)L.push("Biggest chance to save: "+(top[0].charAt(0).toLowerCase()+top[0].slice(1))+". "+top[3]);
+  e.textContent=L.join("\n")}
+function mcProfile(){const p={};for(const k in swL.bins){const m=mcBinMpg(k);if(m!=null)p[k]=+m.toFixed(2)}return p}
+function mcBKey(){return "mcb:"+pkey()}
+function mcOut(t){const e=$("mcCmpOut");if(e)e.textContent=t}
+function mcSaveB(){const p=mcProfile();if(Object.keys(p).length<3){mcOut("Not enough data yet. Drive steady speeds (35 to 65 mph) with this page connected until at least 3 speeds have enough samples, then try again.");return}
+  try{localStorage.setItem(mcBKey(),JSON.stringify({ts:Date.now(),p:p}));mcOut("Saved your mileage profile as \"before\" ("+Object.keys(p).length+" speeds, "+new Date().toLocaleDateString()+").")}catch(e){mcOut("Could not save on this browser.")}}
+function mcCmp(){let b=null;try{b=JSON.parse(localStorage.getItem(mcBKey())||"null")}catch(e){}
+  if(!b||!b.p){mcOut("Nothing saved yet. Tap \"Save my mileage profile as before\" first.");return}
+  const now=mcProfile(),ks=Object.keys(b.p).filter(k=>now[k]!=null).map(Number).sort((x,y)=>x-y);
+  if(ks.length<3){mcOut("Only "+ks.length+" speeds have data both before and now. Drive more steady speeds with this page connected, then compare again.");return}
+  const L=["Before: saved "+new Date(b.ts).toLocaleDateString()+" · Now: current learned data","Speed      before   now     change"];let sum=0;
+  for(const k of ks){const bb=b.p[k],nn=now[k],c=(nn-bb)/bb*100;sum+=c;L.push(String(k).padStart(3)+" mph   "+bb.toFixed(1).padStart(5)+"   "+nn.toFixed(1).padStart(5)+"   "+(c>=0?"+":"")+c.toFixed(1)+"%")}
+  const av=sum/ks.length;L.push("","Average change: "+(av>=0?"+":"")+av.toFixed(1)+"% across "+ks.length+" speeds.",Math.abs(av)<3?"That is within the normal noise from wind, hills and temperature, so it is not a clear change.":av>0?"Looks like a real improvement, if the road, weather and load were similar. Repeat it once to be sure.":"Mileage got worse. Check tire pressure, load, A/C, weather and the fuel system tests before blaming the change.");
+  mcOut(L.join("\n"))}
+try{$("mcSaveB").onclick=mcSaveB;$("mcCmp").onclick=mcCmp;$("mcClr").onclick=()=>{try{localStorage.removeItem(mcBKey())}catch(e){}mcOut("Deleted the saved \"before\" profile.")};
+  $("ecoReset").addEventListener("click",mcReset);profile.addEventListener("change",()=>{mcReset()});
+  setInterval(()=>{try{mcStep()}catch(e){}},1000)}catch(e){}
 function setGauge(id,val){
   const g=GAUGES.find(x=>x[0]===id);if(!g)return;
   if($("rg-"+id).classList.contains("na"))return;
@@ -7229,6 +7299,7 @@ const MN_GROUPS=[
   ["All test steps","The full list of every test step","T","All steps","steps list"]]],
  ["Economy","Fuel use and savings",[
   ["Fuel economy","MPG, trips and totals","E",null,"mpg fuel economy trip"],
+  ["Mileage coach","Live advice, where the fuel went, before and after a change","E",null,"mileage coach fuel economy tips before after tuner idle throttle"],
   ["Fuel savings check","Compare before and after a fix","S","Fuel savings check","fuel savings compare"],
   ["Calibrate","Match the MPG reading to your real fill-ups","E","Calibrate","calibrate mpg"]]],
  ["Vehicle","Information and setup",[
