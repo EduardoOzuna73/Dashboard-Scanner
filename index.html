@@ -7747,7 +7747,34 @@ function xtLoadRes(id){try{return JSON.parse(localStorage.getItem(xtRK(id))||"nu
 function xtGpsOn(){const g=xtS.gps;if(g.id!=null)return;g.err="";if(!navigator.geolocation){g.err="This browser has no location support.";return}
   try{g.id=navigator.geolocation.watchPosition(p=>{g.err="";const s=p.coords.speed;g.v=s==null||!isFinite(s)?null:s*2.23694;g.acc=p.coords.accuracy;g.ts=Date.now()},e=>{g.err=e&&e.message?e.message:"Location is not available.";g.v=null},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}catch(e){g.err=String(e)}}
 function xtGpsOff(){const g=xtS.gps;if(g.id!=null){try{navigator.geolocation.clearWatch(g.id)}catch(e){}g.id=null}g.v=null}
-function xtSample(T){return xtS.sim.on?T.sim(xtS.sim.mode,xtS.run?(Date.now()-xtS.run.t0)/1000:(Date.now()/1000)%T.simDur):T.read()}
+var xtPd={tv:0,tc:0,rel:0,last:0,hist:[],iv:0};
+function xtPdMan(){return !!(xtS.sim.on&&(xtPd.tv>0||xtPd.tc>0.5||Date.now()-xtPd.rel<8000))}
+function xtPdMix(id,s){if(!xtPdMan())return s;const v=xtPd.tc,dz=xtDiesel(),o=Object.assign({},s),nz=xtNz(Date.now()/1000,1);
+  if(id==="thr"){const f=x=>3+0.92*x;let tps=f(v);if(xtS.sim.mode==="dead"&&v>=32&&v<46)tps=f(32);if(xtS.sim.mode==="lag"){const t=Date.now()-900;let q=0;for(const h of xtPd.hist)if(h[0]<=t)q=h[1];tps=f(q)}o.ped=v;o.tps=tps+0.3*nz;o.rpm=dz?720:720+v*20;return o}
+  if(!(s.rpm>=450))return s;
+  o.rpm=(dz?720:740)+v*(dz?22:30)+6*nz;o.tps=14+v*0.82;
+  if(o.frail!=null&&o.frail>0){const lo=dz?5800:900,hi=dz?16500:2100;o.frail=lo+(hi-lo)*v/100}
+  return o}
+function xtPdTick(){const now=Date.now(),dt=Math.max(0.01,Math.min(0.2,(now-xtPd.last)/1000||0.08));xtPd.last=now;const a=xtPd.tv>xtPd.tc?400:160;
+  xtPd.tc=xtPd.tc<xtPd.tv?Math.min(xtPd.tv,xtPd.tc+a*dt):Math.max(xtPd.tv,xtPd.tc-a*dt);xtPd.hist.push([now,xtPd.tc]);while(xtPd.hist.length&&now-xtPd.hist[0][0]>2500)xtPd.hist.shift();
+  const H=xtS.H;if(H&&H.pedFill){H.pedFill.style.width=xtPd.tc+"%";H.pedTxt.textContent=Math.round(xtPd.tc)+"%"}
+  if(xtPdMan()){try{xtLive()}catch(e){}}}
+function xtPedal(root,H,id){xtPd.tv=0;xtPd.tc=0;xtPd.rel=0;
+  const box=xtMk("div","margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:#11161b;border:1px solid #2c363e;display:"+(xtS.sim.on?"block":"none"));
+  box.appendChild(xtMk("div","font:700 12.5px system-ui;color:#9fe8ff;margin:0 0 7px","TOUCH PEDAL · press and slide your finger along the bar (simulation only)"));
+  const trk=xtMk("div","position:relative;height:58px;border-radius:12px;background:#1b2329;border:1px solid #3a444b;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer");
+  const fill=xtMk("div","position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,#1f8f5f,#ffb020 70%,#ff5a4d)");
+  const txt=xtMk("div","position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center;font:800 22px system-ui;color:#fff;text-shadow:0 0 4px #000,0 0 3px #000","0%");
+  const lab=xtMk("div","position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;font:700 13px system-ui;color:#e8eef3;text-shadow:0 0 3px #000","foot off the pedal  →  floor it");
+  trk.appendChild(fill);trk.appendChild(lab);trk.appendChild(txt);box.appendChild(trk);
+  box.appendChild(xtMk("div","font:12px system-ui;color:#8a949c;margin-top:6px","Let go and the pedal springs back. After you stop touching, the scripted demo comes back after a few seconds."+(id==="thr"?"":" The engine must be running in the demo for the pedal to rev it.")));
+  let down=false;const set=e=>{const r=trk.getBoundingClientRect();xtPd.tv=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100))};
+  trk.addEventListener("pointerdown",e=>{e.preventDefault();down=true;try{trk.setPointerCapture(e.pointerId)}catch(_){}set(e)});
+  trk.addEventListener("pointermove",e=>{if(down){e.preventDefault();set(e)}});
+  const up=()=>{down=false;xtPd.tv=0;xtPd.rel=Date.now()};trk.addEventListener("pointerup",up);trk.addEventListener("pointercancel",up);trk.addEventListener("lostpointercapture",()=>{if(down)up()});
+  root.appendChild(box);H.pedBox=box;H.pedFill=fill;H.pedTxt=txt;
+  if(!xtPd.iv&&typeof setInterval==="function")xtPd.iv=setInterval(xtPdTick,80)}
+function xtSample(T){return xtS.sim.on?xtPdMix(T.id,T.sim(xtS.sim.mode,xtS.run?(Date.now()-xtS.run.t0)/1000:(Date.now()/1000)%T.simDur)):T.read()}
 function xtUi(){const H=xtS.H;if(!H||!H.go)return;H.go.textContent=xtS.run?"■ Stop and show results":"▶ Start "+XTD(xtS.id).name.toLowerCase()+" test"}
 function xtStart(){
   const T=XTD(xtS.id);if(xtS.run){xtFinish();return}
@@ -7802,6 +7829,7 @@ function xtShow(){
 }
 function xtSyncBtn(){const H=xtS.H;if(!H)return;for(const [id,b] of H.pick||[]){b.setAttribute("aria-pressed",String(id===xtS.id));b.classList.toggle("sel",id===xtS.id)}
   if(H.sb){H.sb.textContent=xtS.sim.on?"■ Stop simulation":"▶ Simulate";H.sb.setAttribute("aria-pressed",String(xtS.sim.on));H.sb.classList.toggle("sel",xtS.sim.on)}
+  if(!xtS.sim.on){xtPd.tv=0;xtPd.tc=0;xtPd.rel=0}if(H.pedBox)H.pedBox.style.display=xtS.sim.on?"block":"none";
   for(const [k,b] of H.mb||[]){const x=xtS.sim.mode===k&&xtS.sim.on;b.setAttribute("aria-pressed",String(x));b.classList.toggle("sel",x)}}
 function xtBody(){
   const H=xtS.H,T=XTD(xtS.id),root=H.body;root.textContent="";H.tiles={};H.go=null;H.fig=null;H.figUpd=null;
@@ -7810,10 +7838,10 @@ function xtBody(){
   const bar=xtMk("div");bar.className="acbar";root.appendChild(bar);
   const sb=xtMk("button",null,"▶ Simulate");sb.className="simbtn";sb.onclick=()=>{xtS.sim.on=!xtS.sim.on;if(xtS.run)xtFinish();xtSyncBtn();if(xtS.sim.on&&T.type==="read")xtRdyRun();xtSay(xtS.sim.on?"SIMULATION · example values, nothing is sent to the truck":"")};bar.appendChild(sb);H.sb=sb;H.mb=[];
   for(const [k,t] of T.modes){const b=xtMk("button",null,t);b.onclick=()=>{xtS.sim.mode=k;if(!xtS.sim.on)sb.onclick();else{if(xtS.run)xtFinish(true);if(T.type==="read")xtRdyRun()}xtSyncBtn()};bar.appendChild(b);H.mb.push([k,b])}
-  if(XTSC[T.id]){H.fig=xtMk("div","margin:10px 0");root.appendChild(H.fig);try{xtScene(H.fig,H,T.id)}catch(e){H.figUpd=null;H.fig.textContent="The picture could not be drawn on this browser: "+String(e&&e.message||e)+". The test still works without it.";H.fig.style.cssText="margin:10px 0;padding:8px 10px;border:1px solid #a8851a;border-radius:10px;color:#ffc247;font:700 13px/1.4 system-ui"}}
+  if(XTSC[T.id]){H.fig=xtMk("div","margin:10px 0");root.appendChild(H.fig);if(["thr","str","bat","fuel","rdy"].indexOf(T.id)>=0)xtPedal(root,H,T.id);try{xtScene(H.fig,H,T.id)}catch(e){H.figUpd=null;H.fig.textContent="The picture could not be drawn on this browser: "+String(e&&e.message||e)+". The test still works without it.";H.fig.style.cssText="margin:10px 0;padding:8px 10px;border:1px solid #a8851a;border-radius:10px;color:#ffc247;font:700 13px/1.4 system-ui"}}
   if(T.type==="read"){const b2=xtMk("div");b2.className="acbar";root.appendChild(b2);const go=xtMk("button",null,"▶ Read monitors");go.className="p";go.onclick=xtRdyRun;b2.appendChild(go)}
   else{
-    if(T.id==="fuel"){H.fig=xtMk("div","margin:10px 0");root.appendChild(H.fig);try{xtFuelFig(H.fig,H)}catch(e){H.figUpd=null;H.fig.textContent="The fuel picture could not be drawn on this browser: "+String(e&&e.message||e)+". The test still works without it.";H.fig.style.cssText="margin:10px 0;padding:8px 10px;border:1px solid #a8851a;border-radius:10px;color:#ffc247;font:700 13px/1.4 system-ui"}}
+    if(T.id==="fuel"&&!XTSC.fuel){H.fig=xtMk("div","margin:10px 0");root.appendChild(H.fig);try{xtFuelFig(H.fig,H)}catch(e){H.figUpd=null;H.fig.textContent="The fuel picture could not be drawn on this browser: "+String(e&&e.message||e)+". The test still works without it.";H.fig.style.cssText="margin:10px 0;padding:8px 10px;border:1px solid #a8851a;border-radius:10px;color:#ffc247;font:700 13px/1.4 system-ui"}}
     const tl=xtMk("div");tl.className="disp";root.appendChild(tl);
     for(const [k,t] of T.tiles){const d=xtMk("div");d.className="lamp";d.appendChild(document.createElement("i"));d.appendChild(xtMk("span",null,t));const v=xtMk("span",null,"—");v.className="v";d.appendChild(v);d._v=v;tl.appendChild(d);H.tiles[k]=d}
     const b2=xtMk("div");b2.className="acbar";root.appendChild(b2);const go=xtMk("button",null,"");go.className="p";go.onclick=xtStart;b2.appendChild(go);H.go=go}
@@ -8002,7 +8030,7 @@ function xtMetal(K){const svg=K.svg;if(!svg.querySelectorAll)return;
 const XTSC={};
 function xtScene(host,H,id){
   const T=XTD(id),sc=XTSC[id],K=xtKit(host,H,T.name+" animated picture"),U=sc(K,xtCar(),T);K.after();if(!K.styled){try{xtMetal(K)}catch(e){}}
-  H.figUpd=function(s){const run=!!xtS.run,L=U.upd(s||{},run?xtS.hist:[]);let sev=L.sev,lines=L.lines;
+  H.figUpd=function(s){if(!K.fuelMode)K.tpsOv=(xtPdMan()&&s&&s.tps!=null)?s.tps:null;const run=!!xtS.run,L=U.upd(s||{},run?xtS.hist:[]);let sev=L.sev,lines=L.lines;
     if(!run&&!U.noRes){const r=K.res(T,U.map||[]);if(r){sev=r.sev;lines=r.lines}}
     K.apply(sev,lines,L.now,(run?"LIVE · ":xtS.sim.on?"SIMULATION · ":""))};
   H.figUpd(T.type==="read"?{}:xtSample(T));
@@ -8529,7 +8557,7 @@ XTSC.rst=(K,car)=>{const S=K.svg,tx=K.txt,mods=["BODY","RADIO","TRANS","ABS","EN
 // ---- Emissions readiness ----
 XTSC.rdy=(K,car,T)=>{K.rdyMode=true;const r0=XTSC.str(K,car),u0=r0.upd;
   const MAP={"Misfire":"misfire","Fuel system":"fuelsys","Components":"comp","Catalyst":"cat","Heated catalyst":"cat","Evaporative system (EVAP)":"evap","Secondary air":"sec","A/C refrigerant":"ac","O2 sensor":"o2","O2 sensor heater":"o2","EGR / VVT system":"egr","NMHC catalyst":"cat","NOx / SCR system":"scr","Boost pressure":"boost","Exhaust gas sensor":"egs","Particulate filter (DPF)":"dpf"},PM={misfire:"spark",fuelsys:"fuel"};
-  return{map:[],noRes:true,upd:(s)=>{u0(xtS.sim.on||(typeof LIVE!=="undefined"&&LIVE.rpm>=450)?{rpm:xtS.sim.on?760:LIVE.rpm,volt:14.1,ect:195}:{},[]);const r=xtS.res.rdy,sev={},ln=[],st={};
+  return{map:[],noRes:true,upd:(s)=>{const m0=xtS.sim.on||(typeof LIVE!=="undefined"&&LIVE.rpm>=450)?{rpm:xtS.sim.on?760:LIVE.rpm,volt:14.1,ect:195}:{},m1=xtPdMix("str",m0);K.tpsOv=(xtPdMan()&&m1.tps!=null)?m1.tps:null;u0(m1,[]);const r=xtS.res.rdy,sev={},ln=[],st={};
     if(r&&r.mon){for(const m of r.mon){const id=MAP[m.n];if(!id)continue;const v=!m.sup?-1:m.rdy?0:1;st[id]=st[id]===undefined?v:Math.max(st[id],v)}}
     for(const id in K.rd){const v=st[id];K.rd[id].setAttribute("fill",!r?"#5c6770":v===undefined||v===-1?"#5c6770":v===1?"#ffc400":"#3ddc84")}
     for(const id in st)if(st[id]===1)sev[PM[id]||id]=2;
