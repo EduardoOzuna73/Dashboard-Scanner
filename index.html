@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 202</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 203</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -3804,7 +3804,7 @@ setInterval(()=>{const on=running&&tChecks()&&!tBusy;document.querySelectorAll("
 profile.addEventListener("change",()=>{try{ltBuild()}catch(e){}ltEnsure();ltPaint()});
 
 // ---- Exhaust system drawing and forced regen ----
-var exSim={on:false,hot:false,clog:false,t0:0},exViz=null,exAng={spin:0,off:0,pis:0},exLast=0,exTog={},exPuff=[0,0.33,0.66];
+var exSim={on:false,hot:false,clog:false,defclog:false,t0:0},exViz=null,exAng={spin:0,off:0,pis:0},exLast=0,exTog={},exPuff=[0,0.33,0.66];
 const EX_STEPS=[["EGR valve","egr",["EGR valve open","EGR valve close"]],["Intake throttle","thr",["Intake throttle close","Intake throttle open"]],["Turbo vanes (VGT)","vgt",["Turbo vanes close","Turbo vanes open"]],["DEF injector","def",["DEF injector test"]]];
 function exEnsure(){
   let add=false;
@@ -3822,11 +3822,11 @@ function exState(){
     const heat=ph===0?0:ph===1?k:ph===2?1:1-k,regen=ph===1||ph===2;
     const e1=L(320,1180,heat),e2=L(290,(exSim.hot&&ph===2?1470:1090),heat),e3=L(250,960,heat),e4=L(210,620,heat);
     const soot=ph<2?78:ph===2?L(78,12,k):12;let eArr=[e1,e2,e3,e4];if(diesel){const hh=ph===2&&exSim.hot,cg=exSim.clog,Lb=(a,b2)=>L(a,b2,heat);eArr=[Lb(300,680),Lb(280,hh?1470:1090),cg?Lb(300,790):Lb(300,690),cg?Lb(280,650):Lb(280,hh?1450:1080)]}
-    return{sim:true,diesel,run:true,rpm:ph===2?1500:800,e:eArr,clog:!!exSim.clog,soot,dp:2+soot*0.13,egr:regen?0:(ph===3?20:38+8*Math.sin(t)),egrT:210+110*heat*(regen?0.3:1),egrP:1.6+0.5*Math.sin(t),xT:e1*1.08,tO:e1*0.985,trpm:30000+(regen?9:4)*6500,xP:(regen?11:4.5)+(diesel&&exSim.clog?9:0),vgt:regen?70:45,thr:regen?55:100,def:ph>=1&&heat>0.4?1:0,defLvl:62,noxU:regen?60:130,noxD:regen?12:22,regen:diesel&&regen,boost:regen?9:4,o2:[0.45,0.7,0.45,0.7],ect:190};
+    return{sim:true,diesel,run:true,rpm:ph===2?1500:800,e:eArr,clog:!!exSim.clog,soot,dp:2+soot*0.13,egr:regen?0:(ph===3?20:38+8*Math.sin(t)),egrT:210+110*heat*(regen?0.3:1),egrP:1.6+0.5*Math.sin(t),xT:e1*1.08,tO:e1*0.985,trpm:30000+(regen?9:4)*6500,xP:(regen?11:4.5)+(diesel&&exSim.clog?9:0),vgt:regen?70:45,thr:regen?55:100,def:ph>=1&&heat>0.4?1:0,defLvl:62,noxU:regen?60:130,noxD:(diesel&&exSim.defclog?(regen?60:130)*0.88:(regen?12:22)),defP:diesel?(exSim.defclog?24:88):null,regen:diesel&&regen,boost:regen?9:4,o2:[0.45,0.7,0.45,0.7],ect:190};
   }
   const rpm=LIVE.rpm,e=[exTemp(LIVE.egt1a),exTemp(LIVE.egt1b),exTemp(LIVE.egt2a),exTemp(LIVE.egt2b)];
   const rg=exNum(/regen/);
-  return{sim:false,diesel,run:rpm!=null&&rpm>400,rpm,e,soot:exNum(/soot/),dp:exNum(/dpf.*(diff|delta)|(diff|delta).*press/),egr:exNum(/egr.*(pos|valve|cmd|duty|%)/,/temp|press|delta|diff/),egrT:exNum(/egr.*temp/),egrP:exNum(/egr.*(press|delta|diff)/),xT:exNum(/exhaust.*temp|pre.?turbo|turbine.*(in|temp)/),xP:exNum(/exhaust.*press|back.?press/),vgt:(()=>{const v=exNum(/vgt|vane|turbo.*pos|waste.?gate/);return v!=null?v:(LIVE.vgt!=null?LIVE.vgt:null)})(),tO:exNum(/post.?turbo|turbine.*(out|exit)|turbo.*(out|exit)|after.*turbo/),trpm:LIVE.trpm!=null?LIVE.trpm:exNum(/turbo.*(speed|rpm)|(speed|rpm).*turbo/),thr:exNum(/intake.*(throttle|valve)/),def:exNum(/def.*(dos|rate|inject)/),defLvl:exNum(/def.*(level|tank)/),noxU:exNum(/nox.*(up|in\b|pre|1)/),noxD:exNum(/nox.*(down|out|post|2)/),regen:rg!=null?rg>0:null,boost:(()=>{const b=exNum(/boost/,/target|cmd|command/);if(b!=null)return b;const ba=LIVE.baro!=null?LIVE.baro:14.7;return LIVE.boostAct!=null?LIVE.boostAct-ba:(LIVE.map!=null?LIVE.map-ba:null)})(),o2:[LIVE.o2a,LIVE.o2b,LIVE.o2c,LIVE.o2d],ect:LIVE.ect};
+  return{sim:false,diesel,run:rpm!=null&&rpm>400,rpm,e,soot:exNum(/soot/),dp:exNum(/dpf.*(diff|delta)|(diff|delta).*press/),egr:exNum(/egr.*(pos|valve|cmd|duty|%)/,/temp|press|delta|diff/),egrT:exNum(/egr.*temp/),egrP:exNum(/egr.*(press|delta|diff)/),xT:exNum(/exhaust.*temp|pre.?turbo|turbine.*(in|temp)/),xP:exNum(/exhaust.*press|back.?press/),vgt:(()=>{const v=exNum(/vgt|vane|turbo.*pos|waste.?gate/);return v!=null?v:(LIVE.vgt!=null?LIVE.vgt:null)})(),tO:exNum(/post.?turbo|turbine.*(out|exit)|turbo.*(out|exit)|after.*turbo/),trpm:LIVE.trpm!=null?LIVE.trpm:exNum(/turbo.*(speed|rpm)|(speed|rpm).*turbo/),thr:exNum(/intake.*(throttle|valve)/),def:exNum(/def.*(dos|rate|inject)/),defLvl:exNum(/def.*(level|tank)/),defP:exNum(/def.*press|reductant.*press|urea.*press/),noxU:exNum(/nox.*(up|in\b|pre|1)/),noxD:exNum(/nox.*(down|out|post|2)/),regen:rg!=null?rg>0:null,boost:(()=>{const b=exNum(/boost/,/target|cmd|command/);if(b!=null)return b;const ba=LIVE.baro!=null?LIVE.baro:14.7;return LIVE.boostAct!=null?LIVE.boostAct-ba:(LIVE.map!=null?LIVE.map-ba:null)})(),o2:[LIVE.o2a,LIVE.o2b,LIVE.o2c,LIVE.o2d],ect:LIVE.ect};
 }
 function exCol(T){
   if(T==null)return"#5c6770";
@@ -3843,11 +3843,11 @@ function exBuild(){
   const hb=document.createElement("button");hb.textContent="Simulate overheating";hb.setAttribute("aria-pressed","false");
   const nt=document.createElement("div");nt.className="exnote";
   const IDLE=diesel?"Both banks are drawn, each with a temperature sensor before and after its catalyst. Pipes and parts turn from blue to orange to red as they heat up. A standard scan gives two exhaust temperatures per bank, so the DPF and SCR are shaded from the after-catalyst reading.":"Drawing follows your live readings: catalytic converters, O2 sensors, muffler. Gas trucks do not have a forced regen.";nt.textContent=IDLE;
-  let cb=null;
-  sb.onclick=()=>{exSim.on=!exSim.on;exSim.t0=Date.now();if(!exSim.on){exSim.hot=false;hb.classList.remove("sel");exSim.clog=false;if(cb){cb.classList.remove("sel");cb.setAttribute("aria-pressed","false")}}sb.textContent=exSim.on?"■ Stop simulation":(diesel?"▶ Simulate forced regen":"▶ Simulate exhaust");sb.classList.toggle("sel",exSim.on);sb.setAttribute("aria-pressed",exSim.on?"true":"false");nt.textContent=exSim.on?"SIMULATION · example values, nothing is sent to the truck":IDLE};
+  let cb=null,cb2=null;
+  sb.onclick=()=>{exSim.on=!exSim.on;exSim.t0=Date.now();if(!exSim.on){exSim.hot=false;hb.classList.remove("sel");exSim.clog=false;exSim.defclog=false;if(cb){cb.classList.remove("sel");cb.setAttribute("aria-pressed","false")}if(cb2){cb2.classList.remove("sel");cb2.setAttribute("aria-pressed","false")}}sb.textContent=exSim.on?"■ Stop simulation":(diesel?"▶ Simulate forced regen":"▶ Simulate exhaust");sb.classList.toggle("sel",exSim.on);sb.setAttribute("aria-pressed",exSim.on?"true":"false");nt.textContent=exSim.on?"SIMULATION · example values, nothing is sent to the truck":IDLE};
   hb.onclick=()=>{exSim.hot=!exSim.hot;hb.classList.toggle("sel",exSim.hot);hb.setAttribute("aria-pressed",exSim.hot?"true":"false");if(exSim.hot&&!exSim.on)sb.onclick()};
   bar.appendChild(sb);bar.appendChild(hb);
-  if(diesel){cb=document.createElement("button");cb.textContent="Simulate clogged catalyst";cb.setAttribute("aria-pressed","false");cb.onclick=()=>{exSim.clog=!exSim.clog;cb.classList.toggle("sel",exSim.clog);cb.setAttribute("aria-pressed",exSim.clog?"true":"false");if(exSim.clog&&!exSim.on)sb.onclick()};bar.appendChild(cb)}
+  if(diesel){cb=document.createElement("button");cb.textContent="Simulate clogged catalyst";cb.setAttribute("aria-pressed","false");cb.onclick=()=>{exSim.clog=!exSim.clog;cb.classList.toggle("sel",exSim.clog);cb.setAttribute("aria-pressed",exSim.clog?"true":"false");if(exSim.clog&&!exSim.on)sb.onclick()};bar.appendChild(cb);cb2=document.createElement("button");cb2.textContent="Simulate clogged DEF filter";cb2.setAttribute("aria-pressed","false");cb2.onclick=()=>{exSim.defclog=!exSim.defclog;cb2.classList.toggle("sel",exSim.defclog);cb2.setAttribute("aria-pressed",exSim.defclog?"true":"false");if(exSim.defclog&&!exSim.on)sb.onclick()};bar.appendChild(cb2)}
   bar.appendChild(nt);
   const wrap=document.createElement("div");wrap.className="exw";box.appendChild(wrap);
   if(diesel){exViz=null;try{exRegBuild(wrap);return}catch(err){wrap.textContent="The picture could not be drawn on this browser: "+String(err&&err.message||err)}}
@@ -4055,12 +4055,32 @@ async function exRun(name){
   return res;
 }
 var exReg=null,exRegT=0;
+function exVerdict(s){
+  if(!s||!s.diesel)return null;
+  const e=s.e||[],pr=[[e[0],e[1]],[e[2],e[3]]],dl=pr.map(q=>q[0]!=null&&q[1]!=null?q[1]-q[0]:null),warm=pr.map(q=>q[0]!=null&&q[0]>=500),F=v=>(v>=0?"+":"-")+Math.abs(Math.round(v))+"°F";
+  const weak=[];for(let b=0;b<2;b++){const o=1-b;if(dl[b]!=null&&warm[b]&&((s.regen===true&&dl[b]<60)||(dl[o]!=null&&warm[o]&&dl[o]-dl[b]>=150&&dl[b]<150)))weak.push(b+1)}
+  const cmp=dl.map((d,b)=>d!=null&&warm[b]?d:null).filter(d=>d!=null),catOk=!weak.length&&s.regen===true&&cmp.length>0&&cmp.every(d=>d>=150);
+  const dosing=s.def!=null&&s.def>0,hotOK=pr.some(q=>q[1]!=null&&q[1]>=400),eff=(s.noxU!=null&&s.noxU>=20&&s.noxD!=null)?(s.noxU-s.noxD)/s.noxU:null;
+  const scrPoor=eff!=null&&dosing&&hotOK&&eff<0.5,scrOk=eff!=null&&dosing&&hotOK&&eff>=0.5,pLow=s.defP!=null&&dosing&&s.defP<45;
+  const ev=[];
+  ev.push("Catalyst: "+[1,2].map((n,b)=>"bank "+n+" "+(dl[b]==null?"no reading":F(dl[b]))).join(" · ")+(s.regen===true?" (regen running)":s.regen===false?" (no regen)":" (regen unknown)"));
+  ev.push("NOx: "+(eff==null?"no reading":Math.round(s.noxU)+" → "+Math.round(s.noxD)+" ppm ("+Math.round(eff*100)+"% cleaned)")+" · DEF dosing: "+(s.def==null?"no reading":dosing?"on":"off")+" · DEF pressure: "+(s.defP==null?"no reading":Math.round(s.defP)+" psi"+(pLow?" (low)":"")));
+  let t,c,x;
+  if(weak.length&&(scrPoor||pLow)){c="#ff6a3d";t="BOTH sides look weak";x="The catalyst on bank "+weak.join(" and ")+" is not heating the gas, and the DEF side is not cleaning NOx"+(pLow?" (DEF pressure is low)":"")+". Fix the catalyst first, because a poor regen can also hurt the filter. Then recheck the DEF side."}
+  else if(weak.length){c="#ff9f1a";t="Likely the CATALYST (bank "+weak.join(" and ")+")";x="The gas is not heating up across it during the regen"+(scrPoor||scrOk?", while the DEF side is cleaning NOx normally"+(scrOk?"":""):"")+". Look at the catalyst, backpressure and exhaust leaks. The DEF side looks fine."}
+  else if(scrPoor||pLow){c="#4aa8ff";t=pLow?"Likely the DEF side: pump, filter or lines":"Likely the DEF / SCR side";x=pLow?"DEF pressure is low while dosing is on"+(scrPoor?" and NOx is not dropping":"")+". That points to the DEF pump, its filter or the lines, but check your truck's pressure spec first.":"NOx is not dropping even though DEF is being dosed and the exhaust is hot. Without a DEF pressure reading I cannot tell a clogged DEF filter from a clogged injector, the SCR catalyst or a bad NOx sensor. Next: read DEF pressure or run the dosing test."+(catOk?" The catalyst looks fine.":"")}
+  else if(catOk&&scrOk){c="#3ddc84";t="No problem seen";x="The catalyst is heating the gas and the DEF side is cleaning NOx."}
+  else{c="#8a9aa5";t="Not enough data yet";const need=[];if(s.regen!==true&&!cmp.length)need.push("a regen or hot exhaust on both banks");if(eff==null)need.push("NOx before and after the SCR");if(!dosing)need.push("DEF dosing on (needs hot exhaust)");x="To decide, I need: "+(need.length?need.join(", "):"hotter exhaust or a regen")+". "+(catOk?"The catalyst looks fine so far.":scrOk?"The DEF side looks fine so far.":"")}
+  return{t:t,c:c,x:x,ev:ev}}
+function exVerdictShow(vd,s){const v=exVerdict(s);if(!v){vd.style.display="none";return}vd.style.display="";vd.style.borderColor=v.c;vd.textContent="";
+  const a=document.createElement("div");a.textContent="RESULT · "+(s.sim?"SIMULATION · ":"")+v.t;a.style.cssText="font:800 15px/1.3 system-ui;color:"+v.c;const b=document.createElement("div");b.textContent=v.x;b.style.cssText="margin-top:4px";const c=document.createElement("div");c.textContent=v.ev.join("\n");c.style.cssText="margin-top:6px;font:600 12.5px/1.45 system-ui;color:#aab6bf;white-space:pre-wrap";const d=document.createElement("div");d.textContent="A sign, not proof. It compares sensor readings; it does not test the parts.";d.style.cssText="margin-top:6px;font:600 12px/1.4 system-ui;color:#8a9aa5";[a,b,c,d].forEach(e=>vd.appendChild(e))}
 function exRegBuild(host){const mk=(css,t)=>{const d=document.createElement("div");d.style.cssText=css;if(t)d.textContent=t;return d};
   host.textContent="";const H={figDx:mk("margin:8px 2px 0;padding:8px 10px;border:1px solid #2b333a;border-radius:10px;background:#0f1418;font:700 13.5px/1.45 system-ui;color:#e8eef2;white-space:pre-wrap"),figInfo:mk("margin:6px 2px 0;font:600 13px/1.45 system-ui;color:#c9d2d8;white-space:pre-wrap","Tap any part of the picture for what it does and what to check. When the truck is connected, tapping EGR, throttle, turbo vanes or the DEF injector can run the saved test for that part.")};
   H.figInfo.setAttribute("aria-live","polite");
   const K=xtKit(host,H,"Diesel dual exhaust animated picture: two engine banks, a catalyst with temperature sensors before and after, DPF, DEF injector and tank, SCR and muffler on each side"),U=XTSC.reg(K,xtCar(),null);K.after();
   for(const [id,key] of [["egr","egr"],["turbo","vgt"],["def","def"],["def2","def"],["air","thr"]]){const q=K.P[id];if(q&&q.g)q.g.addEventListener("click",()=>exTap(key))}
-  exReg={host:host,H:H,K:K,U:U,upd:s=>{const L=U.upd(s);K.apply(L.sev||{},L.lines||[],L.now,(s.sim?"SIMULATION · ":""))}};
+  const vd=mk("margin:0 2px 8px;padding:10px 12px;border:2px solid #8a9aa5;border-radius:12px;background:#0f1418;font:600 13.5px/1.45 system-ui;color:#e8eef2");vd.setAttribute("aria-live","polite");host.insertBefore(vd,host.firstChild);
+  exReg={host:host,H:H,K:K,U:U,upd:s=>{const L=U.upd(s);K.apply(L.sev||{},L.lines||[],L.now,(s.sim?"SIMULATION · ":""));exVerdictShow(vd,s)}};
   try{exReg.upd(exState())}catch(e){}}
 function exFrame(ts){
   if(typeof requestAnimationFrame==="function")requestAnimationFrame(exFrame);
