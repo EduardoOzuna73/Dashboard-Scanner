@@ -572,10 +572,6 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <div id="rngRows"></div>
 <p class="note"><b>Reading mass air flow:</b> compare it with your own baseline at the same RPM and load. Reading well below baseline with fuel trims going positive (+10% or more) means the sensor is under-reading (dirty or failing) or air is entering after it. Reading well above baseline with trims going negative points to a sensor over-reading. A clogged air filter or intake restriction shows up as low air flow and weak power at hard throttle, and the dial alone can’t separate that from a bad sensor, so compare before and after replacing the filter. These are checks, not a diagnosis.</p>
 <p class="note"><b>General rules of thumb (not your truck’s spec):</b> battery 12.4 to 12.8 V engine off and 13.5 to 14.8 V running. Hot oil pressure of roughly 10 psi per 1,000 rpm at minimum. Port-injected gas fuel pressure is usually somewhere in the 40 to 65 psi range, gas direct injection runs hundreds to a few thousand psi, and diesel common rail runs thousands of psi. Use the real number from your manual.</p>
-<h2>Best-mileage sweet spots (green lights)</h2>
-<p class="note">Two tiny green lights on each of the speed and engine speed dials mark the ends of the range where this truck gets its best fuel mileage: keep the needle between them. Both glow when the needle is between them. Research from the US Department of Energy says the best mileage is usually at the lowest speed in the highest gear, often 40 to 55 mph, but it differs for every truck, tire size and axle ratio, so nobody can name your exact number from a book. Until it has learned yours, the lights show a narrow <b>typical estimate</b> (based on common tires and axle ratios) that can be off. While you drive with the Economy tab running, the app compares mileage at each steady speed and moves the lights to the real best spot, about 2 mph and 100 rpm wide. Hills, wind and load change the result a little, so more driving makes it better. You can also type your own numbers.</p>
-<p class="note" id="swInfo"></p>
-<div id="swRows"></div>
 <h2>My sensors (custom readings)</h2>
 <p class="note">Add any reading your truck supports, such as oil pressure, transmission temperature, or a reverse switch, once you have its request code from FORScan, GM service information, or a PID list for your exact truck. Read-only requests only (01, 02, 06, 09, 21, 22, 23). Each reading belongs to one system (engine, transmission, power steering, brakes, A/C), and the Live tab shows them in separate sections. Quick fill names it and sets the range; you still enter the request code.</p>
 <div class="row"><label for="cuPreset">Quick fill</label><select id="cuPreset"><option value="">Choose a common reading…</option></select><label for="cuSys">System</label><select id="cuSys"></select></div>
@@ -656,14 +652,14 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <h2>Mileage coach</h2>
 <div id="mcNow" class="mc" aria-live="polite">Connect to the truck and drive. The coach reads your speed, engine speed, throttle and fuel use and tells you, as you go, what will save fuel. It only reads: it never changes anything in the truck.</div>
 <pre id="mcSum">No trip data yet.</pre>
-<div class="row"><button id="mcSaveB">Save my mileage profile as "before"</button><button id="mcCmp">Compare now with "before"</button><button id="mcClr">Delete "before"</button></div>
+<div class="row"><button id="mcSaveB">Save my mileage profile as "before"</button><button id="mcCmp">Compare now with "before"</button><button id="mcClr">Delete "before"</button><button id="mcFresh">Start fresh after a change</button></div>
 <pre id="mcCmpOut"></pre>
 <h2>Shift coach and tune sheet</h2>
 <p class="note">This is the planning side of a tuner. It reads the truck and does the math, but it never writes to the transmission or engine computer. Changing real shift points needs a locked flash from a tuner such as Edge, and I will not fake that. The gear ratios below are typical numbers I filled in: check them against your truck and edit them.</p>
 <div id="shRows"></div>
 <div id="shNow" class="mc">Connect and drive. The coach will name the gear you are in and say when a higher gear would still pull cleanly.</div>
 <pre id="shOut"></pre>
-<p class="note"><b>How to use it for a tune, a part or a new tire size:</b> first drive steady speeds (35 to 65 mph) until the Sweet spots section under Service shows a learned result, then tap <b>Save my mileage profile as "before"</b>. After the change, tap <b>Learn again from my driving</b> (Service, sweet spots), drive the same speeds on a similar road, and tap <b>Compare</b>. Wind, hills, temperature, A/C, tire pressure and load change the numbers, so only trust differences of a few percent or more, and repeat it to be sure. The mileage is estimated from the air flow sensor (or the fuel rate on the diesel); calibrate it with a fill-up for true numbers.</p>
+<p class="note"><b>How to use it for a tune, a part or a new tire size:</b> first drive steady speeds (35 to 65 mph) for a while, then tap <b>Save my mileage profile as "before"</b>. After the change, tap <b>Start fresh after a change</b>, drive the same speeds on a similar road, and tap <b>Compare</b>. Wind, hills, temperature, A/C, tire pressure and load change the numbers, so only trust differences of a few percent or more, and repeat it to be sure. The mileage is estimated from the air flow sensor (or the fuel rate on the diesel); calibrate it with a fill-up for true numbers.</p>
 <p class="note" id="ecoTip"></p>
 <div class="row"><button id="ecoReset">Reset trip</button><input type="text" id="ecoName" placeholder="Trip name" autocomplete="off"><button id="ecoSave">Save trip</button></div>
 <pre id="tripList">No saved trips.</pre>
@@ -1772,7 +1768,7 @@ function shBuild(){const r=$("shRows");if(!r||!SH.cfg)return;const c=SH.cfg;r.in
   const b3=document.createElement("button");b3.textContent="Copy tune sheet";b3.onclick=()=>{try{navigator.clipboard.writeText($("shOut").textContent)}catch(e){}};r.appendChild(b3);
   const q=document.createElement("div");q.className="note";q.textContent="Speedometer check: if you change tire size, true speed = shown speed x new diameter / old diameter ("+c.d+" in now).";r.appendChild(q)}
 try{shLoad();shBuild();shOutRender();profile.addEventListener("change",()=>{shLoad();shBuild();shOutRender()});setInterval(()=>{try{shStep()}catch(e){}},1000)}catch(e){}
-try{$("mcSaveB").onclick=mcSaveB;$("mcCmp").onclick=mcCmp;$("mcClr").onclick=()=>{try{localStorage.removeItem(mcBKey())}catch(e){}mcOut("Deleted the saved \"before\" profile.")};
+try{$("mcFresh").onclick=()=>{swL.bins={};swL.prev=[];swL.n=0;swL.auto=true;swL.res=null;swLSave();try{localStorage.removeItem(swKey())}catch(e){}swLoad();swPlace();mcOut("Started fresh. The green lights go back to typical numbers and learn again from your driving.")};$("mcSaveB").onclick=mcSaveB;$("mcCmp").onclick=mcCmp;$("mcClr").onclick=()=>{try{localStorage.removeItem(mcBKey())}catch(e){}mcOut("Deleted the saved \"before\" profile.")};
   $("ecoReset").addEventListener("click",mcReset);profile.addEventListener("change",()=>{mcReset()});
   setInterval(()=>{try{mcStep()}catch(e){}},1000)}catch(e){}
 function setGauge(id,val){
