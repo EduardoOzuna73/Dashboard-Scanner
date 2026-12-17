@@ -3846,6 +3846,7 @@ function exBuild(){
   hb.onclick=()=>{exSim.hot=!exSim.hot;hb.classList.toggle("sel",exSim.hot);hb.setAttribute("aria-pressed",exSim.hot?"true":"false");if(exSim.hot&&!exSim.on)sb.onclick()};
   bar.appendChild(sb);bar.appendChild(hb);bar.appendChild(nt);
   const wrap=document.createElement("div");wrap.className="exw";box.appendChild(wrap);
+  if(diesel){exViz=null;try{exRegBuild(wrap);return}catch(err){wrap.textContent="The picture could not be drawn on this browser: "+String(err&&err.message||err)}}
   const svg=document.createElementNS(NS,"svg");const TI=diesel||ENG4.indexOf(profile.value)>=0,VH=TI?626:360;svg.setAttribute("viewBox","0 0 1080 "+VH);svg.setAttribute("role","img");
   svg.setAttribute("aria-label",diesel?"Diesel exhaust system: engine, EGR valve and cooler, turbo, DOC, DPF, DEF injector, SCR, NOx and temperature sensors, muffler and tailpipe":"Exhaust system: manifolds, catalytic converters, O2 sensors, resonator, muffler and tailpipe");
   wrap.appendChild(svg);
@@ -4049,8 +4050,17 @@ async function exRun(name){
   finally{tBusy=false}
   return res;
 }
+var exReg=null,exRegT=0;
+function exRegBuild(host){const mk=(css,t)=>{const d=document.createElement("div");d.style.cssText=css;if(t)d.textContent=t;return d};
+  host.textContent="";const H={figDx:mk("margin:8px 2px 0;padding:8px 10px;border:1px solid #2b333a;border-radius:10px;background:#0f1418;font:700 13.5px/1.45 system-ui;color:#e8eef2;white-space:pre-wrap"),figInfo:mk("margin:6px 2px 0;font:600 13px/1.45 system-ui;color:#c9d2d8;white-space:pre-wrap","Tap any part of the picture for what it does and what to check. When the truck is connected, tapping EGR, throttle, turbo vanes or the DEF injector can run the saved test for that part.")};
+  H.figInfo.setAttribute("aria-live","polite");
+  const K=xtKit(host,H,"Diesel exhaust cleaning animated picture: engine, turbo, DOC, DPF, DEF injector and tank, SCR, NOx sensors, muffler"),U=XTSC.reg(K,xtCar(),null);K.after();
+  for(const [id,key] of [["egr","egr"],["turbo","vgt"],["def","def"],["air","thr"]]){const q=K.P[id];if(q&&q.g)q.g.addEventListener("click",()=>exTap(key))}
+  exReg={host:host,H:H,K:K,U:U,upd:s=>{const L=U.upd(s);K.apply(L.sev||{},L.lines||[],L.now,(s.sim?"SIMULATION · ":""))}};
+  try{exReg.upd(exState())}catch(e){}}
 function exFrame(ts){
   if(typeof requestAnimationFrame==="function")requestAnimationFrame(exFrame);
+  if(exReg&&exReg.host.isConnected&&ts-exRegT>250){exRegT=ts;try{exReg.upd(exState())}catch(e){}}
   const V=exViz;if(!V||ts-exLast<33)return;
   if(!V.svg.isConnected&&V.svg.parentNode==null)return;
   const dt=Math.min(0.1,(ts-exLast)/1000);exLast=ts;
@@ -8194,7 +8204,7 @@ XTSC.fan=(K,car)=>{const S=K.svg,tx=K.txt,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFix
     if(run&&state==="NOT COOLING ENOUGH"){sev.clutch=2;sev.fan=2;ln.push("Coolant is "+Math.round(t)+"°F and still climbing: the fan may not be pulling enough air.")}
     return{sev:sev,lines:ln,now:{clutch:on?"inferred from the temperature: "+state.toLowerCase():"engine off",fan:on?"estimated speed: "+(fs>=.8?"near pump speed":fs>=.5?"part speed":"slow"):"engine off",pump:on?Math.round(rpm)+" rpm engine":"engine off",coil:t==null?"no reading":"air is "+(t>=205?"hot (valve should open)":"cool (valve closed)"),body:eng>=.8?"fluid in the working chamber":"fluid in the reservoir",radiator:t==null?"no reading":Math.round(t)+" °F coolant"}}}}};
 // ---- Starting and idle ----
-XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMode,FUEL=!!K.fuelMode,RDY=!!K.rdyMode,COOL=!!K.coolMode,PL=BAT||RDY||COOL,two2=BAT&&car.bat===2,TAU=Math.PI*2,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1);
+XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMode,FUEL=!!K.fuelMode,RDY=!!K.rdyMode,COOL=!!K.coolMode,REG=!!K.regMode,NOEL=COOL||REG,PL=BAT||RDY||COOL||REG,two2=BAT&&car.bat===2,TAU=Math.PI*2,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1);
   const D=M(S,"defs",{}),G=(id,x1,y1,x2,y2,st)=>{const g=M(D,"linearGradient",{id:id,x1:x1,y1:y1,x2:x2,y2:y2});st.forEach(a=>M(g,"stop",{offset:a[0],"stop-color":a[1],"stop-opacity":a[2]==null?1:a[2]}))};
   G("mAH","0","0","1","0",[[0,"#56616a"],[.22,"#aab5bc"],[.45,"#eef2f5"],[.7,"#9aa5ad"],[1,"#505b64"]]);
   G("mAV","0","0","0","1",[[0,"#d3dade"],[.3,"#a1acb4"],[1,"#4f5a63"]]);
@@ -8235,7 +8245,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
   M(S,"rect",{x:214,y:247,width:40,height:16,fill:"url(#mSt)",stroke:"#4a545c"});
   const fwB=M(S,"rect",{x:190,y:CY-58,width:24,height:116,rx:3,fill:"url(#mFw)",stroke:"#aab4bb","stroke-width":1.2});
   const fwL=[];for(let i=0;i<60;i++)fwL.push(M(S,"line",{x1:191,x2:213,y1:CY,y2:CY,stroke:"#0b0f12","stroke-width":1.5,opacity:0}));
-  M(S,"rect",{x:196,y:CY-14,width:12,height:28,rx:3,fill:"#46525b",stroke:"#aab4bb","stroke-width":.8});if(COOL)for(let q=cC0;q<S.childNodes.length;q++)S.childNodes[q].style.display="none";
+  M(S,"rect",{x:196,y:CY-14,width:12,height:28,rx:3,fill:"#46525b",stroke:"#aab4bb","stroke-width":.8});if(NOEL)for(let q=cC0;q<S.childNodes.length;q++)S.childNodes[q].style.display="none";
   /* ---- engine body ---- */
   M(S,"rect",{x:252,y:96,width:400,height:198,rx:8,fill:"url(#mAH)",stroke:"#4a545c","stroke-width":1.5});
   M(S,"rect",{x:252,y:96,width:400,height:64,rx:8,fill:"url(#mCov)",stroke:"#46525b","stroke-width":1.5});M(S,"rect",{x:258,y:99,width:388,height:2.5,rx:1.2,fill:"#fff","fill-opacity":.18});
@@ -8287,7 +8297,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
   M(S,"rect",{x:650,y:CY-34,width:22,height:68,rx:5,fill:"url(#mSt)",stroke:"#3a454e"});for(const yy of [CY-24,CY-8,CY+8,CY+24])M(S,"line",{x1:651,x2:671,y1:yy,y2:yy,stroke:"#000","stroke-opacity":.35});bolt(S,672,CY,3.6);
   M(S,"rect",{x:644,y:187-18,width:20,height:36,rx:5,fill:"url(#mSt)",stroke:"#3a454e"});for(const yy of [175,184,193,199])M(S,"line",{x1:645,x2:663,y1:yy,y2:yy,stroke:"#000","stroke-opacity":.35});
   M(S,"rect",{x:556,y:134,width:96,height:24,rx:9,fill:"url(#mAH)",stroke:"#4a545c","stroke-width":1.5});for(let q=0;q<8;q++)M(S,"line",{x1:572+q*10,y1:138,x2:572+q*10,y2:154,stroke:"#000","stroke-opacity":.14});bolt(S,564,146,2.8);bolt(S,644,146,2.8);
-  const cA0=S.childNodes.length;M(S,"path",{d:"M582 224 H632 V234 H582Z",fill:"url(#mAH)",stroke:"#4a545c"});M(S,"path",{d:"M624 164 L648 140 V152 L632 168Z",fill:"url(#mAH)",stroke:"#4a545c"});bolt(S,590,229,2.8);bolt(S,624,229,2.8);if(COOL)for(let q=cA0;q<S.childNodes.length;q++)S.childNodes[q].style.display="none";
+  const cA0=S.childNodes.length;M(S,"path",{d:"M582 224 H632 V234 H582Z",fill:"url(#mAH)",stroke:"#4a545c"});M(S,"path",{d:"M624 164 L648 140 V152 L632 168Z",fill:"url(#mAH)",stroke:"#4a545c"});bolt(S,590,229,2.8);bolt(S,624,229,2.8);if(NOEL)for(let q=cA0;q<S.childNodes.length;q++)S.childNodes[q].style.display="none";
   let altBody,altF=[],stHeat;
   /* ---- tappable parts ---- */
   let pinG,pinB,pnL=[],solT,btSeg=[],btV,coilEl=[],injEl=[],pumpL=[],tkF,thrP,cabS,cabG,cabA,fuelF,airF;
@@ -8360,7 +8370,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
   fuelF=PL?null:pipe("M706 226 H684 V91 H562","#8b7a3c",5,"#ffe58a");
   const cB0=S.childNodes.length;cabS=pipe("M"+(two2?64:70)+" 34 H26 V346 H394 V319 H388","#c9372b",7,"#ffd9d3");cabG=pipe(two2?"M128 34 V20 H236 V146":"M150 34 V24 H236 V146","#5b6770",5,"#cfe8ff");cabA=pipe("M556 176 H560 V14 H"+(two2?64:70)+" V34","#c9372b",4,BAT?"#7dffb0":"#ffd9d3");if(BAT)K.cabA=cabA;
   for(const [x,y] of [[26,90],[26,200],[26,300],[160,346],[300,346],[394,334],[236,60],[236,110],[560,60],[560,120],[300,14],[160,14]])M(S,"rect",{x:x-4,y:y-3,width:8,height:6,rx:1.5,fill:"#aab4bb",stroke:"#2b343b","stroke-width":.7});
-  M(S,"circle",{cx:236,cy:148,r:5,fill:"#9aa5ad",stroke:"#2b343b"});bolt(S,236,148,2.4);if(COOL)for(let q=cB0;q<S.childNodes.length;q++)S.childNodes[q].style.display="none";
+  M(S,"circle",{cx:236,cy:148,r:5,fill:"#9aa5ad",stroke:"#2b343b"});bolt(S,236,148,2.4);if(NOEL)for(let q=cB0;q<S.childNodes.length;q++)S.childNodes[q].style.display="none";
   if(FUEL){
     K.part("filter","Fuel filter","The filter catches dirt before the injectors. A clogged filter lets the pressure sag when the engine works hard, which is what the Fuel system test looks for. On many trucks the filter is inside the tank and cannot be seen or changed separately.",g=>{
       const o=M(g,"rect",{x:673,y:128,width:22,height:46,rx:6,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":2});for(let q=0;q<5;q++)M(g,"line",{x1:674,x2:694,y1:136+q*7.5,y2:136+q*7.5,stroke:"#000","stroke-opacity":.3,"stroke-width":1.4});
@@ -8393,7 +8403,7 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
     const MON=dz?[["misfire","Misfire"],["fuelsys","Fuel system"],["comp","Components"],["cat","NMHC catalyst"],["egr","EGR / VVT"],["scr","NOx / SCR"],["dpf","DPF filter"],["boost","Boost pressure"],["egs","Exhaust gas sensor"],["o2","O2 sensors"]]:[["misfire","Misfire"],["fuelsys","Fuel system"],["comp","Components"],["cat","Catalyst"],["o2","O2 sensors"],["evap","EVAP"],["egr","EGR / VVT"],["sec","Secondary air"],["ac","A/C refrigerant"]];
     K.rd={};MON.forEach((q,i)=>{const x=24+(i%5)*164,y=364+Math.floor(i/5)*34;M(S,"rect",{x:x,y:y,width:156,height:30,rx:10,fill:"#0b1115",stroke:"#25323b","stroke-width":1.5});K.rd[q[0]]=M(S,"circle",{cx:x+16,cy:y+15,r:6.5,fill:"#5c6770"});tx(S,x+30,y+19,q[1],10,"#c9d2d8","start",700)});
   }
-  if(!COOL){lab(112,166,"BELL HOUSING");lab(202,184,"FLYWHEEL RING GEAR")}if(!COOL){lab(296,298,"STARTER");lab(112,134,two2?"2 BATTERIES":"BATTERY");lab(604,252,"ALTERNATOR")}lab(410,40,dz?"GLOW PLUGS":"COIL AND SPARK PLUG");lab(680,36,"THROTTLE");if(!PL)lab(784,30,"AIR FILTER");if(!PL)lab(770,276,"FUEL TANK AND PUMP");lab(475,334,"OIL PAN");lab(COOL?664:690,COOL?304:248,"BELT");lab(270,92,"FUEL RAIL");
+  if(!NOEL){lab(112,166,"BELL HOUSING");lab(202,184,"FLYWHEEL RING GEAR")}if(!NOEL){lab(296,298,"STARTER");lab(112,134,two2?"2 BATTERIES":"BATTERY");lab(604,252,"ALTERNATOR")}lab(410,40,dz?"GLOW PLUGS":"COIL AND SPARK PLUG");lab(680,36,"THROTTLE");if(!PL)lab(784,30,"AIR FILTER");if(!PL)lab(770,276,"FUEL TANK AND PUMP");lab(475,334,"OIL PAN");lab(NOEL?664:690,NOEL?304:248,"BELT");lab(270,92,"FUEL RAIL");
   /* ---- HUD ---- */
   const HP=RDY?M(S,"g",{style:"display:none"}):S;
   const card=(x,w)=>M(HP,"rect",{x:x,y:358,width:w,height:70,rx:12,fill:"#0b1115",stroke:"#25323b","stroke-width":1.5});card(24,196);card(228,196);card(432,236);card(676,160);
@@ -8403,14 +8413,14 @@ XTSC.str=(K,car)=>{K.styled=true;const S=K.svg,tx=K.txt,dz=car.dz,BAT=!!K.batMod
     const gv=M(HP,"path",{d:d,pathLength:100,fill:"none",stroke:"#7fd8ff","stroke-width":7,"stroke-linecap":"round","stroke-dasharray":"0 100"});
     tx(HP,x0+82,374,title,9,"#8a9aa5","start");const val=tx(HP,x0+82,400,"—",24,"#e8eef2","start");tx(HP,x0+82,415,unit,9,"#8a9aa5","start");
     return{set:(f,col,t)=>{const v=Math.max(0,Math.min(1,f));for(const e of [gv,gw]){e.setAttribute("stroke-dasharray",(v*100)+" 100");e.setAttribute("stroke",col)}val.textContent=t}}};
-  const gR=mkG(24,"ENGINE SPEED","rpm  (0 to 2000)"),gV=mkG(228,FUEL?"RAIL PRESSURE":COOL?"COOLANT TEMP":"BATTERY",FUEL?"psi":COOL?"°F  (100 to 260)":"volts  (8 to 16)");K.gV=gV;
+  const gR=mkG(24,"ENGINE SPEED","rpm  (0 to 2000)"),gV=mkG(228,FUEL?"RAIL PRESSURE":COOL?"COOLANT TEMP":REG?"DPF SOOT LOAD":"BATTERY",FUEL?"psi":COOL?"°F  (100 to 260)":REG?"%  (0 to 100)":"volts  (8 to 16)");K.gV=gV;
   tx(HP,550,372,"LAST 30 SECONDS",9,"#8a9aa5");for(let i=0;i<3;i++)M(HP,"line",{x1:444,y1:380+i*14,x2:656,y2:380+i*14,stroke:"#1d2830","stroke-width":1});
   const trR=M(HP,"polyline",{points:"",fill:"none",stroke:"#7fd8ff","stroke-width":2,"stroke-linejoin":"round"}),trV=M(HP,"polyline",{points:"",fill:"none",stroke:"#ffd800","stroke-width":2,"stroke-linejoin":"round"});K.trV=trV;
-  tx(HP,446,425,"rpm",8,"#7fd8ff","start");tx(HP,476,425,FUEL?"psi":COOL?"°F":"volts",8,"#ffd800","start");
+  tx(HP,446,425,"rpm",8,"#7fd8ff","start");tx(HP,476,425,FUEL?"psi":COOL||REG?"°F":"volts",8,"#ffd800","start");
   const chip=M(HP,"rect",{x:696,y:366,width:120,height:26,rx:13,fill:"#1d2830",stroke:"#3a4852"}),chipT=tx(HP,756,383,"NO READING",11,"#8a9aa5");
   const ctT=tx(HP,756,410,"",17,"#e8eef2"),ctL=tx(HP,756,422,"",8,"#8a9aa5");
-  K.legend(COOL?[["#ff8a3d","hot coolant"],["#bfeaff","coolant moving"],["#ff3b30","too hot"]]:RDY?[["#3ddc84","ready"],["#ffc400","not ready yet"],["#5c6770","not on this truck"]]:BAT?[["#ffd9d3","starter current"],["#7dffb0","charging current"],["#cfe8ff","ground"]]:[["#ff6b5e","starter current"],["#ffe58a","fuel"],["#9fe8ff","air"]]);
-  if(COOL)for(const id of ["alt","starter","battery"]){const q=K.P[id];if(q&&q.g)q.g.style.display="none"}
+  K.legend(REG?[["#4aa8ff","DEF fluid"],["#ff9f1a","hot exhaust"],["#ff2a1f","too hot"]]:COOL?[["#ff8a3d","hot coolant"],["#bfeaff","coolant moving"],["#ff3b30","too hot"]]:RDY?[["#3ddc84","ready"],["#ffc400","not ready yet"],["#5c6770","not on this truck"]]:BAT?[["#ffd9d3","starter current"],["#7dffb0","charging current"],["#cfe8ff","ground"]]:[["#ff6b5e","starter current"],["#ffe58a","fuel"],["#9fe8ff","air"]]);
+  if(NOEL)for(const id of ["alt","starter","battery"]){const q=K.P[id];if(q&&q.g)q.g.style.display="none"}
   /* ---- motion ---- */
   const st={rpm:0,v:null,cr:false,run:false,hunt:false,theta:0,last:0,buf:[],t0:null,tc:null};
   const lift=u=>u<0.25?0:0;const ring=(lines,cy,rad,ang,keep)=>{lines.forEach((l,i)=>{const a=ang+i*TAU/lines.length,c=Math.cos(a);if(c<=0.05){l.setAttribute("opacity","0");return}const y=cy+rad*Math.sin(a);l.setAttribute("y1",f1(y));l.setAttribute("y2",f1(y));l.setAttribute("opacity",f1(0.25+0.6*c))})};
@@ -8634,6 +8644,120 @@ XTSC.cool=(K,car)=>{K.coolMode=true;K.wj=[];K.wfl=[];const r=XTSC.str(K,car),u0=
     else if(low&&gk)ln.push("Coolant level has dropped: the engine will overheat. Let it cool, then check the level.");
     if(t!=null&&!(I>0)){if(t>=235){sev.radiator=3;sev.fan=2;sev.pump=2;ln.push("Coolant "+Math.round(t)+" °F: overheating. Pull over safely and let it cool.")}else if(t>=225){sev.radiator=2;sev.fan=2;ln.push("Coolant "+Math.round(t)+" °F: getting too hot.")}}
     else if(t!=null&&t>=235){sev.fan=2;sev.pump=2}
+    o.sev=sev;o.lines=ln;return o}}};
+
+// ---- Exhaust cleaning / forced regen picture (diesel), built on the same engine ----
+const REGINFO={
+ turbo:["Turbo (VGT)","The exhaust spins the turbine, which drives the compressor that pushes extra air into the engine. A variable-vane turbo (VGT) changes its vanes to keep boost right. Sticky vanes or a sooty turbo cause weak power and black smoke. During a forced regen the vanes close a little to raise exhaust heat."],
+ doc:["DOC (oxidation catalyst)","The first cleaner. During a regen the engine squirts a little extra fuel late in the stroke (post-injection). It burns on the DOC and heats the exhaust to the 1,100 to 1,300 °F range the filter needs. If the DOC is worn the exhaust never gets hot enough and the regen fails."],
+ dpf:["DPF (diesel particulate filter)","A honeycomb filter that traps soot. The picture gets darker as it fills. Differential pressure (ΔP) across it rises with soot. When the soot load gets high the truck burns it off in a regen, which turns the soot to ash at about 1,100 °F and up. A filter that keeps loading up soon after a regen can mean a leak, a bad sensor, an injector problem or a clogged filter. Too hot (about 1,400 °F and above) can melt or crack it."],
+ def:["DEF injector","Sprays diesel exhaust fluid (a urea and water mix) into the exhaust ahead of the SCR catalyst. It turns to ammonia in the hot exhaust, and the ammonia turns NOx into nitrogen and water. A clogged or crystallized nozzle gives NOx codes and a derate."],
+ deftank:["DEF tank","Holds the diesel exhaust fluid. Low fluid or bad fluid (wrong mix or contaminated) triggers warnings and eventually a speed limit. DEF freezes near 12 °F; the tank has a heater."],
+ scr:["SCR catalyst","The NOx catalyst. Ammonia from the DEF reacts with NOx on it and turns it into harmless nitrogen and water. The NOx sensors before and after show how well it works: the number after should be much lower."],
+ egr:["EGR valve and cooler","Lets a little exhaust back into the intake to lower combustion temperature and NOx. The valve is closed during a regen. A sticky or sooty valve causes rough running and codes."],
+ muffler:["Muffler and tailpipe","Quiets the exhaust. During a regen the tailpipe gases are very hot, so park outside away from anything that burns. Steam is normal; heavy black smoke is not."],
+ thr:["Intake throttle","Many diesels have a throttle valve on the intake. It closes partly during a regen to raise exhaust temperature."]
+};
+XTSC.reg=(K,car)=>{K.regMode=true;const r=XTSC.str(K,car),u0=r.upd,S=K.svg,tx=K.txt,M=(p,t,a,x)=>nv(p,t,a,x),f1=v=>v.toFixed(1),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const L=(x,y,t,a,sz)=>{const e=tx(S,x,y,t,sz||8.5,"#e8eef2",a||"middle",700);e.setAttribute("stroke","#05080a");e.setAttribute("stroke-width","3");e.setAttribute("paint-order","stroke");return e};
+  const I=(id)=>REGINFO[id];
+  const px=(d,w)=>{M(S,"path",{d:d,fill:"none",stroke:"#05080a","stroke-width":w+6,"stroke-linecap":"round","stroke-linejoin":"round"});M(S,"path",{d:d,fill:"none",stroke:"#5c6770","stroke-width":w+2,"stroke-linecap":"round","stroke-linejoin":"round"});
+    const c=M(S,"path",{d:d,fill:"none",stroke:"#4a82be","stroke-width":w,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.9});const f=M(S,"path",{d:d,fill:"none",stroke:"#fff","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round","stroke-opacity":.45,class:"fsf"});return{c:c,f:f}};
+  const pA=px("M652 146 H666",9),pB=px("M714 146 H726",9),pC=px("M768 146 H784",9),pD=px("M830 146 H846 V214 H776",9),pE=px("M718 214 H686 V301 H702",9),pT=px("M735 322 V346",9);
+  const PIPES=[[pA,"x"],[pB,"e1"],[pC,"e2"],[pD,"e3"],[pE,"e4"],[pT,"e4"]];
+  /* canister helper: metal can with a honeycomb window, heat tint and glow */
+  const can=(g,x,y,w,h,dpf)=>{M(g,"rect",{x:x-5,y:y+h/2-9,width:10,height:18,rx:3,fill:"url(#mSt)",stroke:"#3a454e"});M(g,"rect",{x:x+w-5,y:y+h/2-9,width:10,height:18,rx:3,fill:"url(#mSt)",stroke:"#3a454e"});
+    const glow=M(g,"rect",{x:x-3,y:y-3,width:w+6,height:h+6,rx:16,fill:"none",stroke:"#ff9f1a","stroke-width":4,opacity:0});
+    const body=M(g,"rect",{x:x,y:y,width:w,height:h,rx:14,fill:"url(#mSt)",stroke:"#2b343b","stroke-width":2});
+    M(g,"rect",{x:x+6,y:y+8,width:w-12,height:h-16,rx:9,fill:"#10161a",stroke:"#1b2227"});
+    for(let xx=x+10;xx<x+w-8;xx+=4)M(g,"line",{x1:xx,y1:y+10,x2:xx,y2:y+h-10,stroke:dpf?"#8c826f":"#7a6a3a","stroke-width":1.6,"stroke-opacity":.75});for(let yy=y+12;yy<y+h-9;yy+=4)M(g,"line",{x1:x+8,y1:yy,x2:x+w-8,y2:yy,stroke:"#0b0f12","stroke-width":1,"stroke-opacity":.7});
+    const soot=dpf?M(g,"rect",{x:x+6,y:y+8,width:w-12,height:h-16,rx:9,fill:"#000",opacity:0}):null;
+    const heat=M(g,"rect",{x:x+6,y:y+8,width:w-12,height:h-16,rx:9,fill:"#4a82be",opacity:0});
+    M(g,"rect",{x:x+8,y:y+3,width:w-16,height:2,rx:1,fill:"#fff","fill-opacity":.5});
+    return{body:body,glow:glow,soot:soot,heat:heat}};
+  let cD={},cP={},cS={};
+  K.part("turbo",I("turbo")[0],I("turbo")[1],g=>{
+    const gl=M(g,"circle",{cx:690,cy:146,r:31,fill:"none",stroke:"#ff9f1a","stroke-width":4,opacity:0});K.tgl=gl;
+    const o=M(g,"circle",{cx:690,cy:146,r:27,fill:"url(#mSt)",stroke:"#2b343b","stroke-width":2.4});M(g,"circle",{cx:690,cy:146,r:20,fill:"#0a0e11",stroke:"#46525b"});
+    K.th=M(g,"circle",{cx:690,cy:146,r:20,fill:"#4a82be",opacity:0});
+    K.turb=M(g,"g",{class:"fss"});K.turb.style.transformBox="fill-box";K.turb.style.transformOrigin="center";M(K.turb,"circle",{cx:690,cy:146,r:19,fill:"none",stroke:"none"});
+    for(let q=0;q<9;q++)M(K.turb,"path",{d:"M690 146 C693 141 696 135 692 129 C688 135 687 141 690 146 Z",fill:"url(#mSt)",stroke:"#1b2227","stroke-width":.6,transform:"rotate("+q*40+" 690 146)"});M(K.turb,"circle",{cx:690,cy:146,r:3,fill:"#e8eef2",stroke:"#1b2227"});
+    K.vane=M(g,"circle",{cx:690,cy:146,r:23.5,fill:"none",stroke:"#3ddc84","stroke-width":2,"stroke-dasharray":"5 4"});
+    for(const a of [[-1,-1],[1,-1],[-1,1],[1,1]])bolt3(g,690+a[0]*21,146+a[1]*21);return[o]});
+  function bolt3(g,x,y){M(g,"circle",{cx:x,cy:y,r:1.8,fill:"#aab4bb",stroke:"#1b2227","stroke-width":.7})}
+  K.part("doc",I("doc")[0],I("doc")[1],g=>{cD=can(g,724,122,46,48,false);return[cD.body]});
+  K.part("dpf",I("dpf")[0],I("dpf")[1],g=>{cP=can(g,782,116,50,60,true);
+    K.emb=[[794,130],[808,140],[820,128],[800,156],[816,160],[826,148],[790,146]].map((q,i)=>{const c=M(g,"circle",{cx:q[0],cy:q[1],r:2.2,fill:"#ffd27a",class:"fsi"});c.style.animationDelay=(i*0.13)+"s";c.style.visibility="hidden";return c});
+    M(g,"path",{d:"M792 116 V104 M822 116 V104",stroke:"#8a949c","stroke-width":2.4,fill:"none"});M(g,"rect",{x:790,y:94,width:34,height:12,rx:4,fill:"#0e1418",stroke:"#6d7882","stroke-width":1.4});tx(g,807,103,"ΔP",8,"#e8eef2");return[cP.body]});
+  K.part("scr",I("scr")[0],I("scr")[1],g=>{cS=can(g,718,190,56,48,false);return[cS.body]});
+  K.part("def",I("def")[0],I("def")[1],g=>{M(g,"rect",{x:799,y:230,width:14,height:22,rx:3,fill:"url(#mSt)",stroke:"#2b343b"});M(g,"path",{d:"M801 230 h10 l-3 -9 h-4 z",fill:"#aab4bb",stroke:"#2b343b"});
+    K.spray=M(g,"path",{d:"M806 222 L793 207 L819 207 Z",fill:"#7fd8ff",opacity:0});const o=M(g,"rect",{x:797,y:228,width:18,height:26,rx:4,fill:"none",stroke:"#5c6770","stroke-width":1.4});return[o]});
+  K.defl=px("M806 253 H806 V268",3);K.defl.c.setAttribute("stroke","#4aa8ff");
+  K.part("deftank",I("deftank")[0],I("deftank")[1],g=>{
+    const o=M(g,"rect",{x:790,y:268,width:62,height:58,rx:9,fill:"#0e1418",stroke:"#7fd8ff","stroke-width":2.4});
+    K.dfill=M(g,"rect",{x:793,y:322,width:56,height:0,rx:5,fill:"#4aa8ff",opacity:.8});M(g,"rect",{x:808,y:262,width:26,height:8,rx:3,fill:"#2a6bd6",stroke:"#10161b"});
+    K.dtx=tx(g,821,300,"—",15,"#e8f4ff","middle",800);K.dtx.setAttribute("stroke","#05080a");K.dtx.setAttribute("stroke-width","3");K.dtx.setAttribute("paint-order","stroke");return[o]});
+  K.part("egr",I("egr")[0],I("egr")[1],g=>{
+    const o=M(g,"rect",{x:556,y:52,width:46,height:34,rx:7,fill:"url(#mSt)",stroke:"#4a545c","stroke-width":2});M(g,"circle",{cx:579,cy:69,r:9,fill:"#06090b",stroke:"#8a949c"});
+    K.egrP=M(g,"line",{x1:572,y1:69,x2:586,y2:69,stroke:"#cfd8de","stroke-width":2.4,"stroke-linecap":"round"});K.egrP.style.transformBox="fill-box";K.egrP.style.transformOrigin="center";
+    for(const q of [[561,57],[597,57],[561,81],[597,81]])bolt3(g,q[0],q[1]);return[o]});
+  K.part("muffler",I("muffler")[0],I("muffler")[1],g=>{
+    K.mg=M(g,"rect",{x:699,y:279,width:72,height:46,rx:20,fill:"none",stroke:"#ff9f1a","stroke-width":4,opacity:0});
+    const o=M(g,"rect",{x:702,y:282,width:66,height:40,rx:18,fill:"url(#mSt)",stroke:"#2b343b","stroke-width":2.2});M(g,"rect",{x:710,y:288,width:50,height:28,rx:12,fill:"#10161a",stroke:"#1b2227"});
+    for(const dx of [722,735,748])M(g,"line",{x1:dx,y1:290,x2:dx,y2:314,stroke:"#6b757d","stroke-width":2});
+    K.mh=M(g,"rect",{x:710,y:288,width:50,height:28,rx:12,fill:"#4a82be",opacity:0});return[o]});
+  /* nox sensors and exhaust temperature probes */
+  for(const q of [[786,214],[700,214]]){M(S,"line",{x1:q[0],y1:214,x2:q[0],y2:221,stroke:"#8a949c","stroke-width":2});M(S,"rect",{x:q[0]-5,y:220,width:10,height:13,rx:3,fill:"url(#mSt)",stroke:"#4a545c"});L(q[0],243,"NOx",null,7)}
+  for(const q of [[720,146],[776,146],[846,180],[696,214]]){M(S,"circle",{cx:q[0],cy:q[1],r:3.6,fill:"#12171b",stroke:"#ffd800","stroke-width":1.8})}
+  /* labels and numbers */
+  L(690,190,"TURBO");const tV1=L(690,200,"",null,7.5);
+  L(747,186,"DOC");const dV=L(747,196,"",null,7.5);
+  L(807,190,"DPF");const pV=L(807,200,"",null,7.5);
+  L(746,252,"SCR");const sV=L(746,262,"",null,7.5);
+  L(818,239,"DEF",null,7.5).setAttribute("text-anchor","start");L(818,249,"INJECTOR",null,7.5).setAttribute("text-anchor","start");
+  L(735,276,"MUFFLER");const eV=L(579,98,"EGR VALVE");const eV2=L(579,108,"",null,7.5);
+  const bd=M(S,"g",{opacity:0});M(bd,"rect",{x:538,y:27,width:100,height:19,rx:9.5,fill:"#4a1f08",stroke:"#ff9f1a","stroke-width":2.2});const bT=tx(bd,588,40,"REGEN ACTIVE",9.5,"#ffb347","middle",800);
+  /* tailpipe puffs */
+  const PG=M(S,"g",{"pointer-events":"none"}),pf=[0,1,2,3,4].map(i=>({e:M(PG,"circle",{cx:735,cy:346,r:5,fill:"url(#cSteam)",opacity:0}),u:i/5}));
+  {const D=S.querySelector("defs")||M(S,"defs",{});if(!D.querySelector("#cSteam")){const g=M(D,"radialGradient",{id:"cSteam"});M(g,"stop",{offset:0,"stop-color":"#fff","stop-opacity":.55});M(g,"stop",{offset:1,"stop-color":"#e6eef2","stop-opacity":0})}}
+  const st={run:false,hot:false,tt:null,lastTs:0};
+  const loop=ts=>{if(!S.isConnected&&ts>4000&&!K.regKeep){return}requestAnimationFrame(loop);if(document.hidden||ts-st.lastTs<33)return;const dt=Math.min(.08,(ts-st.lastTs)/1000);st.lastTs=ts;
+    for(const q of pf){if(!st.run){q.e.setAttribute("opacity",0);continue}q.u=(q.u+dt*.7)%1;const u=q.u;q.e.setAttribute("cx",f1(735+u*34));q.e.setAttribute("cy",f1(348+u*6));q.e.setAttribute("r",f1(5+u*14));q.e.setAttribute("opacity",f1((1-u)*.55))}};
+  requestAnimationFrame(loop);
+  const buf=[];
+  return{map:[[/DPF|soot|filter/i,["dpf"]],[/too hot|hot/i,["doc","dpf","scr","muffler"]],[/DEF|NOx/i,["def","deftank","scr"]]],
+   upd:(s)=>{const run=!!s.run,e=s.e||[null,null,null,null],t=cl;
+    const o=u0({rpm:s.rpm,volt:s.sim&&run?14.1:undefined,ect:s.ect},[])||{};
+    K.tpsOv=s.thr!=null?s.thr:null;st.run=run;
+    const T={a:s.xT!=null?s.xT:e[0],e1:e[0],e2:e[1]!=null?e[1]:e[0],e3:e[2]!=null?e[2]:e[1],e4:e[3]!=null?e[3]:e[2]};
+    for(const [q,k] of PIPES){const v=k==="x"?T.a:T[k];q.c.setAttribute("stroke",exCol(v==null?null:v))}
+    K.run(PIPES.map(q=>q[0].f).concat([K.defl.f]),Math.max(.5,1.4-(s.rpm||0)/2600),run);
+    K.defl.f.setAttribute("opacity",s.def>0&&run?.9:0);
+    const tint=(c,a,b)=>{const ta=a,tb=b,avg=ta!=null&&tb!=null?(ta+tb)/2:(ta!=null?ta:tb);const hot=avg!=null&&avg>=1400;c.heat.setAttribute("fill",exCol(avg));c.heat.setAttribute("opacity",avg==null?0:hot?.6:.4);c.glow.setAttribute("stroke",exCol(avg));c.glow.setAttribute("opacity",avg==null?0:avg>600?.7:.1);return avg};
+    const aD=tint(cD,T.e1,T.e2),aP=tint(cP,T.e2,T.e3),aS=tint(cS,T.e3,T.e4);
+    const so=s.soot==null?0:cl(s.soot,0,100)/100;cP.soot.setAttribute("opacity",f1(so*.6));
+    const rg=s.regen===true&&s.diesel,anyHot=e.some(v=>v!=null&&v>=1400);
+    K.emb.forEach(c=>c.style.visibility=rg&&aP!=null&&aP>800?"visible":"hidden");K.run(K.emb,.9,rg);
+    const ti=T.a!=null?T.a:T.e1;K.th.setAttribute("fill",exCol(ti));K.th.setAttribute("opacity",ti==null?0:.5);K.tgl.setAttribute("stroke",exCol(ti));K.tgl.setAttribute("opacity",ti==null?0:ti>600?.6:.1);
+    K.run([K.turb],Math.max(.12,.6-(s.trpm||0)/90000),run);K.vane.setAttribute("stroke",s.vgt==null?"#5c6770":"#3ddc84");
+    const mt=T.e4;K.mh.setAttribute("fill",exCol(mt));K.mh.setAttribute("opacity",mt==null?0:.4);K.mg.setAttribute("stroke",exCol(mt));K.mg.setAttribute("opacity",mt==null?0:mt>500?.6:0);
+    K.spray.setAttribute("opacity",s.def>0&&run?.7:0);
+    const dl=s.defLvl==null?0:cl(s.defLvl,0,100)/100;K.dfill.setAttribute("height",f1(50*dl));K.dfill.setAttribute("y",f1(322-50*dl));K.dtx.textContent=s.defLvl==null?"—":Math.round(s.defLvl)+"%";
+    K.egrP.setAttribute("transform","rotate("+(s.egr==null?0:cl(s.egr,0,100)*.9)+")");
+    const F=v=>v==null?"—":Math.round(v);
+    tV1.textContent=s.trpm==null?"":Math.round(s.trpm/1000)+"k rpm";
+    dV.textContent=e[1]==null?"":F(e[1])+"°F";pV.textContent=s.soot==null?"":"soot "+Math.round(s.soot)+"%";sV.textContent=e[3]==null?"":F(e[3])+"°F";
+    eV2.textContent=s.egr==null?"no reading":Math.round(s.egr)+"% open";
+    bd.setAttribute("opacity",rg||anyHot?1:0);bT.textContent=anyHot?"TOO HOT":"REGEN ACTIVE";bd.firstChild.setAttribute("stroke",anyHot?"#ff2a1f":"#ff9f1a");bd.firstChild.setAttribute("fill",anyHot?"#6a1410":"#4a1f08");bT.setAttribute("fill",anyHot?"#ffffff":"#ffb347");
+    K.gV.set(so,so>=.8?"#ff9f1a":"#3ddc84",s.soot==null?"—":String(Math.round(s.soot)));
+    {const nb=buf.length,now=Date.now();if(!nb||now-buf[nb-1].n>=450){buf.push({n:now,e:T.e2});while(buf.length>60)buf.shift()}const b=buf.length,pv=[];buf.forEach((q,i)=>{if(q.e!=null)pv.push((444+212*(i+60-b)/60).toFixed(1)+","+(418-cl(q.e/1500,0,1)*36).toFixed(1))});K.trV.setAttribute("points",pv.join(" "))}
+    const sev={},ln=[];
+    {const R=(a,v,u)=>a+" "+(v==null?"no reading":Math.round(v)+(u||""));ln.push("Exhaust temps: "+[R("before DOC",e[0],"°F"),R("after DOC",e[1],"°F"),R("after DPF",e[2],"°F"),R("after SCR",e[3],"°F")].join(" · "));
+     ln.push([s.soot==null?"Soot: no reading":"Soot "+Math.round(s.soot)+"%",s.dp==null?"ΔP: no reading":"ΔP "+(+s.dp).toFixed(1),s.defLvl==null?"DEF: no reading":"DEF "+Math.round(s.defLvl)+"%",(s.noxU==null||s.noxD==null)?"NOx: no reading":"NOx "+Math.round(s.noxU)+" → "+Math.round(s.noxD)+" ppm",s.egr==null?"EGR: no reading":"EGR "+Math.round(s.egr)+"% open",s.vgt==null?"turbo vanes: no reading":"vanes "+Math.round(s.vgt)+"%",s.boost==null?"boost: no reading":"boost "+Math.max(0,s.boost).toFixed(0)+" psi",s.xP==null?"":"exhaust pressure "+(+s.xP).toFixed(0)+" psi"].filter(Boolean).join(" · "))}
+    if(anyHot){sev.doc=3;sev.dpf=3;sev.scr=2;ln.push("Exhaust is too hot (1,400 °F or more). Stop the regen. Too much heat can melt the filter and start fires.")}
+    else if(rg)ln.push("Regen is running: extra fuel is burning on the DOC to heat the filter and burn off the soot. Keep the truck parked outside, away from anything that burns.");
+    if(!rg&&s.soot!=null&&s.soot>=80){sev.dpf=2;ln.push("The DPF is "+Math.round(s.soot)+"% full of soot. It will need a regen soon.")}
+    if(s.defLvl!=null&&s.defLvl<=15){sev.deftank=2;ln.push("DEF fluid is low ("+Math.round(s.defLvl)+"%).")}
     o.sev=sev;o.lines=ln;return o}}};
 var xtHome=null;
 function xtPlace(n){const t=$("xtBox"),sv=$("svcXt");if(!t||!sv)return;if(!xtHome)xtHome={p:t.parentNode,n:t.nextSibling};
