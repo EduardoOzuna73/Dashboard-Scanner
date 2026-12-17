@@ -7445,15 +7445,20 @@ function xtMk(t,css,txt){const e=document.createElement(t);if(css)e.style.cssTex
 function xtE(sev,t,x,f){return{sev:sev,t:t,x:x,f:f||""}}
 function xtFin(ev,okH,warnH,badH){const bad=ev.filter(e=>e.sev===3).length,warn=ev.filter(e=>e.sev===2).length;ev.sort((a,b)=>b.sev-a.sev);return{ev:ev,head:bad?badH:warn?warnH:okH,lvl:bad?0.85:warn?0.5:0.05}}
 function xtFmt(s){s=Math.round(s);return s>=120?Math.floor(s/60)+":"+(s%60<10?"0":"")+(s%60):s+" s"}
-function xtFwdGears(e){const c=(typeof SH!=="undefined"&&SH.cfg)||shBase(),n=c.g.length,K=i=>c.g[i]*c.ax*336.13/c.d,thr=[];for(let i=0;i<n-1;i++)thr.push(({f150:2600,duramax:2000,tacoma:2200}[profile.value]||2400)/K(i));
-  const RV={f150:2.18,duramax:4.49,tacoma:3.4,cruze:2.94,equinox:2.94},rk=(RV[profile.value]||2.9)*c.ax*336.13/c.d,vf=(thr.length?thr[thr.length-1]:40)*1.12;
-  let spd=0,sel="P",dir=1,gi=0;
+function xtFwdGears(e){const c=(typeof SH!=="undefined"&&SH.cfg)||shBase(),n=c.g.length,K=i=>c.g[i]*c.ax*336.13/c.d,sw=(typeof SW!=="undefined"&&SW.spd)||[50,52],vs=(sw[0]+sw[1])/2,thr=[];
+  for(let i=0;i<n-1;i++)thr.push(({f150:2600,duramax:2000,tacoma:2200}[profile.value]||2400)/K(i));
+  if(thr.length&&thr[thr.length-1]>vs*0.88){const f=vs*0.88/thr[thr.length-1];for(let i=0;i<thr.length;i++)thr[i]*=f}
+  const RV={f150:2.18,duramax:4.49,tacoma:3.4,cruze:2.94,equinox:2.94},rk=(RV[profile.value]||2.9)*c.ax*336.13/c.d;
+  let spd=0,sel="P",dir=1,gi=0,low=false;
   if(e>=3&&e<4){sel="R";dir=-1}
   else if(e>=4&&e<13){sel="R";dir=-1;spd=5*Math.sin(Math.PI*(e-4)/9)}
   else if(e>=13&&e<15){sel="N"}
-  else if(e>=15){sel="D";const u=e<52?(e-15)/37:1;spd=e<55?vf*Math.pow(u,0.85):vf*Math.max(0,1-(e-55)/5);if(e>=59.5)spd=0}
-  if(sel==="D"){const dn=e>=55;let g=0;for(let i=0;i<thr.length;i++)if(spd>=thr[i]*(dn?0.6:1))g=i+1;gi=g}
-  const rpm=sel==="D"?Math.max(750,K(gi)*spd):sel==="R"?Math.max(750,rk*spd):750,rear=Math.max(0,spd*c.ax*336.13/c.d+4*xtNz(e,1)*(spd>0?1:0)),rng=e<15?0:1,eng=rng>=1&&e>15.5;
+  else if(e>=15&&e<82){sel="D";if(e<68){spd=vs*Math.pow((e-15)/53,0.85)}else if(e<74){spd=vs}else{spd=vs*Math.max(0,1-(e-74)/8)}}
+  else if(e>=82&&e<84){sel="N"}
+  else if(e>=84&&e<89.5){sel="D";low=true;spd=4*Math.sin(Math.PI*Math.min(1,(e-84)/5.5))}
+  else if(e>=89.5){sel="P"}
+  if(sel==="D"&&!low){const dn=e>=74;let g=0;for(let i=0;i<thr.length;i++)if(spd>=thr[i]*(dn?0.6:1))g=i+1;gi=g}
+  const rpm=sel==="D"?Math.max(750,K(gi)*spd*(low?2.72:1)):sel==="R"?Math.max(750,rk*spd):750,rear=Math.max(0,spd*c.ax*336.13/c.d*(low?1:1)+4*xtNz(e,1)*(spd>0?1:0)),rng=e<30?0:e<83?1:e<89.5?2:0,eng=rng>=1&&e>(e<83?30.5:83.5);
   return{spd:spd,dir:dir,sel:sel,gear:sel==="D"?gi+1:null,rpm:rpm,rng:rng,rear:rear,front:eng?Math.max(0,rear*(1+0.02*xtNz(e,2))):Math.max(0,rear*0.02)}}
 function xtNz(e,k){return Math.sin(e*7.3+k*3.1)*Math.cos(e*2.1+k)}
 function xtLin(a){const n=a.length;if(n<3)return 0;let sx=0,sy=0,sxy=0,sxx=0;for(const p of a){sx+=p[0];sy+=p[1];sxy+=p[0]*p[1];sxx+=p[0]*p[0]}const d=n*sxx-sx*sx;return d?(n*sxy-sx*sy)/d:0}
@@ -7488,11 +7493,11 @@ const XT=[
   else E.push(xtE(1,"Not enough idle data","Leave the engine idling for at least 20 seconds after it starts.",""));
   const rv=vv(run.filter(p=>p.rpm>=1500&&p.rpm<=2800));if(rv.length>=6&&iv.length>=8){const rm=xtMed(rv);E.push(rm>=13.5&&rm<=14.9?xtE(0,"Charging at 2000 rpm "+rm.toFixed(2)+" V","Normal.",""):xtE(2,"Charging at 2000 rpm "+rm.toFixed(2)+" V","Outside the normal 13.5 to 14.9 V range.","Have the charging system tested."))}
   return xtFin(E,"BATTERY AND CHARGING LOOK HEALTHY.","A FEW THINGS TO LOOK AT.","FOUND A BATTERY OR CHARGING PROBLEM.")}},
-{id:"fwd",name:"4WD system",scale:1,simDur:60,max:240,every:0.25,
+{id:"fwd",name:"4WD system",scale:1,simDur:90,max:240,every:0.25,
  note:"Watches the transfer case range reading and the shaft speeds while you shift 2H, 4H and 4L. It only reads; it never commands the transfer case, so you do the shifting with the dash switch or knob. Many trucks do not report these readings, in which case the app tells you so.",
  steps:"1) Park on a loose surface with room to move (dirt, gravel or grass, not dry pavement) and tap Start. 2) Drive slowly in 2H for 5 seconds. 3) Shift to 4H and keep driving slowly for 15 seconds. 4) Stop, shift to neutral, shift to 4L as your owner's manual says, and creep forward for 10 seconds. 5) Return to 2H, then tap Stop.",
- modes:[["ok","Healthy"],["noeng","Front axle does not engage"],["late","Front axle slow to engage"],["sensor","Range sensor stuck"],["gears","Reverse, then drive through every gear"]],
- sim:function(m,e){if(m==="gears")return xtFwdGears(e);let spd=e<4?0:e<12?(e-4)*0.75:(e<30?6:(e<36?6-(e-30):(e<54?3:(e<58?3:4))));const rng=m==="sensor"?0:(e<14?0:e<34?1:e<54?2:0);const rear=spd*38+3*xtNz(e,1);const eng=m!=="noeng"&&rng>=1&&e>(m==="late"?(rng===1?24:44):(rng===1?15.5:35.5));return{spd:spd,sel:spd>0?"D":"P",gear:spd>0?1:null,rpm:750+spd*60,dir:1,rng:rng,rear:Math.max(0,rear),front:eng?Math.max(0,rear*(1+0.02*xtNz(e,2))):Math.max(0,rear*(rng===0?0.02:0.03))}},
+ modes:[["ok","Healthy: full drive (reverse, all gears, 2H · 4H · 4L)"],["noeng","Front axle does not engage"],["late","Front axle slow to engage"],["sensor","Range sensor stuck"]],
+ sim:function(m,e){if(m==="ok")return xtFwdGears(e);let spd=e<4?0:e<12?(e-4)*0.75:(e<30?6:(e<36?6-(e-30):(e<54?3:(e<58?3:4))));const rng=m==="sensor"?0:(e<14?0:e<34?1:e<54?2:0);const rear=spd*38+3*xtNz(e,1);const eng=m!=="noeng"&&rng>=1&&e>(m==="late"?(rng===1?24:44):(rng===1?15.5:35.5));return{spd:spd,sel:spd>0?"D":"P",gear:spd>0?1:null,rpm:750+spd*60,dir:1,rng:rng,rear:Math.max(0,rear),front:eng?Math.max(0,rear*(1+0.02*xtNz(e,2))):Math.max(0,rear*(rng===0?0.02:0.03))}},
  read:function(){return{spd:LIVE.spd,rpm:LIVE.rpm,rng:trNum(/transfer|t-?case|4wd|awd|4x4/i,/temp|speed|motor|pos.*err/i),rear:trNum(/output.*speed|\boss\b|rear.*(shaft|prop|axle).*speed/i),front:trNum(/front.*(shaft|prop|axle).*speed|fsp/i)}},
  tiles:[["spd","SPEED mph",s=>s.spd==null?"—":String(Math.round(s.spd))],["rng","RANGE READING",s=>s.rng==null?"no reading":String(Math.round(s.rng*10)/10)],["rear","REAR SHAFT",s=>s.rear==null?"no reading":String(Math.round(s.rear))],["front","FRONT SHAFT",s=>s.front==null?"no reading":String(Math.round(s.front))]],
  rows:[{k:"spd",t:"Speed (mph)",lo:0,hi:20,auto:true,c:"#ffd800"},{k:"gear",t:"Gear (steps when the transmission shifts)",lo:0,hi:6,auto:true,c:"#ff9f1a"},{k:"rng",t:"Transfer case range reading (steps when you shift)",lo:0,hi:3,c:"#8be000"},{k:"rear",k2:"front",t:"Shaft speed · solid = rear, dashed = front",auto:true,c:"#7fd8ff",c2:"#ff8c00"}],
