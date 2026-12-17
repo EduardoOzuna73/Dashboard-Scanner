@@ -7751,9 +7751,9 @@ var xtPd={tv:0,tc:0,rel:0,last:0,hist:[],iv:0};
 function xtPdMan(){return !!(xtS.sim.on&&(xtPd.tv>0||xtPd.tc>0.5||Date.now()-xtPd.rel<8000))}
 function xtPdMix(id,s){if(!xtPdMan())return s;const v=xtPd.tc,dz=xtDiesel(),o=Object.assign({},s),nz=xtNz(Date.now()/1000,1);
   if(id==="thr"){const f=x=>3+0.92*x;let tps=f(v);if(xtS.sim.mode==="dead"&&v>=32&&v<46)tps=f(32);if(xtS.sim.mode==="lag"){const t=Date.now()-900;let q=0;for(const h of xtPd.hist)if(h[0]<=t)q=h[1];tps=f(q)}o.ped=v;o.tps=tps+0.3*nz;o.rpm=dz?720:720+v*20;return o}
-  if(!(s.rpm>=450))return s;
+  const forced=!(s.rpm>=450);if(forced&&!(xtPd.tv>0||xtPd.tc>0.5))return s;if(forced)o.volt=14.1;
   o.rpm=(dz?720:740)+v*(dz?22:30)+6*nz;o.tps=14+v*0.82;
-  if(o.frail!=null&&o.frail>0){const lo=dz?5800:900,hi=dz?16500:2100;o.frail=lo+(hi-lo)*v/100}
+  if(o.frail!=null&&(o.frail>0||forced)){const lo=dz?5800:900,hi=dz?16500:2100;o.frail=lo+(hi-lo)*v/100}
   return o}
 function xtPdTick(){const now=Date.now(),dt=Math.max(0.01,Math.min(0.2,(now-xtPd.last)/1000||0.08));xtPd.last=now;const a=xtPd.tv>xtPd.tc?400:160;
   xtPd.tc=xtPd.tc<xtPd.tv?Math.min(xtPd.tv,xtPd.tc+a*dt):Math.max(xtPd.tv,xtPd.tc-a*dt);xtPd.hist.push([now,xtPd.tc]);while(xtPd.hist.length&&now-xtPd.hist[0][0]>2500)xtPd.hist.shift();
@@ -7767,11 +7767,17 @@ function xtPedal(root,H,id){xtPd.tv=0;xtPd.tc=0;xtPd.rel=0;
   const txt=xtMk("div","position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center;font:800 22px system-ui;color:#fff;text-shadow:0 0 4px #000,0 0 3px #000","0%");
   const lab=xtMk("div","position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;font:700 13px system-ui;color:#e8eef3;text-shadow:0 0 3px #000","foot off the pedal  →  floor it");
   trk.appendChild(fill);trk.appendChild(lab);trk.appendChild(txt);box.appendChild(trk);
-  box.appendChild(xtMk("div","font:12px system-ui;color:#8a949c;margin-top:6px","Let go and the pedal springs back. After you stop touching, the scripted demo comes back after a few seconds."+(id==="thr"?"":" The engine must be running in the demo for the pedal to rev it.")));
-  let down=false;const set=e=>{const r=trk.getBoundingClientRect();xtPd.tv=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100))};
-  trk.addEventListener("pointerdown",e=>{e.preventDefault();down=true;try{trk.setPointerCapture(e.pointerId)}catch(_){}set(e)});
-  trk.addEventListener("pointermove",e=>{if(down){e.preventDefault();set(e)}});
-  const up=()=>{down=false;xtPd.tv=0;xtPd.rel=Date.now()};trk.addEventListener("pointerup",up);trk.addEventListener("pointercancel",up);trk.addEventListener("lostpointercapture",()=>{if(down)up()});
+  box.appendChild(xtMk("div","font:12px system-ui;color:#8a949c;margin-top:6px","Let go and the pedal springs back. After you stop touching, the scripted demo comes back after a few seconds."+(id==="thr"?"":" If the demo engine is off or cranking, touching the pedal starts it running.")));
+  let down=false;const set=x=>{const r=trk.getBoundingClientRect();xtPd.tv=Math.max(0,Math.min(100,(x-r.left)/Math.max(1,r.width)*100))};
+  const dn=x=>{down=true;set(x)},mv=x=>{if(down)set(x)},up=()=>{if(!down)return;down=false;xtPd.tv=0;xtPd.rel=Date.now()};
+  trk.addEventListener("touchstart",e=>{e.preventDefault();const t=e.touches[0];if(t)dn(t.clientX)},{passive:false});
+  trk.addEventListener("touchmove",e=>{e.preventDefault();const t=e.touches[0];if(t)mv(t.clientX)},{passive:false});
+  trk.addEventListener("touchend",e=>{e.preventDefault();if(!e.touches.length)up()},{passive:false});trk.addEventListener("touchcancel",up);
+  if(window.PointerEvent){
+    trk.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")return;e.preventDefault();try{trk.setPointerCapture(e.pointerId)}catch(_){}dn(e.clientX)});
+    trk.addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;if(down){e.preventDefault();mv(e.clientX)}});
+    trk.addEventListener("pointerup",e=>{if(e.pointerType!=="touch")up()});trk.addEventListener("pointercancel",e=>{if(e.pointerType!=="touch")up()});
+  }else{trk.addEventListener("mousedown",e=>{e.preventDefault();dn(e.clientX)});window.addEventListener("mousemove",e=>mv(e.clientX));window.addEventListener("mouseup",up)}
   root.appendChild(box);H.pedBox=box;H.pedFill=fill;H.pedTxt=txt;
   if(!xtPd.iv&&typeof setInterval==="function")xtPd.iv=setInterval(xtPdTick,80)}
 function xtSample(T){return xtS.sim.on?xtPdMix(T.id,T.sim(xtS.sim.mode,xtS.run?(Date.now()-xtS.run.t0)/1000:(Date.now()/1000)%T.simDur)):T.read()}
