@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 204</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 205</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -7491,6 +7491,17 @@ if(typeof setInterval==="function")setInterval(()=>{try{mfTick();if(!mfS.run)mfU
 profile.addEventListener("change",()=>{if(fuS.run)fuFinish();fuS.res=null;fuS.hist=[];fuS.sim.on=false;fuLoadBase();try{fuBuild($("fuBox"))}catch(e){}});
 
 // ---- More tests (battery, 4WD, cooling, readiness, start and idle, throttle, speed check, rest voltage) ----
+function xtCrankOnly(h){const ci=[];for(let i=0;i<h.length;i++)if(h[i].rpm!=null&&h[i].rpm>=40&&h[i].rpm<450)ci.push(i);if(ci.length<3)return null;
+  const vv=a=>a.map(p=>p.volt).filter(v=>v!=null&&isFinite(v)),i0=ci[0],i1=ci[ci.length-1],pre=vv(h.slice(0,Math.max(0,i0-3))),cv=vv(h.slice(Math.max(0,i0-2),i1+2)),after=vv(h.slice(i1+3,i1+11)),dz=xtDiesel(),E=[];
+  const secs=(h[i1].t-h[i0].t)+0.25,rp=xtMed(ci.map(i=>h[i].rpm));
+  if(pre.length>=4){const rest=xtMed(pre.slice(-12));E.push(rest>=12.5?xtE(0,"Resting battery "+rest.toFixed(2)+" V","A fully charged battery sits around 12.6 V with the engine off. This one is good.",""):rest>=12.2?xtE(2,"Resting battery "+rest.toFixed(2)+" V (partly charged)","About 12.4 V means roughly 75% charged. A partly charged battery sags more under the starter.","Charge the battery fully and test again."):xtE(3,"Resting battery "+rest.toFixed(2)+" V (low)","Under about 12.2 V the battery is well discharged or failing.","Charge it fully, then test again. If it will not hold a charge, have it load tested or replace it."))}
+  else E.push(xtE(1,"No resting reading","Cranking began too soon to get a resting voltage. Wait 5 seconds after tapping Start before cranking.",""));
+  if(cv.length){const mn=Math.min.apply(null,cv);E.push(mn>=10?xtE(0,"Lowest voltage while cranking "+mn.toFixed(1)+" V","The battery held up under the starter load. Good. The app samples about four times a second, so the real lowest point can be a little lower than this.",""):mn>=9?xtE(2,"Lowest voltage while cranking "+mn.toFixed(1)+" V (low)","Under about 10 V can mean a tired battery, weak cables or corroded terminals. Cold weather also lowers it.","Clean and tighten both battery terminals and the ground cable, then load test the battery."):xtE(3,"Lowest voltage while cranking "+mn.toFixed(1)+" V (very low)","Under about 9 V while cranking points to a weak battery or a bad connection. A bad starter can also pull the voltage down this far.","Load test the battery and check the cables, terminals and starter current."))}
+  if(after.length>=3){const am=xtMed(after),rest=pre.length>=4?xtMed(pre.slice(-12)):null;E.push(am>=12.2&&(rest==null||am>=rest-0.4)?xtE(0,"Voltage after cranking "+am.toFixed(2)+" V","It bounced back close to the resting value. A healthy battery does this within a couple of seconds.",""):xtE(2,"Slow to recover after cranking: "+am.toFixed(2)+" V","A tired battery stays low after a hard crank.","Charge it and load test it. Check the terminals."))}
+  else E.push(xtE(1,"Recovery not seen","Stay on the test for about 5 seconds after you stop cranking so the app can see the voltage bounce back.",""));
+  E.push(rp>=(dz?90:110)?xtE(0,"Cranking speed about "+Math.round(rp)+" rpm","The engine turned over at a normal speed.",""):xtE(2,"Slow cranking: about "+Math.round(rp)+" rpm","Slow cranking with low voltage points to the battery or cables. Slow cranking with good voltage points to the starter or a hard-turning engine. Very cold oil also slows it.","Check the battery first, then the cables and the starter current."));
+  if(secs<3)E.push(xtE(1,"Short crank ("+secs.toFixed(1)+" s)","A 5 to 10 second crank gives a better reading. Do not crank longer than 10 seconds at a time; let the starter cool for a minute between tries.",""));
+  return xtFin(E,"CRANK-ONLY TEST: BATTERY HELD UP WELL.","CRANK-ONLY TEST: A FEW THINGS TO LOOK AT.","CRANK-ONLY TEST: BATTERY OR STARTING PROBLEM FOUND.")}
 var xtS={sim:{on:false,mode:"ok"},id:"bat",run:null,res:{},hist:[],msg:"",iv:null,H:null,gps:{v:null,acc:null,ts:0,err:"",id:null}};
 function xtDiesel(){return profile.value==="duramax"}
 function xtFanOk(){return profile.value==="f150"||profile.value==="duramax"}
@@ -7522,10 +7533,10 @@ function xtLin(a){const n=a.length;if(n<3)return 0;let sx=0,sy=0,sxy=0,sxx=0;for
 const XT_HAND4="Hand checks the app cannot do: the 4WD light on the dash should come on and stay on in 4H and 4L; you should hear the transfer case motor run when you shift; in 4H the truck should feel slightly more planted on loose gravel; and in 4L it should crawl with a strong engine pull. Only shift into 4L when stopped (or moving very slowly) with the transmission in neutral, as your owner's manual says.";
 const XT=[
 {id:"bat",name:"Battery and charging",scale:1,simDur:60,max:150,every:0.25,
- note:"Checks the battery at rest, how far the voltage sags while the starter cranks, and what the alternator puts out at idle, at 2000 rpm and with the electrical loads on. It only reads voltage; it changes nothing. With the key off or the engine cranking, the voltage comes from the adapter's own meter, which cheap adapters can read a couple of tenths of a volt off.",
- steps:"1) Turn the key OFF and tap Start. 2) Wait 5 seconds, then start the engine and let it idle for 20 seconds. 3) Raise the engine to about 2000 rpm for 10 seconds, then back to idle. 4) For the last 15 seconds turn on the headlights, the blower on high and the rear defrost, then tap Stop.",
- modes:[["ok","Healthy"],["weak","Weak battery"],["alt","Weak alternator"],["over","Overcharging"],["rip","Ripple (bad diode)"]],
- sim:function(m,e){let v,rpm=0;const rest=m==="weak"?11.9:12.62;
+ note:"Checks the battery at rest, how far the voltage sags while the starter cranks (with the engine starting, or crank-only without starting), and what the alternator puts out at idle, at 2000 rpm and with the electrical loads on. It only reads voltage; it changes nothing. With the key off or the engine cranking, the voltage comes from the adapter's own meter, which cheap adapters can read a couple of tenths of a volt off.",
+ steps:"Normal start: 1) Turn the key OFF and tap Start. 2) Wait 5 seconds, then start the engine and let it idle for 20 seconds. 3) Raise the engine to about 2000 rpm for 10 seconds, then back to idle. 4) For the last 15 seconds turn on the headlights, the blower on high and the rear defrost, then tap Stop.   CRANK-ONLY (checks the battery without starting the engine, gas trucks): 1) Pull the fuel pump fuse or relay (your owner's manual shows where) so it cannot start. 2) Key OFF, tap Start, wait 5 seconds. 3) Crank for 5 to 10 seconds, no longer. 4) Stay on the test 5 more seconds, then tap Stop and put the fuse back. Let the starter cool for a minute before cranking again. The app cannot stop the engine from starting by itself because it does not control the truck. On a diesel, use the normal start test.",
+ modes:[["ok","Healthy"],["weak","Weak battery"],["alt","Weak alternator"],["over","Overcharging"],["rip","Ripple (bad diode)"],["crankok","Crank only (no start): healthy"],["crank","Crank only (no start): weak battery"]],
+ sim:function(m,e){if(m==="crank"||m==="crankok"){const w=m==="crank";let v,rpm=0;if(e<8)v=(w?11.9:12.62)+0.01*xtNz(e,1);else if(e<16){const u=e-8;v=(w?8.7-0.12*Math.min(u,3):10.55-0.08*Math.min(u,3))+0.12*xtNz(e,4);rpm=(w?95:190)+10*xtNz(e,3)}else{v=(w?11.55:12.5)+(w?0.15:0.1)*(1-Math.exp(-(e-16)/3))+0.01*xtNz(e,1)}return{volt:v,rpm:Math.max(0,rpm),loads:false}}let v,rpm=0;const rest=m==="weak"?11.9:12.62;
   if(e<10)v=rest+0.01*xtNz(e,1);else if(e<11.6){v=(m==="weak"?8.2:10.4)+(e-10)*0.4;rpm=180+(e-10)*40}
   else{rpm=e<14?1000-(e-11.6)*100:(e<30?740:(e<40?2000:740));const b=m==="alt"?12.6:m==="over"?15.6:14.25;v=b+0.03*xtNz(e,2)+(m==="rip"?0.5*Math.sin(e*13):0);if(rpm>1500)v+=m==="alt"?0.1:0.05;if(e>=45)v-=m==="alt"?0.5:0.22}
   return{volt:v,rpm:rpm+8*xtNz(e,3),loads:e>=45}},
@@ -7534,6 +7545,7 @@ const XT=[
  rows:[{k:"volt",t:"Battery voltage (V) · green band is a healthy charging range",lo:8,hi:16,c:"#ffd800",band:[13.5,14.8],ref:12.6},{k:"rpm",t:"Engine rpm",lo:0,hi:3000,c:"#7fd8ff"}],
  an:function(h){const E=[],dz=xtDiesel();let iRun=-1;for(let i=0;i<h.length;i++)if(h[i].rpm!=null&&h[i].rpm>=450){let ok=true;for(let j=i;j<Math.min(h.length,i+4);j++)if(!(h[j].rpm>=450))ok=false;if(ok){iRun=i;break}}
   const vv=a=>a.map(p=>p.volt).filter(v=>v!=null&&isFinite(v));
+  if(iRun<0){const cr=xtCrankOnly(h);if(cr)return cr}
   if(iRun<0)return{head:"The engine never started during the test, so only the resting voltage could be checked.",ev:[xtE(1,"No start seen","The rpm reading never went above 450. Start the engine a few seconds after tapping Start.","")],lvl:0.2};
   const cw=h.slice(Math.max(0,iRun-12),iRun+1),cV=vv(cw),pre=vv(h.slice(0,Math.max(0,iRun-12)));
   if(pre.length>=4){const rest=xtMed(pre.slice(-12));
