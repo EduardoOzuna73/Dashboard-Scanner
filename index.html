@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 205</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 206</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -7545,6 +7545,7 @@ const XT=[
  rows:[{k:"volt",t:"Battery voltage (V) · green band is a healthy charging range",lo:8,hi:16,c:"#ffd800",band:[13.5,14.8],ref:12.6},{k:"rpm",t:"Engine rpm",lo:0,hi:3000,c:"#7fd8ff"}],
  an:function(h){const E=[],dz=xtDiesel();let iRun=-1;for(let i=0;i<h.length;i++)if(h[i].rpm!=null&&h[i].rpm>=450){let ok=true;for(let j=i;j<Math.min(h.length,i+4);j++)if(!(h[j].rpm>=450))ok=false;if(ok){iRun=i;break}}
   const vv=a=>a.map(p=>p.volt).filter(v=>v!=null&&isFinite(v));
+  if(xtS.crankOnly){const cr=xtCrankOnly(h);return cr||{head:"No cranking was seen.",ev:[xtE(1,"No cranking seen","The rpm reading never showed the engine turning over (about 40 to 450 rpm). Some trucks do not report rpm while cranking. Check that the adapter is connected and that you cranked after tapping the button, or use the normal start test.","")],lvl:0.2}}
   if(iRun<0){const cr=xtCrankOnly(h);if(cr)return cr}
   if(iRun<0)return{head:"The engine never started during the test, so only the resting voltage could be checked.",ev:[xtE(1,"No start seen","The rpm reading never went above 450. Start the engine a few seconds after tapping Start.","")],lvl:0.2};
   const cw=h.slice(Math.max(0,iRun-12),iRun+1),cV=vv(cw),pre=vv(h.slice(0,Math.max(0,iRun-12)));
@@ -7841,7 +7842,7 @@ function xtPedal(root,H,id){xtPd.tv=0;xtPd.tc=0;xtPd.rel=0;
   root.appendChild(box);H.pedBox=box;H.pedFill=fill;H.pedTxt=txt;
   if(!xtPd.iv&&typeof setInterval==="function")xtPd.iv=setInterval(xtPdTick,80)}
 function xtSample(T){return xtS.sim.on?xtPdMix(T.id,T.sim(xtS.sim.mode,xtS.run?(Date.now()-xtS.run.t0)/1000:(Date.now()/1000)%T.simDur)):T.read()}
-function xtUi(){const H=xtS.H;if(!H||!H.go)return;H.go.textContent=xtS.run?"■ Stop and show results":"▶ Start "+XTD(xtS.id).name.toLowerCase()+" test"}
+function xtUi(){const H=xtS.H;if(!H||!H.go)return;H.go.textContent=xtS.run?"■ Stop and show results":"▶ Start "+XTD(xtS.id).name.toLowerCase()+" test";if(H.cr){H.cr.textContent=xtS.run&&xtS.crankOnly?"■ Stop crank-only test":"▶ Crank-only test (no start)";H.cr.style.display=xtS.run&&!xtS.crankOnly?"none":"";if(xtS.run&&xtS.crankOnly)H.go.style.display="none";else H.go.style.display=""}}
 function xtStart(){
   const T=XTD(xtS.id);if(xtS.run){xtFinish();return}
   if(!xtS.sim.on&&!running){xtSay("Connect to the truck first, or use Simulate.");return}
@@ -7855,12 +7856,13 @@ function xtTick(){
   const T=XTD(r.id);let s;try{s=r.sim?T.sim(xtS.sim.mode,(Date.now()-r.t0)/1000):T.read()}catch(e){return}
   const e=(Date.now()-r.t0)/1000;s.t=r.sim?e*(T.scale||1):e;
   if(s.t-r.last>=(T.every||0.25)-1e-6){xtS.hist.push(s);r.last=s.t}
+  if(xtS.crankOnly&&r.id==="bat"){const q=s.rpm;if(q!=null&&q>=40&&q<450)r.ck=e;if(q!=null&&q>=450&&r.ck!=null)r.st=(r.st||0)+1;if((r.ck!=null&&e-r.ck>6)||(r.st||0)>=4||e>90){xtFinish();return}}
   if(r.sim?e>=T.simDur:e>=T.max)xtFinish();
 }
 function xtFinish(quiet){
   const r=xtS.run;if(!r)return;clearInterval(xtS.iv);xtS.run=null;xtGpsOff();const T=XTD(r.id);let res;
   try{res=xtS.hist.length<8?{head:"Not enough readings were collected.",ev:[xtE(1,"Too short","Let the test run longer and make sure the truck is connected.","")],lvl:0.1}:T.an(xtS.hist)}catch(e){res={head:"The results could not be worked out.",ev:[xtE(1,"Analysis error",String(e&&e.message||e),"")],lvl:0.1}}
-  res.sim=r.sim;res.hist=xtS.hist.slice();res.ts=Date.now();xtS.res[T.id]=res;xtSaveRes(T.id,res);xtUi();if(!quiet){xtShow();xtDraw();xtSay("Finished. Results below.")}
+  xtS.crankOnly=false;res.sim=r.sim;res.hist=xtS.hist.slice();res.ts=Date.now();xtS.res[T.id]=res;xtSaveRes(T.id,res);xtUi();if(!quiet){xtShow();xtDraw();xtSay("Finished. Results below.")}
 }
 function xtChart(host,h,rows){
   host.textContent="";if(!h||h.length<2)return;
@@ -7910,7 +7912,7 @@ function xtBody(){
     if(T.id==="fuel"&&!XTSC.fuel){H.fig=xtMk("div","margin:10px 0");root.appendChild(H.fig);try{xtFuelFig(H.fig,H)}catch(e){H.figUpd=null;H.fig.textContent="The fuel picture could not be drawn on this browser: "+String(e&&e.message||e)+". The test still works without it.";H.fig.style.cssText="margin:10px 0;padding:8px 10px;border:1px solid #a8851a;border-radius:10px;color:#ffc247;font:700 13px/1.4 system-ui"}}
     const tl=xtMk("div");tl.className="disp";root.appendChild(tl);
     for(const [k,t] of T.tiles){const d=xtMk("div");d.className="lamp";d.appendChild(document.createElement("i"));d.appendChild(xtMk("span",null,t));const v=xtMk("span",null,"—");v.className="v";d.appendChild(v);d._v=v;tl.appendChild(d);H.tiles[k]=d}
-    const b2=xtMk("div");b2.className="acbar";root.appendChild(b2);const go=xtMk("button",null,"");go.className="p";go.onclick=xtStart;b2.appendChild(go);H.go=go}
+    const b2=xtMk("div");b2.className="acbar";root.appendChild(b2);const go=xtMk("button",null,"");go.className="p";go.onclick=()=>{if(!xtS.run)xtS.crankOnly=false;xtStart()};b2.appendChild(go);H.go=go;H.cr=null;if(T.id==="bat"){const cr=xtMk("button",null,"");cr.className="p";cr.onclick=()=>{if(xtS.run){xtFinish();return}xtS.crankOnly=true;xtStart();if(!xtS.run)xtS.crankOnly=false;xtUi()};b2.appendChild(cr);H.cr=cr}}
   H.msg=xtMk("div","margin:8px 2px;font:700 14px/1.45 system-ui;color:#e8eef2;white-space:pre-wrap",xtS.msg);H.msg.setAttribute("aria-live","polite");root.appendChild(H.msg);
   H.chart=xtMk("div","margin:8px 0;display:none");root.appendChild(H.chart);H.res=xtMk("div","margin:6px 2px");root.appendChild(H.res);
   xtSyncBtn();xtUi();xtDraw();xtShow();
