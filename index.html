@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 209</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 210</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -453,6 +453,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
     <option value="equinox">2020-22 Chevy Equinox</option>
   </select>
   <button class="p" id="connect">Connect adapter</button>
+  <button id="connect2" type="button">Connect (long list)</button>
   <button id="disconnect" disabled>Disconnect</button>
   <button id="cvBtn" type="button">My vehicles</button>
 </div>
@@ -878,13 +879,13 @@ async function loop(){
     if(cyc%4===2)await pollCustom();
   }
 }
-async function connect(){
-  blog("Connect tapped. Version 209. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+async function connect(ev,wide){
+  blog("Connect tapped. Version 210. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
     setStatus("Choose your adapter from the list…");
-    blog("Opening the device picker…");dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:LAYOUTS.map(l=>l[0]).concat(EXTRA_SVC)});
+    const svcList=LAYOUTS.map(l=>l[0]).concat(wide===true?EXTRA_SVC:[0x180a]);blog("Opening the device picker ("+(wide===true?"long":"short")+" list, "+svcList.length+" services)…");const pk1=setTimeout(()=>blog("Still waiting for the device list… ("+(wide===true?"long":"short")+" list)"),8000);try{dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:svcList})}finally{clearTimeout(pk1)}
     blog("Picked: "+(dev.name||"(no name)")+" id "+String(dev.id).slice(0,8));
     dev.addEventListener("gattserverdisconnected",()=>{running=false;setStatus("Adapter disconnected.","err");ui(false)});
     setStatus("Connecting to "+(dev.name||"adapter")+"…");
@@ -928,8 +929,8 @@ async function connect(){
     running=false;const m=String(e&&e.message||e);blog("ERROR "+(e&&e.name)+": "+m);setStatus(/permissions policy|not allowed|SecurityError|disallowed/i.test(m+" "+(e&&e.name))?"Bluetooth is blocked on this page (it is inside another page that does not allow it). Open the page's own link directly in Bluefy.":m,"err");ui(false);
   }
 }
-function ui(on){$("connect").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=connect;$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 209.");
+function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 210.");
 $("disconnect").onclick=()=>{running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
