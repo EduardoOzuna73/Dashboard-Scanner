@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 210</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 211</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -788,6 +788,7 @@ const LAYOUTS=[
  ["49535343-fe7d-4ae5-8fa9-9fafd205e455","49535343-1e4d-4bd9-ba61-23c647249616","49535343-8841-43f4-a8d4-ecbe34729bb3"]
 ];
 const EXTRA_SVC=[0xffe0,0xfff0,0xffd0,0xffb0,0xffa0,0xff00,0xfee0,0xae00,0xae30,0xfe00,0x18f0,0x1800,0x1801,0x180a,0xfef0,0xff10,0xff12,0xffc0,0xffe5,0xffd5,0xffc1];
+const FU=u=>typeof u==="number"?"0000"+u.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb":String(u).toLowerCase();
 let dev=null,wch=null,buf="",waiter=null,running=false,busy=Promise.resolve();
 const dec=new TextDecoder(),enc=new TextEncoder();
 
@@ -880,12 +881,12 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  blog("Connect tapped. Version 210. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  blog("Connect tapped. Version 211. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
     setStatus("Choose your adapter from the list…");
-    const svcList=LAYOUTS.map(l=>l[0]).concat(wide===true?EXTRA_SVC:[0x180a]);blog("Opening the device picker ("+(wide===true?"long":"short")+" list, "+svcList.length+" services)…");const pk1=setTimeout(()=>blog("Still waiting for the device list… ("+(wide===true?"long":"short")+" list)"),8000);try{dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:svcList})}finally{clearTimeout(pk1)}
+    const svcList=[...new Set(LAYOUTS.map(l=>l[0]).concat(wide===true?EXTRA_SVC:[0x180a]).map(FU))];blog("Opening the device picker ("+(wide===true?"long":"short")+" list, "+svcList.length+" services)…");const pk1=setTimeout(()=>blog("Still waiting for the device list… ("+(wide===true?"long":"short")+" list)"),8000);try{dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:svcList})}finally{clearTimeout(pk1)}
     blog("Picked: "+(dev.name||"(no name)")+" id "+String(dev.id).slice(0,8));
     dev.addEventListener("gattserverdisconnected",()=>{running=false;setStatus("Adapter disconnected.","err");ui(false)});
     setStatus("Connecting to "+(dev.name||"adapter")+"…");
@@ -899,8 +900,8 @@ async function connect(ev,wide){
     let found=false;
     for(const [s,n,w] of LAYOUTS){
       try{
-        const svcs=await srv.getPrimaryService(s);
-        const nc=await svcs.getCharacteristic(n);wch=await svcs.getCharacteristic(w);wch._nr=false;
+        const svcs=await srv.getPrimaryService(FU(s));
+        const nc=await svcs.getCharacteristic(FU(n));wch=await svcs.getCharacteristic(FU(w));wch._nr=false;
         await nc.startNotifications();nc.addEventListener("characteristicvaluechanged",onData);
         found=true;break;
       }catch(e){}
@@ -926,11 +927,11 @@ async function connect(ev,wide){
     try{await readVehicle()}catch(e){}
     ui(true);running=true;unsupported.clear();resetNA();loop();
   }catch(e){
-    running=false;const m=String(e&&e.message||e);blog("ERROR "+(e&&e.name)+": "+m);setStatus(/permissions policy|not allowed|SecurityError|disallowed/i.test(m+" "+(e&&e.name))?"Bluetooth is blocked on this page (it is inside another page that does not allow it). Open the page's own link directly in Bluefy.":m,"err");ui(false);
+    running=false;const m=String(e&&e.message||e);blog("ERROR name="+(e&&e.name)+" text="+m+" raw="+(typeof e)+":"+String(e));setStatus(/permissions policy|not allowed|SecurityError|disallowed/i.test(m+" "+(e&&e.name))?"Bluetooth is blocked on this page (it is inside another page that does not allow it). Open the page's own link directly in Bluefy.":m,"err");ui(false);
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 210.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 211.");
 $("disconnect").onclick=()=>{running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
