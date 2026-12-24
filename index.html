@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 208</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 209</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -457,6 +457,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
   <button id="cvBtn" type="button">My vehicles</button>
 </div>
 <div id="cvPanel" style="display:none"></div>
+<div id="blogw" style="margin:4px 0"><button type="button" id="blogBtn" style="font-size:12px;padding:4px 8px">Show connection log</button><pre id="blog" style="display:none;white-space:pre-wrap;word-break:break-word;font-size:12px;background:#111;color:#9f9;padding:8px;border-radius:6px;max-height:260px;overflow:auto;margin:6px 0 0"></pre></div>
 <div id="status">Not connected. Plug the adapter into the OBD-II port, turn the key to ON, then tap Connect.</div>
 <div id="veh" class="veh"><div><span class="k">VIN</span><b id="vVin">—</b></div><div><span class="k">Make</span><b id="vMake">—</b></div><div><span class="k">Model</span><input type="text" id="vModel" placeholder="Model" autocomplete="off"></div><div><span class="k">Year</span><b id="vYear">—</b></div><div><span class="k">Engine</span><input type="text" id="vEngine" placeholder="Engine" autocomplete="off"></div><div class="vnote" id="vNote">Connect to read the VIN.</div></div>
 
@@ -772,7 +773,9 @@ function cvNote(c){return "Vehicle you added: "+c.name+" ("+(CV_BODY[c.body]||"v
 
 function showNote(){const c=cvCur();svc.textContent=c?cvNote(c):NOTES[profile.value]}
 profile.addEventListener("change",showNote);showNote();
-function setStatus(t,c){statusEl.textContent=t;statusEl.className=c||""}
+const BL=[];function blog(m){try{const d=new Date(),t=d.toTimeString().slice(0,8);BL.push(t+" "+m);if(BL.length>80)BL.shift();const e=document.getElementById("blog");if(e){e.textContent=BL.join("\n");e.scrollTop=e.scrollHeight}}catch(x){}}
+if(typeof window!=="undefined"&&window.addEventListener){window.addEventListener("error",ev=>blog("PAGE ERROR: "+(ev.message||ev)));window.addEventListener("unhandledrejection",ev=>blog("PROMISE ERROR: "+String(ev.reason&&ev.reason.message||ev.reason)));}
+function setStatus(t,c){statusEl.textContent=t;statusEl.className=c||"";blog(t)}
 
 // Known BLE serial layouts used by OBD adapters: [service, notify/read char, write char]
 const LAYOUTS=[
@@ -876,17 +879,19 @@ async function loop(){
   }
 }
 async function connect(){
+  blog("Connect tapped. Version 209. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
     setStatus("Choose your adapter from the list…");
-    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:LAYOUTS.map(l=>l[0]).concat(EXTRA_SVC)});
+    blog("Opening the device picker…");dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:LAYOUTS.map(l=>l[0]).concat(EXTRA_SVC)});
+    blog("Picked: "+(dev.name||"(no name)")+" id "+String(dev.id).slice(0,8));
     dev.addEventListener("gattserverdisconnected",()=>{running=false;setStatus("Adapter disconnected.","err");ui(false)});
     setStatus("Connecting to "+(dev.name||"adapter")+"…");
     let srv=null,lastErr=null;
     for(let at=1;at<=3&&!srv;at++){
       try{setStatus("Connecting to "+(dev.name||"adapter")+" (try "+at+" of 3)…");srv=await Promise.race([dev.gatt.connect(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("The adapter did not answer in 15 seconds")),15000))])}
-      catch(e){lastErr=e;try{dev.gatt.disconnect()}catch(x){}await new Promise(r=>setTimeout(r,1200))}
+      catch(e){lastErr=e;blog("gatt.connect failed (try "+at+"): "+(e&&e.name)+" "+(e&&e.message));try{dev.gatt.disconnect()}catch(x){}await new Promise(r=>setTimeout(r,1200))}
     }
     if(!srv)throw new Error("Could not open a connection to "+(dev.name||"the adapter")+" ("+String(lastErr&&lastErr.message||lastErr)+"). Unplug the adapter for 10 seconds, plug it in with the key ON, make sure no other phone or app is connected to it, hold the iPad close, and try again.");
     setStatus("Connected to the adapter. Looking for its data channel…");
@@ -920,11 +925,11 @@ async function connect(){
     try{await readVehicle()}catch(e){}
     ui(true);running=true;unsupported.clear();resetNA();loop();
   }catch(e){
-    running=false;const m=String(e&&e.message||e);setStatus(/permissions policy|not allowed|SecurityError|disallowed/i.test(m+" "+(e&&e.name))?"Bluetooth is blocked on this page (it is inside another page that does not allow it). Open the page's own link directly in Bluefy.":m,"err");ui(false);
+    running=false;const m=String(e&&e.message||e);blog("ERROR "+(e&&e.name)+": "+m);setStatus(/permissions policy|not allowed|SecurityError|disallowed/i.test(m+" "+(e&&e.name))?"Bluetooth is blocked on this page (it is inside another page that does not allow it). Open the page's own link directly in Bluefy.":m,"err");ui(false);
   }
 }
 function ui(on){$("connect").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=connect;
+$("connect").onclick=connect;$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 209.");
 $("disconnect").onclick=()=>{running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
