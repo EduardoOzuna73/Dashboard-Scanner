@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 211</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 212</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -460,6 +460,13 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <div id="cvPanel" style="display:none"></div>
 <div id="blogw" style="margin:4px 0"><button type="button" id="blogBtn" style="font-size:12px;padding:4px 8px">Show connection log</button><pre id="blog" style="display:none;white-space:pre-wrap;word-break:break-word;font-size:12px;background:#111;color:#9f9;padding:8px;border-radius:6px;max-height:260px;overflow:auto;margin:6px 0 0"></pre></div>
 <div id="status">Not connected. Plug the adapter into the OBD-II port, turn the key to ON, then tap Connect.</div>
+<details id="j19" style="margin:8px 0;background:#0e1620;border:1px solid #2a3a4a;border-radius:10px;padding:8px 10px"><summary style="font-weight:800;cursor:pointer">Heavy truck (J1939) · listen only</summary>
+<p class="note">For semis and heavy trucks (Cummins, Detroit, Paccar, Volvo…) that talk J1939 on the round 9-pin port. This only <b>listens</b> to what the truck already broadcasts. It sends nothing to the truck and cannot clear codes. Park the truck and use it while stopped.</p>
+<div class="row"><button type="button" id="jGo" class="p">Connect heavy truck</button><button type="button" id="jDemo">Demo (fake data)</button><button type="button" id="jStop">Stop</button></div>
+<div id="jInfo" class="note" style="margin:6px 0"></div>
+<div id="jGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px"></div>
+<div id="jDtc" style="margin-top:8px"></div>
+</details>
 <div id="veh" class="veh"><div><span class="k">VIN</span><b id="vVin">—</b></div><div><span class="k">Make</span><b id="vMake">—</b></div><div><span class="k">Model</span><input type="text" id="vModel" placeholder="Model" autocomplete="off"></div><div><span class="k">Year</span><b id="vYear">—</b></div><div><span class="k">Engine</span><input type="text" id="vEngine" placeholder="Engine" autocomplete="off"></div><div class="vnote" id="vNote">Connect to read the VIN.</div></div>
 
 <div class="tabs" role="tablist"><button role="tab" id="tabM" aria-selected="false">☰ Find</button><button role="tab" id="tabL" aria-selected="true">Live data</button><button role="tab" id="tabS" aria-selected="false">Service</button><button role="tab" id="tabE" aria-selected="false">Economy</button><button role="tab" id="tabC" aria-selected="false">CANbus</button><button role="tab" id="tabT" aria-selected="false">Tests</button></div>
@@ -793,6 +800,7 @@ let dev=null,wch=null,buf="",waiter=null,running=false,busy=Promise.resolve();
 const dec=new TextDecoder(),enc=new TextEncoder();
 
 function onData(e){
+  if(jMode){jIn(dec.decode(e.target.value));return}
   buf+=dec.decode(e.target.value);
   if(buf.includes(">")&&waiter){const r=buf;buf="";const w=waiter;waiter=null;w(r)}
 }
@@ -881,12 +889,12 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  blog("Connect tapped. Version 211. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 212. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
     setStatus("Choose your adapter from the list…");
-    const svcList=[...new Set(LAYOUTS.map(l=>l[0]).concat(wide===true?EXTRA_SVC:[0x180a]).map(FU))];blog("Opening the device picker ("+(wide===true?"long":"short")+" list, "+svcList.length+" services)…");const pk1=setTimeout(()=>blog("Still waiting for the device list… ("+(wide===true?"long":"short")+" list)"),8000);try{dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:svcList})}finally{clearTimeout(pk1)}
+    const svcList=[...new Set(LAYOUTS.map(l=>l[0]).concat(WIDE?EXTRA_SVC:[0x180a]).map(FU))];blog("Opening the device picker ("+(WIDE?"long":"short")+" list, "+svcList.length+" services)…");const pk1=setTimeout(()=>blog("Still waiting for the device list… ("+(WIDE?"long":"short")+" list)"),8000);try{dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:svcList})}finally{clearTimeout(pk1)}
     blog("Picked: "+(dev.name||"(no name)")+" id "+String(dev.id).slice(0,8));
     dev.addEventListener("gattserverdisconnected",()=>{running=false;setStatus("Adapter disconnected.","err");ui(false)});
     setStatus("Connecting to "+(dev.name||"adapter")+"…");
@@ -920,6 +928,7 @@ async function connect(ev,wide){
       }catch(e){}
     }
     if(!found)throw new Error("Connected, but I could not find this adapter's data channel. Services seen: "+(seen.join("; ")||"none")+". Send me this whole line and I will add support for it.");
+    if(wide==="j"){await jStart();return}
     for(const c of ["ATZ","ATE0","ATL0","ATS0","ATH0","ATSP0"])await send(c,6000);
     const t=await send("0100",12000);
     if(/UNABLE|ERROR/.test(t))throw new Error("Adapter connected, but the truck didn't answer. Turn the key to ON and try again.");
@@ -931,8 +940,8 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 211.");
-$("disconnect").onclick=()=>{running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 212.");
+$("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
   const L="PCBU",out=[];
@@ -957,6 +966,119 @@ $("clearDtc").onclick=async()=>{
   try{await send("04",8000);$("dtc").textContent="Clear command sent. Read codes again to confirm."}
   catch(e){$("dtc").textContent=e.message}
 };
+
+
+// ---- Heavy truck (J1939), listen only ----
+let jMode=false,jBuf="",jN=0,jFull=0,jTm=null,jDemoTm=null,jDemo=false;
+const jV={},jDM1={},jBam={};
+async function wrRaw(str){const bytes=enc.encode(str);for(let i=0;i<bytes.length;i+=20){const ch=bytes.slice(i,i+20);if(wch._nr&&wch.writeValueWithoutResponse)await wch.writeValueWithoutResponse(ch);else await wch.writeValue(ch)}}
+function jIn(t){jBuf+=t;const ls=jBuf.split(/[\r\n]+/);jBuf=ls.pop();if(jBuf.length>200)jBuf="";for(const l of ls)jLine(l)}
+function jLine(l){
+  l=l.trim();if(!l)return;
+  if(/BUFFER FULL/i.test(l)){jFull++;return}
+  if(!/^[0-9A-Fa-f ]+$/.test(l))return;
+  const h=l.replace(/ /g,"").toUpperCase();
+  if(h.length<8||h.length>24||h.length%2)return;
+  const id=parseInt(h.slice(0,8),16);if(!(id>=0&&id<=0x1FFFFFFF))return;
+  const d=[];for(let i=8;i<h.length;i+=2)d.push(parseInt(h.substr(i,2),16));
+  jN++;
+  const pf=(id>>>16)&255,ps=(id>>>8)&255,sa=id&255,dp=(id>>>24)&1;
+  const pgn=(dp<<16)|(pf<<8)|(pf>=240?ps:0);
+  try{jDecode(pgn,sa,d)}catch(e){}
+}
+function jSet(k,v){if(v!=null&&isFinite(v))jV[k]={v:v,t:Date.now()}}
+function jDecode(pgn,sa,d){
+  const A=i=>d.length>i&&d[i]<0xFB?d[i]:null;
+  const W=i=>d.length>i+1&&(d[i]|d[i+1]<<8)<0xFB00?(d[i]|d[i+1]<<8):null;
+  const L=i=>d.length>i+3&&!(d[i]==255&&d[i+1]==255&&d[i+2]==255&&d[i+3]==255)?(d[i]|d[i+1]<<8|d[i+2]<<16)+d[i+3]*16777216:null;
+  const m=(x,f)=>x==null?null:f(x);
+  if(pgn===61444&&sa===0){jSet("rpm",m(W(3),x=>x*0.125));jSet("torque",m(A(2),x=>x-125))}
+  else if(pgn===61443&&sa===0){jSet("pedal",m(A(1),x=>x*0.4));jSet("load",A(2))}
+  else if(pgn===65262&&sa===0){jSet("ect",m(A(0),x=>(x-40)*9/5+32));jSet("oilT",m(W(2),x=>(x*0.03125-273)*9/5+32))}
+  else if(pgn===65263&&sa===0){jSet("oilP",m(A(3),x=>x*4*0.145038));jSet("fuelP",m(A(0),x=>x*4*0.145038));jSet("cool",m(A(7),x=>x*0.4))}
+  else if(pgn===65265){jSet("speed",m(W(1),x=>x/256*0.621371))}
+  else if(pgn===65266&&sa===0){jSet("fuelRate",m(W(0),x=>x*0.05*0.264172));jSet("mpg",m(W(2),x=>x/512*2.35215))}
+  else if(pgn===65270&&sa===0){jSet("boost",m(A(1),x=>x*2*0.145038));jSet("intT",m(A(2),x=>(x-40)*9/5+32))}
+  else if(pgn===65271){jSet("batt",m(W(4),x=>x*0.05))}
+  else if(pgn===65253&&sa===0){jSet("hours",m(L(0),x=>x*0.05))}
+  else if(pgn===65248){jSet("odo",m(L(4),x=>x*0.125*0.621371))}
+  else if(pgn===65110){jSet("def",m(A(0),x=>x*0.4))}
+  else if(pgn===65226){jDM1p(sa,d)}
+  else if(pgn===60416&&d[0]===32){jBam[sa]={pgn:d[5]|d[6]<<8|d[7]<<16,size:d[1]|d[2]<<8,n:d[3],data:[]}}
+  else if(pgn===60160&&jBam[sa]){const b=jBam[sa],q=d[0];for(let i=1;i<8;i++)b.data[(q-1)*7+i-1]=d[i];if(q===b.n){const full=b.data.slice(0,b.size);delete jBam[sa];if(b.pgn===65226)jDM1p(sa,full)}}
+}
+function jDM1p(sa,d){
+  if(d.length<2)return;
+  const lamps=d[0],L={protect:(lamps>>6)&3,amber:(lamps>>4)&3,red:(lamps>>2)&3,mil:lamps&3};
+  const dtc=[];
+  for(let i=2;i+3<d.length;i+=4){
+    const spn=d[i]|d[i+1]<<8|((d[i+2]>>5)&7)<<16,fmi=d[i+2]&31,oc=d[i+3]&127;
+    if(spn===0&&fmi===0)continue;if(spn===0x7FFFF)continue;
+    dtc.push({spn,fmi,oc});
+  }
+  jDM1[sa]={t:Date.now(),L,dtc};
+}
+const J_FMI={0:"reading too high (most severe)",1:"reading too low (most severe)",2:"erratic or wrong data",3:"voltage too high or shorted high",4:"voltage too low or shorted low",5:"open circuit or current too low",6:"grounded or current too high",7:"part not responding",8:"abnormal frequency",9:"abnormal update rate",10:"abnormal rate of change",11:"cause not known",12:"bad module or device",13:"out of calibration",14:"special instructions",15:"reading too high (least severe)",16:"reading too high (moderate)",17:"reading too low (least severe)",18:"reading too low (moderate)",19:"data network error",20:"data drifted high",21:"data drifted low",31:"condition exists"};
+const J_SPN={84:"Vehicle speed",91:"Accelerator pedal",94:"Fuel delivery pressure",100:"Oil pressure",102:"Boost pressure",105:"Intake manifold temperature",108:"Barometric pressure",110:"Coolant temperature",111:"Coolant level",168:"Battery voltage",171:"Ambient air temperature",174:"Fuel temperature",175:"Oil temperature",190:"Engine speed",183:"Fuel rate",1761:"DEF tank level"};
+const J_SA={0:"Engine",3:"Transmission",11:"Brakes",15:"Retarder",23:"Instrument cluster",33:"Body controller"};
+const J_TILES=[["rpm","RPM",0,""],["speed","Speed",0," mph"],["ect","Coolant",0," °F"],["oilP","Oil pressure",0," psi"],["oilT","Oil temp",0," °F"],["boost","Boost",1," psi"],["intT","Intake air",0," °F"],["load","Engine load",0," %"],["pedal","Pedal",0," %"],["torque","Torque",0," %"],["fuelRate","Fuel rate",1," gal/h"],["mpg","Fuel economy",1," mpg"],["batt","Battery",1," V"],["def","DEF level",0," %"],["cool","Coolant level",0," %"],["hours","Engine hours",1," h"],["odo","Odometer",0," mi"]];
+function jRender(){
+  const g=$("jGrid");if(!g)return;const now=Date.now();let h="";
+  for(const [k,n,dp,u] of J_TILES){const o=jV[k],ok=o&&now-o.t<6000;h+='<div style="background:#111b24;border-radius:8px;padding:6px 8px"><div style="font-size:11px;color:#8a949c">'+n+'</div><div style="font-size:20px;font-weight:800;color:'+(ok?"#e8eef2":"#55606a")+'">'+(ok?(k==="rpm"||dp===0?Math.round(o.v):o.v.toFixed(dp))+'<span style="font-size:12px;font-weight:600">'+u+'</span>':"—")+'</div></div>'}
+  g.innerHTML=h;
+  let t="",any=false;
+  for(const sa of Object.keys(jDM1)){const o=jDM1[sa];any=true;const nm=J_SA[sa]||("Module "+sa);const lp=[o.L.mil===1?"check engine":"",o.L.amber===1?"amber warning":"",o.L.red===1?"RED STOP":"",o.L.protect===1?"protect":""].filter(Boolean).join(", ");
+    t+='<div style="margin:4px 0"><b>'+nm+'</b> · '+(o.dtc.length?o.dtc.length+" active fault"+(o.dtc.length>1?"s":""):"no active faults")+(lp?" · lamps: "+lp:"")+'</div>';
+    for(const c of o.dtc)t+='<div style="margin:2px 0 2px 12px;font-size:13px">SPN '+c.spn+(J_SPN[c.spn]?" ("+J_SPN[c.spn]+")":"")+" · FMI "+c.fmi+(J_FMI[c.fmi]?" ("+J_FMI[c.fmi]+")":"")+" · seen "+c.oc+"×</div>"}
+  if(!any)t='<div class="note">Fault codes appear here once the truck broadcasts them (about once a second). Nothing yet.</div>';
+  else t+='<div class="note">Look up SPN numbers in your engine maker\'s fault code list for the full meaning. Codes are only shown, never cleared.</div>';
+  $("jDtc").innerHTML=t;
+  $("jInfo").textContent=(jDemo?"DEMO: these are fake numbers, not your truck. ":"")+(jMode?"Frames heard: "+jN+(jFull?" · adapter overloaded "+jFull+"× (some data skipped)":""):"Not listening.");
+}
+function jDone(){clearInterval(jTm);jTm=null;clearInterval(jDemoTm);jDemoTm=null;jRender()}
+function jReset(){for(const k in jV)delete jV[k];for(const k in jDM1)delete jDM1[k];for(const k in jBam)delete jBam[k];jN=0;jFull=0;jBuf=""}
+function jWait(ms,until){return new Promise(r=>{const t0=Date.now(),iv=setInterval(()=>{if((until&&until())||Date.now()-t0>=ms){clearInterval(iv);r()}},150)})}
+async function jStart(){
+  jReset();jDemo=false;
+  $("j19").open=true;
+  for(const c of ["ATZ","ATE0","ATL0","ATS0","ATH1","ATCAF0"]){try{await send(c,6000)}catch(e){blog("J1939 init "+c+": "+e.message)}}
+  let ok=false,used="";
+  for(const [pr,nm] of [["A","250 kbps J1939"],["7","500 kbps, 29-bit"]]){
+    let r="";try{r=await send("ATSP"+pr,4000)}catch(e){}
+    blog("ATSP"+pr+" -> "+String(r).slice(0,30));
+    if(pr==="A")try{await send("ATJHF0",3000)}catch(e){}
+    jN=0;jFull=0;jBuf="";jMode=true;
+    setStatus("Listening on the truck's data wires ("+nm+")… keep the key ON.");
+    try{await wrRaw("ATMA\r")}catch(e){blog("ATMA write failed "+e.message)}
+    await jWait(7000,()=>jN>25);
+    if(jN>25){ok=true;used=nm;break}
+    try{await wrRaw("\r")}catch(e){}
+    await jWait(700);jMode=false;buf="";
+  }
+  if(!ok){
+    jMode=false;buf="";
+    setStatus("Connected to the adapter, but I hear nothing from the truck's J1939 wires. Check that the adapter is plugged into the truck's data port with the key ON. This adapter may also not support J1939 (a standard 16-pin OBD-II adapter often can't read the 9-pin truck port without a J1939 cable or adapter). Tap Show connection log and send me the last lines.","err");
+    return;
+  }
+  dev.addEventListener("gattserverdisconnected",()=>{jMode=false;jDone()});
+  $("disconnect").disabled=false;
+  setStatus("Heavy truck connected ("+used+"). Listening only; nothing is sent to the truck.","ok");
+  clearInterval(jTm);jTm=setInterval(jRender,500);jRender();
+}
+function jMk(pgn,sa,bytes){const pf=(pgn>>8)&255,ps=pgn&255,id=(6<<26)|(((pgn>>16)&1)<<24)|(pf<<16)|((pf>=240?ps:255)<<8)|sa;return id.toString(16).toUpperCase().padStart(8,"0")+bytes.map(b=>(b&255).toString(16).toUpperCase().padStart(2,"0")).join("")}
+function jDemoGo(){
+  if(jMode)return;
+  jReset();jDemo=true;jMode=false;$("j19").open=true;clearInterval(jDemoTm);clearInterval(jTm);let k=0;
+  jDemoTm=setInterval(()=>{
+    k++;const rpm=Math.round((650+Math.sin(k/50)*40)/0.125),w=x=>[x&255,(x>>8)&255],hr=246900;
+    const L=[jMk(61444,0,[0,0,150,...w(rpm),0,0,0]),jMk(65262,0,[128,0,...w(Math.round((273+105)/0.03125)),0,0,0,0]),jMk(65263,0,[40,0,0,38,0,0,0,200]),jMk(65265,0,[0,0,0,0,0,0,0,0]),jMk(65266,0,[...w(24),0,0,0,0,0,0]),jMk(65270,0,[0,12,80,0,0,0,0,0]),jMk(65271,0,[0,0,0,0,...w(276),0,0]),jMk(65253,0,[hr&255,(hr>>8)&255,(hr>>16)&255,(hr>>24)&255,0,0,0,0]),jMk(65110,0,[200,0,0,0,0,0,0,0])];
+    if(k%10===1){L.push("18ECFF00 20 0A 00 02 FF CA FE 00");L.push("18EBFF00 01 10 FF B3 0C 00 03 6E");L.push("18EBFF00 02 00 03 01 FF FF FF FF")}
+    for(const l of L)jLine(l.replace(/ /g,""))
+  },100);
+  jTm=setInterval(jRender,500);jRender();
+}
+$("jGo").onclick=ev=>connect(ev,"j");$("jDemo").onclick=jDemoGo;
+$("jStop").onclick=()=>{if(jDemoTm){jDemo=false;jDone();return}$("disconnect").click()};
 
 // ---- Tabs ----
 function tab(n){
