@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 207</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 208</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -779,8 +779,11 @@ const LAYOUTS=[
  [0xfff0,0xfff1,0xfff2],
  [0x18f0,0x2af0,0x2af1],
  [0xffe0,0xffe1,0xffe1],
- ["e7810a71-73ae-499d-8c15-faa9aef0c3f2","bef8d6c9-9c21-4c9e-b632-bd58c1009f9f","bef8d6c9-9c21-4c9e-b632-bd58c1009f9f"]
+ ["e7810a71-73ae-499d-8c15-faa9aef0c3f2","bef8d6c9-9c21-4c9e-b632-bd58c1009f9f","bef8d6c9-9c21-4c9e-b632-bd58c1009f9f"],
+ ["6e400001-b5a3-f393-e0a9-e50e24dcca9e","6e400003-b5a3-f393-e0a9-e50e24dcca9e","6e400002-b5a3-f393-e0a9-e50e24dcca9e"],
+ ["49535343-fe7d-4ae5-8fa9-9fafd205e455","49535343-1e4d-4bd9-ba61-23c647249616","49535343-8841-43f4-a8d4-ecbe34729bb3"]
 ];
+const EXTRA_SVC=[0xffe0,0xfff0,0xffd0,0xffb0,0xffa0,0xff00,0xfee0,0xae00,0xae30,0xfe00,0x18f0,0x1800,0x1801,0x180a,0xfef0,0xff10,0xff12,0xffc0,0xffe5,0xffd5,0xffc1];
 let dev=null,wch=null,buf="",waiter=null,running=false,busy=Promise.resolve();
 const dec=new TextDecoder(),enc=new TextEncoder();
 
@@ -794,7 +797,7 @@ function send(cmd,ms=4000){
     const t=setTimeout(()=>{waiter=null;rej(new Error("No reply to "+cmd))},ms);
     waiter=r=>{clearTimeout(t);res(r.replace(/>/g,"").trim())};
     const bytes=enc.encode(cmd+"\r");
-    (async()=>{for(let i=0;i<bytes.length;i+=20){await wch.writeValue(bytes.slice(i,i+20))}})().catch(rej);
+    (async()=>{for(let i=0;i<bytes.length;i+=20){const ch=bytes.slice(i,i+20);if(wch._nr&&wch.writeValueWithoutResponse)await wch.writeValueWithoutResponse(ch);else await wch.writeValue(ch)}})().catch(rej);
   });
   busy=busy.then(run,run);return busy;
 }
@@ -877,20 +880,39 @@ async function connect(){
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
     setStatus("Choose your adapter from the list…");
-    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:LAYOUTS.map(l=>l[0])});
+    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:LAYOUTS.map(l=>l[0]).concat(EXTRA_SVC)});
     dev.addEventListener("gattserverdisconnected",()=>{running=false;setStatus("Adapter disconnected.","err");ui(false)});
     setStatus("Connecting to "+(dev.name||"adapter")+"…");
-    const srv=await dev.gatt.connect();
+    let srv=null,lastErr=null;
+    for(let at=1;at<=3&&!srv;at++){
+      try{setStatus("Connecting to "+(dev.name||"adapter")+" (try "+at+" of 3)…");srv=await Promise.race([dev.gatt.connect(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("The adapter did not answer in 15 seconds")),15000))])}
+      catch(e){lastErr=e;try{dev.gatt.disconnect()}catch(x){}await new Promise(r=>setTimeout(r,1200))}
+    }
+    if(!srv)throw new Error("Could not open a connection to "+(dev.name||"the adapter")+" ("+String(lastErr&&lastErr.message||lastErr)+"). Unplug the adapter for 10 seconds, plug it in with the key ON, make sure no other phone or app is connected to it, hold the iPad close, and try again.");
+    setStatus("Connected to the adapter. Looking for its data channel…");
     let found=false;
     for(const [s,n,w] of LAYOUTS){
       try{
         const svcs=await srv.getPrimaryService(s);
-        const nc=await svcs.getCharacteristic(n);wch=await svcs.getCharacteristic(w);
+        const nc=await svcs.getCharacteristic(n);wch=await svcs.getCharacteristic(w);wch._nr=false;
         await nc.startNotifications();nc.addEventListener("characteristicvaluechanged",onData);
         found=true;break;
       }catch(e){}
     }
-    if(!found)throw new Error("This adapter isn't a supported Bluetooth LE type.");
+    const seen=[];
+    if(!found){
+      try{
+        const all=await srv.getPrimaryServices();
+        for(const sv of all){
+          const cs=await sv.getCharacteristics().catch(()=>[]);const short=u=>/^0000[0-9a-f]{4}-0000-1000-8000-00805f9b34fb$/i.test(u)?u.slice(4,8):u;
+          seen.push(short(sv.uuid)+" ["+cs.map(c=>short(c.uuid)+":"+Object.keys(c.properties).filter(k=>c.properties[k]).join("/")).join(", ")+"]");
+          if(found)continue;
+          const nc=cs.find(c=>c.properties.notify||c.properties.indicate),wc=cs.find(c=>c.properties.write||c.properties.writeWithoutResponse);
+          if(nc&&wc){try{await nc.startNotifications();nc.addEventListener("characteristicvaluechanged",onData);wch=wc;wch._nr=!wc.properties.write;found=true}catch(e){}}
+        }
+      }catch(e){}
+    }
+    if(!found)throw new Error("Connected, but I could not find this adapter's data channel. Services seen: "+(seen.join("; ")||"none")+". Send me this whole line and I will add support for it.");
     for(const c of ["ATZ","ATE0","ATL0","ATS0","ATH0","ATSP0"])await send(c,6000);
     const t=await send("0100",12000);
     if(/UNABLE|ERROR/.test(t))throw new Error("Adapter connected, but the truck didn't answer. Turn the key to ON and try again.");
