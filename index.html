@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 212</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 213</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -466,6 +466,11 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <div id="jInfo" class="note" style="margin:6px 0"></div>
 <div id="jGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px"></div>
 <div id="jDtc" style="margin-top:8px"></div>
+</details>
+<details id="ms" style="margin:8px 0;background:#0e1620;border:1px solid #2a3a4a;border-radius:10px;padding:8px 10px"><summary style="font-weight:800;cursor:pointer">Module scan · read stored faults (read only)</summary>
+<p class="note">Finds the other computers in the car (airbag, ABS, body, and so on) and reads the fault codes they have stored. Airbag codes are usually <b>B-codes</b>. This <b>only reads</b>. It does not clear anything and sends nothing that tests or fires airbags. Connect with the normal <b>Connect adapter</b> button first, key ON, car parked. Works on most cars from about 2008 on (11-bit CAN). The scan takes 1–2 minutes.</p>
+<div class="row"><button type="button" id="msGo" class="p">1. Scan for modules</button><button type="button" id="msRd">2. Read faults</button><button type="button" id="msStop">Stop</button></div>
+<pre id="msOut" style="white-space:pre-wrap;word-break:break-word;font-size:13px;background:#111;color:#cfe;padding:8px;border-radius:6px;margin:6px 0 0;max-height:320px;overflow:auto">Not started.</pre>
 </details>
 <div id="veh" class="veh"><div><span class="k">VIN</span><b id="vVin">—</b></div><div><span class="k">Make</span><b id="vMake">—</b></div><div><span class="k">Model</span><input type="text" id="vModel" placeholder="Model" autocomplete="off"></div><div><span class="k">Year</span><b id="vYear">—</b></div><div><span class="k">Engine</span><input type="text" id="vEngine" placeholder="Engine" autocomplete="off"></div><div class="vnote" id="vNote">Connect to read the VIN.</div></div>
 
@@ -873,12 +878,12 @@ async function fastLane(){
 async function loop(){
   while(running){
     while(paused&&running)await new Promise(r=>setTimeout(r,150));
-    cyc++;
+    cyc++;let sentN=0;
     for(const [pid,id,fn,dp,bar,max] of PIDS){
       if(!running)return;
       while(paused&&running)await new Promise(r=>setTimeout(r,150));
       if(unsupported.has(pid)||(SLOW.has(pid)&&cyc%4!==1)){continue}
-      try{
+      sentN++;try{
         const r=await send("01"+pid,2500),d=parse(r,pid);
         if(!d){if(/NO DATA|UNABLE|ERROR|\?/.test(r)&&!got[id]){unsupported.add(pid);naFor(pid)}show(id,null,dp,bar,max)}
         else show(id,fn(d),dp,bar,max);
@@ -886,10 +891,11 @@ async function loop(){
       if(++fk%3===0)await fastLane();
     }
     if(cyc%4===2)await pollCustom();
+    if(!sentN){if(!window.__noLive){window.__noLive=1;setStatus("Connected, but this vehicle reports no standard OBD-II live data. If it is a heavy truck (semi), open Heavy truck (J1939) below the status line and use Connect heavy truck instead.","err")}await new Promise(r=>setTimeout(r,1000))}
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 212. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 213. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -940,7 +946,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 212.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 213.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -1079,6 +1085,60 @@ function jDemoGo(){
 }
 $("jGo").onclick=ev=>connect(ev,"j");$("jDemo").onclick=jDemoGo;
 $("jStop").onclick=()=>{if(jDemoTm){jDemo=false;jDone();return}$("disconnect").click()};
+
+
+// ---- Module scan (read only) ----
+let msBusy=false,msFound=[];
+function msOut(t){const e=$("msOut");if(e)e.textContent=t}
+const msHex=n=>n.toString(16).toUpperCase();
+async function msSetup(){paused=true;await send("ATI",3000).catch(()=>{});await new Promise(r=>setTimeout(r,500));for(const c of ["ATSP6","ATCAF1","ATH0","ATST20"])await send(c,4000).catch(()=>{})}
+async function msRestore(){for(const c of ["ATSH7DF","ATAR","ATST32","ATSP0"])await send(c,5000).catch(()=>{});paused=false}
+async function msScan(){
+  if(msBusy)return;
+  if(!running||!wch){msOut("Not connected. Tap Connect adapter first (key ON), then come back here.");return}
+  msBusy=true;msFound=[];
+  try{
+    await msSetup();
+    for(let a=0x700;a<=0x7E7&&msBusy;a++){if(a===0x7DF)continue;
+      msOut("Scanning address "+msHex(a)+"…  "+Math.round((a-0x700)/0xE7*100)+"%\nModules found so far: "+(msFound.map(m=>msHex(m.req)).join(", ")||"none"));
+      await send("ATSH"+msHex(a),2500).catch(()=>{});
+      await send("ATCRA"+msHex(a+8),2500).catch(()=>{});
+      const r=await send("3E00",2000).catch(()=>"");
+      const c=String(r).replace(/[^0-9A-Fa-f]/g,"").toUpperCase();
+      if(c.startsWith("7E00")||c.startsWith("7F3E"))msFound.push({req:a});
+    }
+  }finally{await msRestore();const stopped=!msBusy;msBusy=false;
+    msOut((stopped?"Stopped. ":"Scan done. ")+(msFound.length?"Modules that answered: "+msFound.map(m=>msHex(m.req)).join(", ")+".\nTap 2. Read faults.":"No module answered. This car may use a different network type or the adapter may not support it. Tap Show connection log and send me the last lines."))}
+}
+function msDtc(b){const L="PCBU"[(b[0]>>6)&3];return L+((b[0]>>4)&3)+(b[0]&15).toString(16).toUpperCase()+("0"+b[1].toString(16).toUpperCase()).slice(-2)}
+function msParse(r){
+  let ls=String(r).split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean);
+  if(ls.length>1&&/^[0-9A-F]{3}$/i.test(ls[0]))ls=ls.slice(1);
+  const h=ls.map(x=>x.replace(/^[0-9A-F]:\s*/i,"")).join("").replace(/[^0-9A-Fa-f]/g,"").toUpperCase();
+  if(/NODATA|UNABLE|CANERROR|BUSBUSY/.test(ls.join("").replace(/\s/g,"").toUpperCase()))return{err:"no answer"};
+  const k=h.indexOf("7F19");if(k===0)return{err:"refused (code "+h.slice(4,6)+")"};
+  const i=h.indexOf("5902");if(i<0)return{err:"unexpected reply: "+ls.join(" ").slice(0,40)};
+  const by=[];for(let j=i+6;j+1<h.length;j+=2)by.push(parseInt(h.substr(j,2),16));
+  const out=[];for(let j=0;j+3<by.length;j+=4)out.push({code:msDtc(by.slice(j,j+2)),ftb:("0"+by[j+2].toString(16).toUpperCase()).slice(-2),st:("0"+by[j+3].toString(16).toUpperCase()).slice(-2)});
+  return{dtc:out};
+}
+async function msRead(){
+  if(msBusy)return;
+  if(!running||!wch){msOut("Not connected. Tap Connect adapter first.");return}
+  if(!msFound.length){msOut("Run 1. Scan for modules first.");return}
+  msBusy=true;let txt="";
+  try{
+    await msSetup();
+    for(let n=0;n<msFound.length&&msBusy;n++){
+      const m=msFound[n];msOut("Reading module "+msHex(m.req)+"…\n"+txt);
+      await send("ATSH"+msHex(m.req),2500).catch(()=>{});await send("ATCRA"+msHex(m.req+8),2500).catch(()=>{});
+      const r=await send("1902FF",4000).catch(e=>"NO DATA"),p=msParse(r);
+      txt+="Module "+msHex(m.req)+": "+(p.err?p.err:(p.dtc.length?p.dtc.length+" stored code"+(p.dtc.length>1?"s":"")+": "+p.dtc.map(d=>d.code+"-"+d.ftb+" (status "+d.st+")").join(", "):"no stored codes"))+"\n";
+    }
+  }finally{await msRestore();msBusy=false;
+    msOut(txt+"\nB-codes are body/airbag, C chassis (ABS), P engine/transmission, U network. 'Status' tells if a code is active now or only stored. Nothing was cleared. Send me this text if you want help reading it.")}
+}
+$("msGo").onclick=msScan;$("msRd").onclick=msRead;$("msStop").onclick=()=>{msBusy=false};
 
 // ---- Tabs ----
 function tab(n){
