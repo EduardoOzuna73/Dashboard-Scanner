@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 223</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 224</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -804,7 +804,7 @@ const LAYOUTS=[
 const EXTRA_SVC=[0xffe0,0xfff0,0xffd0,0xffb0,0xffa0,0xff00,0xfee0,0xae00,0xae30,0xfe00,0x18f0,0x1800,0x1801,0x180a,0xfef0,0xff10,0xff12,0xffc0,0xffe5,0xffd5,0xffc1];
 const FU=u=>typeof u==="number"?"0000"+u.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb":String(u).toLowerCase();
 let dev=null,wch=null,buf="",waiter=null,running=false,busy=Promise.resolve();
-var lmMode=false,lmB="",lmN=0,lmCap=null,lmLive=false,lmBusy=false,lmAbort=false,lmLastHit=0,lmFr=0;
+var lmPollP=null,lmMode=false,lmB="",lmN=0,lmCap=null,lmLive=false,lmBusy=false,lmAbort=false,lmLastHit=0,lmFr=0;
 const dec=new TextDecoder(),enc=new TextEncoder();
 
 function onData(e){
@@ -900,7 +900,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 223. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 224. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -951,7 +951,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 223.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 224.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -4108,6 +4108,7 @@ async function lmStartLive(){
   const sg=lmLoad(),ids=[...new Set(Object.values(sg).map(g=>g.id))];
   if(!ids.length){lmMsg("Nothing learned yet. Pick a light and tap Learn this light.");return}
   if(lmLive||lmBusy)return;
+  if(Object.values(sg).some(g=>String(g.id).startsWith("TY:"))){lmLive=true;lmLastHit=Date.now();lmFr=0;lmPollP=lmPoll();lmMsg("Live: asking the car's modules, read only. A slow adapter can miss a fast flasher.");lmRender();return}
   lmBusy=true;lmRender();
   try{await lmOpen(ids.length===1?ids[0]:null);lmLive=true;lmLastHit=Date.now();lmFr=0;lmMsg("Live: the diagram follows the car. Nothing is sent to the car.")}
   catch(e){lmMsg("Could not start listening: "+e.message);try{await lmClose()}catch(x){}}
@@ -4115,8 +4116,10 @@ async function lmStartLive(){
 }
 async function lmStopLive(){
   if(!lmLive)return;
-  const sg=lmLoad();for(const d in sg){delete swVal[lmKey(d)]}delete swVal["brake pedal (from car signal)"];
-  await lmClose();lmMsg("Live listening stopped.");lmRender();
+  const sg=lmLoad();
+  if(lmPollP){lmLive=false;try{await lmPollP}catch(e){}lmPollP=null}else{await lmClose()}
+  for(const d in sg){delete swVal[lmKey(d)]}delete swVal["brake pedal (from car signal)"];
+  lmMsg("Live listening stopped.");lmRender();
 }
 var lmBad=[],lmDarkSet="";
 function lmDarkTick(){
@@ -4133,12 +4136,12 @@ function lmRender(){
   const el=$("lmList");if(!el)return;el.textContent="";
   const sg=lmLoad();
   for(const d in sg){const g=sg[d],row=document.createElement("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0;font:600 13px system-ui;color:#dfe6ea";
-    const t=document.createElement("span");t.textContent=d+": learned (message "+g.id+", byte "+(g.idx+1)+", bit "+g.bit+")";row.appendChild(t);
+    const t=document.createElement("span");t.textContent=d+": learned ("+(String(g.id).startsWith("TY:")?"module "+g.id.split(":")[1]+", item "+g.id.split(":")[2]:"message "+g.id)+", byte "+(g.idx+1)+", bit "+g.bit+")";row.appendChild(t);
     if(g.cands&&g.cands.length>1){const b=document.createElement("button");b.type="button";b.textContent="Try next signal";b.onclick=()=>{g.ci=(g.ci+1)%g.cands.length;const c=g.cands[g.ci];g.id=c[0];g.idx=c[1];g.bit=c[2];g.on=c[3];lmSave(sg);lmMsg(d+": switched to another signal ("+(g.ci+1)+" of "+g.cands.length+"). Test it again.");lmRender()};row.appendChild(b)}
     const f=document.createElement("button");f.type="button";f.textContent="Forget";f.onclick=async()=>{const was=lmLive;if(was)await lmStopLive();delete sg[d];lmSave(sg);lmRender();if(was&&Object.keys(sg).length)lmStartLive()};row.appendChild(f);
     el.appendChild(row)}
   const l=$("lmLearn"),lv=$("lmLiveBtn"),sp=$("lmStop");
-  if(l)l.disabled=lmBusy;if(sp)sp.disabled=!lmBusy;
+  if(l)l.disabled=lmBusy;if(sp)sp.disabled=!lmBusy;{const f=$("tyFind"),y=$("tyLearn");if(f)f.disabled=lmBusy;if(y)y.disabled=lmBusy}
   if(lv){lv.textContent=lmLive?"■ Stop live":"▶ Show lights live (listen only)";lv.disabled=lmBusy||(!lmLive&&!Object.keys(sg).length)}
 }
 function lmMount(parent){
@@ -4151,12 +4154,127 @@ function lmMount(parent){
   mk("lmLearn","Learn this light","p",()=>lmLearn(sel.value));
   mk("lmStop","Stop","",()=>{lmAbort=true});
   mk("lmLiveBtn","▶ Show lights live (listen only)","",()=>lmLive?lmStopLive():lmStartLive());
-  const v=document.createElement("label");v.style.cssText="font:600 12px system-ui;color:#9aa6af";v.innerHTML='<input type="checkbox" id="lmVoice" checked> Speak the steps';r.appendChild(v);
+  const r2=document.createElement("div");r2.style.cssText="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px";c.appendChild(r2);
+  {const t=document.createElement("div");t.style.cssText="width:100%;font:600 12px/1.45 system-ui;color:#9aa6af";t.textContent="Heard almost nothing (Toyota and other cars with a gateway)? Then ask the car's modules directly. Step 1 finds the modules and what they can report. Step 2 learns one light by watching which reading changes. It sends read requests only, nothing that changes the car. Step 1 takes a few minutes.";r2.appendChild(t);
+   const mk2=(id,txt,cls,fn)=>{const b=document.createElement("button");b.type="button";b.id=id;b.textContent=txt;if(cls)b.className=cls;b.onclick=fn;r2.appendChild(b)};
+   mk2("tyFind","1. Find modules","",()=>tyScan());mk2("tyLearn","2. Learn this light by asking","",()=>tyLearn(sel.value))}
+  const v=document.createElement("label");v.style.cssText="font:600 12px system-ui;color:#9aa6af";v.innerHTML='<input type="checkbox" id="lmVoice" checked> Speak the steps';r2.appendChild(v);
   const ls=document.createElement("div");ls.id="lmLiveSt";ls.style.cssText="font:700 12px system-ui;color:#4fd08a;margin-top:6px";c.appendChild(ls);
   const m=document.createElement("pre");m.id="lmMsg";m.style.cssText="white-space:pre-wrap;font:700 15px/1.4 system-ui;color:#fff;margin:8px 0 4px;min-height:20px";c.appendChild(m);
   const li=document.createElement("div");li.id="lmList";c.appendChild(li);
   const dk=document.createElement("div");dk.id="lmDark";c.appendChild(dk);
   lmRender();
+}
+
+// ---- Ask the car's modules directly (Toyota style, read only) ----
+const hx2=n=>n.toString(16).toUpperCase().padStart(2,"0");
+function tyLoad(){try{return JSON.parse(localStorage.getItem("ty:"+pkey())||"{}")}catch(e){return{}}}
+function tySave(o){try{localStorage.setItem("ty:"+pkey(),JSON.stringify(o))}catch(e){}}
+async function tyOpen(){
+  paused=true;await busy.catch(()=>{});
+  for(const c of ["ATSP6","ATCAF0","ATH1","ATS1","ATSH750","ATCRA758","ATST20"]){try{await send(c,4000)}catch(e){blog("probe init "+c+": "+e.message)}}
+}
+async function tyClose(){
+  for(const c of ["ATSH7DF","ATAR","ATCAF1","ATH0","ATS0","ATST32","ATSP0"]){try{await send(c,5000)}catch(e){}}
+  paused=false;
+}
+// Only service 21 (read local identifier) is ever sent. It reads, it never changes anything.
+async function tyRead(a,l){
+  let r="";try{r=await send(a+" 03 21 "+l+" 00 00 00 00",1500)}catch(e){return null}
+  for(const ln of String(r).split(/[\r\n]+/)){
+    const t=ln.trim().toUpperCase().split(/\s+/);
+    if(t[0]!=="758"||t[1]!==a)continue;
+    const pci=parseInt(t[2],16);
+    if((pci>>4)===1)return{multi:true};
+    if(t[3]==="61"&&t[4]===l)return{ok:true,d:t.slice(5,3+(pci&15)).map(x=>parseInt(x,16)).filter(x=>!isNaN(x))};
+    if(t[3]==="7F")return{nrc:t[5]};
+  }
+  return null;
+}
+function tyAdd(cap,k,d){const e=cap[k];if(!e)cap[k]={n:1,a:d.slice(),o:d.slice()};else{e.n++;for(let i=0;i<e.a.length;i++){if(i<d.length){e.a[i]&=d[i];e.o[i]|=d[i]}else{e.a.length=i;e.o.length=i;break}}}}
+async function tyScan(){
+  if(lmBusy)return;
+  if(!running||!wch){lmMsg("Connect the adapter first (key ON), then try again.");return}
+  if(lmLive)await lmStopLive();
+  lmBusy=true;lmAbort=false;lmRender();
+  try{
+    await tyOpen();const found=[];
+    for(let a=0;a<256;a++){
+      if(lmAbort)throw new Error("stopped");
+      if(a%8===0)lmMsg("Looking for modules that answer… address "+hx2(a)+" of FF. Found "+found.length+" so far.");
+      const r=await tyRead(hx2(a),"00");if(r)found.push({a:hx2(a),nrc:r.nrc||""});
+    }
+    const mods=[];
+    for(const f of found){
+      if(f.nrc==="11"||f.nrc==="7F"){mods.push({a:f.a,ids:[],note:"does not support reading"});continue}
+      const ids=[];
+      for(let l=0;l<256;l++){
+        if(lmAbort)throw new Error("stopped");
+        if(l%16===0)lmMsg("Module "+f.a+": checking readable items… "+hx2(l)+" of FF.");
+        const r=await tyRead(f.a,hx2(l));if(r&&r.ok&&r.d.length)ids.push(hx2(l));
+      }
+      mods.push({a:f.a,ids});
+    }
+    await tyClose();
+    tySave({mods,ts:Date.now()});
+    const tot=mods.reduce((n,m)=>n+m.ids.length,0);
+    lmMsg(found.length?"Found "+found.length+" modules that answer; "+tot+" readable items in total ("+mods.map(m=>m.a+": "+m.ids.length).join(", ")+"). Now pick a light and tap 2. Learn this light by asking.":"No module answered on this plug. Key ON? This car may not allow it.");
+  }catch(e){try{await tyClose()}catch(x){}lmMsg(e.message==="stopped"?"Stopped.":"Search stopped: "+e.message)}
+  finally{lmBusy=false;lmRender()}
+}
+async function tyLearn(lamp){
+  if(lmBusy)return;
+  if(!running||!wch){lmMsg("Connect the adapter first (key ON), then try again.");return}
+  const T=tyLoad();if(!T.mods||!T.mods.some(m=>m.ids.length)){lmMsg("Tap 1. Find modules first.");return}
+  const L=LM_LAMPS.find(x=>x[0]===lamp);if(!L)return;
+  if(lmLive)await lmStopLive();
+  lmBusy=true;lmAbort=false;lmRender();
+  try{
+    await tyOpen();
+    let list=[];for(const m of T.mods)for(const l of m.ids)list.push([m.a,l]);
+    const snap=async(lst,txt)=>{const cap={};for(let pass=0;pass<2;pass++){let i=0;for(const [a,l] of lst){
+      if(lmAbort)throw new Error("stopped");
+      const r=await tyRead(a,l);if(r&&r.ok&&r.d.length)tyAdd(cap,a+":"+l,r.d);
+      if(++i%10===0)lmMsg(txt+"\nReading… "+(pass*lst.length+i)+" of "+2*lst.length)}}return cap};
+    const caps=[],say=(k,i)=>(k==="on"?L[1]:L[2]);
+    const phase=async(k,n,wait)=>{const txt="Step "+n+" of 6. NOW: "+say(k);await lmCount(wait,txt,say(k));caps.push({k,cap:await snap(list,"Hold it. "+say(k))})};
+    await phase("off",1,3);await phase("on",2,5);
+    const A=caps[0].cap,B=caps[1].cap,changed=[];
+    for(const k in A){const x=A[k],y=B[k];if(!y)continue;let d=false;for(let i=0;i<Math.min(x.a.length,y.a.length);i++)if(x.a[i]!==y.a[i]||x.o[i]!==y.o[i])d=true;if(d)changed.push(k.split(":"))}
+    if(!changed.length)throw new Error("nochange");
+    list=changed;
+    await phase("off",3,4);await phase("on",4,4);await phase("off",5,4);await phase("on",6,4);
+    await tyClose();
+    const keep=new Set(changed.map(x=>x.join(":")));
+    const cs=caps.map(c=>{const o={};for(const k in c.cap)if(keep.has(k))o[k]=c.cap[k];return{k:c.k,cap:o}});
+    const c=lmAnalyze(cs);
+    if(!c.length){lmMsg("The modules answered, and "+changed.length+" items changed a little, but none followed the "+lamp.toLowerCase()+" cleanly. Try again, holding the switch steady the whole time.");return}
+    const sg=lmLoad();sg[lamp]={id:"TY:"+c[0].id,idx:c[0].idx,bit:c[0].bit,on:c[0].on,cands:c.slice(0,6).map(x=>["TY:"+x.id,x.idx,x.bit,x.on]),ci:0};lmSave(sg);
+    lmMsg("Found it: module "+c[0].id.split(":")[0]+" reports the "+lamp.toLowerCase()+" ("+c.length+" possible; using the best one). The diagram is going live. Try it: "+L[1].toLowerCase()+" and watch the diagram.");
+    lmSay("Found it. The diagram is live now.");
+    lmBusy=false;await lmStartLive();
+  }catch(e){
+    try{await tyClose()}catch(x){}
+    lmMsg(e.message==="stopped"?"Stopped.":e.message==="nochange"?"Nothing the modules report changed when you switched the "+lamp.toLowerCase()+". This truck may keep it somewhere I cannot read this way.":"Learning stopped: "+e.message);
+  }finally{lmBusy=false;lmRender()}
+}
+async function lmPoll(){
+  try{
+    await tyOpen();
+    while(lmLive){
+      const sg=lmLoad(),keys={};for(const d in sg)if(String(sg[d].id).startsWith("TY:"))keys[sg[d].id]=1;
+      for(const key in keys){
+        if(!lmLive)break;
+        const [,a,l]=key.split(":"),r=await tyRead(a,l);
+        if(r&&r.ok){lmLastHit=Date.now();lmFr++;
+          for(const d in sg){const g=sg[d];if(g.id!==key||g.idx>=r.d.length)continue;
+            const on=((r.d[g.idx]>>g.bit)&1)===g.on;swVal[lmKey(d)]=on?1:0;if(d==="Brake lights")swVal["brake pedal (from car signal)"]=on?1:0}}
+        else await lmSleep(60);
+      }
+      await lmSleep(30);
+    }
+  }catch(e){lmMsg("Live listening stopped: "+e.message)}
+  finally{lmLive=false;try{await tyClose()}catch(e){}lmRender()}
 }
 function ltBuild(){
   const box=$("tLight");box.textContent="";const root=dpDiv("dp",box);
