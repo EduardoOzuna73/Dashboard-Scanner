@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 219</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 220</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -898,7 +898,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 219. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 220. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -949,7 +949,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 219.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 220.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -2812,7 +2812,7 @@ function climEnsure(){
 
 // ---- A/C system drawing ----
 var climTemp$=null;
-var acMan={hp:null,lp:null,blow:null},climTemp=72;
+var acMan={hp:null,lp:null,blow:null,cab:null},climTemp=72;
 function lvlCol(n){return n<=0?"#8a949c":["#3ddc84","#3ddc84","#a6e22e","#ffd800","#ffb347","#ff8c1a","#ff5a4d","#ff3b30"][Math.min(7,n-1)]}
 var acCab={fail:null};
 function acCabVerdict(v){
@@ -2834,7 +2834,7 @@ function acBlowLevel(){
 function acState(){
   if(acSim.on){const t=Date.now()/1000,cyc=(t%16)<11;return{comp:cyc,fan:(t%24)>8,hp:cyc?235+30*Math.sin(t):125,lp:cyc?32+4*Math.sin(t*1.3):72,evap:cyc?38:58,cab:acSim.fail?-40:(cyc?74-(t%16):80),dry:cyc?118:95,blow:acSim.lvl}}
   const c=acGet(/clutch|compressor/),hp0=acP(/high|discharge|pressure/,/low|suction/),lp0=acP(/low|suction/);
-  return{comp:c==null?(acqLive.on?acqLive.comp:null):(c===1||c===true||c>0),fan:fanState==null?(acqLive.on?acqLive.fan:null):fanState,hp:hp0!=null?hp0:acMan.hp,lp:lp0!=null?lp0:acMan.lp,evap:acGet(/evap/),cab:acGet(/cabin|in.?car|interior|inside|ambient/),dry:acGet(/drier|dryer|receiver/),blow:acBlowLevel()};
+  return{comp:c==null?(acqLive.on?acqLive.comp:null):(c===1||c===true||c>0),fan:fanState==null?(acqLive.on?acqLive.fan:null):fanState,hp:hp0!=null?hp0:acMan.hp,lp:lp0!=null?lp0:acMan.lp,evap:acGet(/evap/),cab:(()=>{const c=acGet(/cabin|in.?car|interior|inside|ambient/);return c!=null?c:acMan.cab})(),dry:acGet(/drier|dryer|receiver/),blow:acBlowLevel()};
 }
 function acDiagram(root){
   const NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");
@@ -3088,8 +3088,8 @@ function climBuild(){
    bar.appendChild(sb);bar.appendChild(fb);bar.appendChild(tb);bar.appendChild(am);root.appendChild(bar)}
   {const qh=document.createElement("div");qh.id="acqT";qh.style.cssText="margin:6px 0 10px";root.appendChild(qh);acqMount("acqT")}
   acDiagram(root);
-  {const gs=document.createElement("div");gs.className="gs";{const t0=document.createElement("span");t0.textContent="Gauge set reading (type in, if you have manifold gauges):";gs.appendChild(t0)}
-   for(const [k,t] of [["hp","High psi"],["lp","Low psi"]]){const i=document.createElement("input");i.type="number";i.inputMode="decimal";i.placeholder=t;i.setAttribute("aria-label",t);i.oninput=()=>{const v=parseFloat(i.value);acMan[k]=Number.isFinite(v)?v:null};gs.appendChild(i)}
+  {const gs=document.createElement("div");gs.className="gs";{const t0=document.createElement("span");t0.textContent="Type in readings from your own gauges or a thermometer (the car does not report these):";gs.appendChild(t0)}
+   for(const [k,t] of [["hp","High psi"],["lp","Low psi"],["cab","Cabin or vent °F"]]){const i=document.createElement("input");i.type="number";i.inputMode="decimal";i.placeholder=t;i.setAttribute("aria-label",t);i.oninput=()=>{const v=parseFloat(i.value);acMan[k]=Number.isFinite(v)?v:null};gs.appendChild(i)}
    root.appendChild(gs)}
   {const bw=document.createElement("div");bw.className="gs";const t1=document.createElement("span");t1.textContent="Blower level (this car does not report it, so tap the level you set by hand):";bw.appendChild(t1);
    const row=document.createElement("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px";
@@ -3152,7 +3152,7 @@ function climMark(){
 }
 function climLamps(){
   const L=climMark.lamps;if(!L)return;
-  const comp=acGet(/clutch|compressor/),prs=acGet(/pressure/),cab=acGet(/cabin/);
+  const comp=acGet(/clutch|compressor/),prs=acGet(/pressure/),cab=(()=>{const c=acGet(/cabin/);return c!=null?c:acMan.cab})();
   const set=(k,txt,on,hot)=>{const d=L[k];if(!d)return;d.className="lamp"+(on?" on":"")+(hot?" hot":"");if(d._v)d._v.textContent=txt};
   set("comp",comp==null?"no reading":(comp?"ON":"OFF"),comp===1||comp===true);
   set("fan",fanState==null?"no reading":(fanState?"ON":"OFF"),fanState===true);
