@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 224</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 225</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -528,6 +528,8 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 
 </div>
 <div id="tabSvc" class="hide">
+<h2>Full car check</h2>
+<div id="fcBox"></div>
 <h2>Service tools</h2>
 <div class="row"><button class="p goTest">Run component self-test</button></div>
 <p class="note" id="svc"></p>
@@ -900,7 +902,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 224. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 225. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -951,7 +953,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 224.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 225.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -4276,6 +4278,129 @@ async function lmPoll(){
   }catch(e){lmMsg("Live listening stopped: "+e.message)}
   finally{lmLive=false;try{await tyClose()}catch(e){}lmRender()}
 }
+
+// ---- Full car check (read only) ----
+const FC_DTC={P0100:"Air flow (MAF) circuit",P0101:"Air flow (MAF) reading out of range",P0102:"Air flow (MAF) too low",P0103:"Air flow (MAF) too high",P0106:"Manifold pressure (MAP) out of range",P0107:"Manifold pressure (MAP) too low",P0108:"Manifold pressure (MAP) too high",P0110:"Intake air temperature circuit",P0113:"Intake air temperature too high",P0115:"Coolant temperature circuit",P0117:"Coolant temperature too low",P0118:"Coolant temperature too high",P0120:"Throttle or pedal sensor circuit",P0121:"Throttle sensor out of range",P0128:"Coolant too cold (thermostat stuck open)",P0130:"Oxygen sensor circuit (bank 1 sensor 1)",P0131:"Oxygen sensor reads low (bank 1 sensor 1)",P0133:"Oxygen sensor slow (bank 1 sensor 1)",P0135:"Oxygen sensor heater (bank 1 sensor 1)",P0136:"Oxygen sensor circuit (bank 1 sensor 2)",P0141:"Oxygen sensor heater (bank 1 sensor 2)",P0150:"Oxygen sensor circuit (bank 2 sensor 1)",P0153:"Oxygen sensor slow (bank 2 sensor 1)",P0155:"Oxygen sensor heater (bank 2 sensor 1)",P0171:"Too lean, bank 1 (too much air or too little fuel)",P0172:"Too rich, bank 1 (too much fuel or too little air)",P0174:"Too lean, bank 2",P0175:"Too rich, bank 2",P0201:"Injector circuit, cylinder 1",P0202:"Injector circuit, cylinder 2",P0203:"Injector circuit, cylinder 3",P0204:"Injector circuit, cylinder 4",P0205:"Injector circuit, cylinder 5",P0206:"Injector circuit, cylinder 6",P0207:"Injector circuit, cylinder 7",P0208:"Injector circuit, cylinder 8",P0300:"Random misfire",P0301:"Misfire, cylinder 1",P0302:"Misfire, cylinder 2",P0303:"Misfire, cylinder 3",P0304:"Misfire, cylinder 4",P0305:"Misfire, cylinder 5",P0306:"Misfire, cylinder 6",P0307:"Misfire, cylinder 7",P0308:"Misfire, cylinder 8",P0325:"Knock sensor circuit",P0335:"Crankshaft position sensor circuit",P0340:"Camshaft position sensor circuit",P0401:"EGR flow too low",P0402:"EGR flow too high",P0420:"Catalytic converter efficiency low, bank 1",P0430:"Catalytic converter efficiency low, bank 2",P0440:"Fuel vapor (EVAP) system fault",P0441:"EVAP purge flow wrong",P0442:"EVAP small leak (check the gas cap first)",P0446:"EVAP vent control fault",P0455:"EVAP large leak (check the gas cap first)",P0456:"EVAP very small leak (check the gas cap first)",P0500:"Vehicle speed sensor",P0505:"Idle control system",P0506:"Idle speed lower than expected",P0507:"Idle speed higher than expected",P0562:"System voltage low",P0563:"System voltage high",P0600:"Computer communication fault",P0700:"Transmission control system fault",P0715:"Transmission input speed sensor",P0720:"Transmission output speed sensor",P0740:"Torque converter clutch circuit",P2002:"Diesel particulate filter efficiency low",P2452:"Diesel particulate filter pressure sensor",P2463:"Diesel particulate filter soot too high"};
+function fcDesc(c){return FC_DTC[c]||"Not in my short list. Look up "+c+" for this make and model."}
+var fcBusy=false;
+function fcMsg(t){const m=$("fcMsg");if(m)m.textContent=t}
+function fcGroups(r){
+  const G=[];
+  for(const ln of String(r).split(/[\r\n]+/)){
+    let l=ln.trim().toUpperCase();if(!l||/SEARCHING|NO DATA|STOPPED|UNABLE|ERROR|\?/.test(l))continue;
+    const m=l.match(/^([0-9A-F]):\s*/);if(m)l=l.slice(m[0].length);
+    const t=l.split(/\s+/).filter(x=>/^[0-9A-F]{2}$/.test(x));if(!t.length)continue;
+    if(m&&m[1]!=="0"&&G.length)G[G.length-1].push(...t);else G.push(t);
+  }
+  return G;
+}
+async function fcCodes(mode,isCan){
+  let r="";try{r=await send(mode,8000)}catch(e){return null}
+  const want=hx2(parseInt(mode,16)+0x40),out=new Set();let any=false;
+  for(const g of fcGroups(r)){
+    if(g[0]!==want)continue;any=true;
+    let b=g.slice(1);if(isCan)b=b.slice(1);
+    const hex=b.join("");for(const c of decodeDtc(hex))out.add(c);
+  }
+  return any?[...out]:[];
+}
+async function fcRead(sup,pid,f){
+  if(!sup.has(pid))return null;
+  try{const d=parse(await send("01"+pid,3000),pid);if(d&&d.length)return f(d)}catch(e){}
+  return null;
+}
+async function fcRun(){
+  if(fcBusy)return;
+  if(!running||!wch){fcMsg("Connect the adapter first (key ON), then tap the button.");return}
+  fcBusy=true;paused=true;const go=$("fcGo");if(go)go.disabled=true;
+  const P=[],OK=[],NO=[],add=(a,sev,t,x,f)=>a.push({sev,t,x,f:f||""});
+  try{
+    await busy.catch(()=>{});
+    fcMsg("Step 1 of 5: asking which readings this car supports…");
+    const sup=new Set();
+    for(const [cmd,base] of [["0100",0],["0120",32],["0140",64],["0160",96]]){
+      let d=null;try{d=parse(await send(cmd,4000),cmd.slice(2))}catch(e){}
+      if(!d||d.length<4)break;
+      for(let i=0;i<32;i++)if(d[i>>3]&(0x80>>(i&7)))sup.add(hx2(base+i+1));
+      if(!(d[3]&1))break;
+    }
+    if(!sup.size){add(NO,0,"Standard engine data","This car did not answer the standard OBD-II requests. Check that the adapter is pushed in and the key is ON, then try again. If it keeps happening, the car may use a non-standard plug (older than 1996, or a heavy truck: use the Heavy truck panel).");throw "done"}
+    let isCan=false;try{const r=await send("ATDPN",3000);isCan=/[6-9]$/.test(String(r).trim().toUpperCase())}catch(e){}
+    fcMsg("Step 2 of 5: check engine light and emissions monitors…");
+    let b=null;try{b=parse(await send("0101",5000),"01")}catch(e){}
+    if(b&&b.length>=4){
+      let a=null;try{a=xtRdyAn(b,{})}catch(e){}
+      const mil=!!(b[0]&0x80),n=b[0]&0x7F;
+      if(a){for(const e of a.ev){if(e.sev>=2)add(P,e.sev,e.t,e.x,e.f)}
+        if(!mil&&!a.mon.some(m=>m.sup&&!m.rdy))add(OK,0,"Check engine light is off and all emissions monitors are ready","The car has finished its own self-tests.")}
+      else if(mil)add(P,3,"The check engine light is on ("+n+" code"+(n===1?"":"s")+")","","Read the codes below.");
+      else add(OK,0,"Check engine light is off","");
+    }else add(NO,0,"Check engine light and monitors","This car did not report them.");
+    fcMsg("Step 3 of 5: reading trouble codes…");
+    const st=await fcCodes("03",isCan),pe=await fcCodes("07",isCan),pm=await fcCodes("0A",isCan);
+    if(st==null)add(NO,0,"Stored trouble codes","This car did not answer the code request.");
+    else if(!st.length)add(OK,0,"No stored trouble codes","");
+    else for(const c of st)add(P,3,"Stored code "+c,fcDesc(c),"Fix the cause before clearing it. A cleared code that is not fixed comes back.");
+    if(pe&&pe.length)for(const c of pe)if(!(st||[]).includes(c))add(P,2,"Pending code "+c+" (seen once, not confirmed yet)",fcDesc(c),"Watch it. If it comes back it will turn the light on.");
+    if(pm&&pm.length)for(const c of pm)add(P,2,"Permanent code "+c,fcDesc(c)+" Permanent codes only go away after the car passes its own re-test.","Repair the cause, then drive normally so it re-tests.");
+    fcMsg("Step 4 of 5: live health readings…");
+    const rpm=await fcRead(sup,"0C",d=>(d[0]*256+d[1])/4),ect=await fcRead(sup,"05",d=>(d[0]-40)*9/5+32),
+      volt=await fcRead(sup,"42",d=>(d[0]*256+d[1])/1000),
+      s1=await fcRead(sup,"06",d=>(d[0]-128)*100/128),l1=await fcRead(sup,"07",d=>(d[0]-128)*100/128),
+      s2=await fcRead(sup,"08",d=>(d[0]-128)*100/128),l2=await fcRead(sup,"09",d=>(d[0]-128)*100/128);
+    const run=rpm!=null&&rpm>450;
+    if(volt!=null){
+      if(run){if(volt<13.0)add(P,2,"Charging voltage is low: "+volt.toFixed(1)+" V","Running voltage should be about 13.5 to 14.8 V. Some newer cars lower it on purpose, so check again at a fast idle (about 1500 rpm).","Test the battery and alternator, and check the belt.");
+        else if(volt>15.0)add(P,2,"Charging voltage is high: "+volt.toFixed(1)+" V","Over about 15 V can cook the battery.","Have the alternator regulator tested.");
+        else add(OK,0,"Charging voltage is normal: "+volt.toFixed(1)+" V","")}
+      else{if(volt<12.0)add(P,2,"Battery is low: "+volt.toFixed(1)+" V with the engine off","A healthy rested battery reads 12.4 V or more.","Charge it and load test it.");
+        else if(volt<12.4)add(P,1,"Battery is a little low: "+volt.toFixed(1)+" V with the engine off","Fully charged is about 12.6 V.","Recharge and re-check. Start the engine and run this check again to see the charging voltage too.");
+        else add(OK,0,"Battery voltage is fine: "+volt.toFixed(1)+" V (engine off)","Start the engine and run it again to check charging too.")}
+    }else add(NO,0,"Battery / charging voltage","This car does not report it through the plug.");
+    if(ect!=null){
+      if(ect>235)add(P,3,"Coolant is hot: "+Math.round(ect)+"°F","Over about 235°F is overheating.","Shut it off if it keeps climbing. Check coolant level, fan, and thermostat.");
+      else if(run&&ect<150)add(P,1,"Coolant is still cool: "+Math.round(ect)+"°F","Normal if the engine just started. If it never warms up past about 160°F after 10 minutes, the thermostat may be stuck open.","");
+      else add(OK,0,"Coolant temperature looks fine: "+Math.round(ect)+"°F","")}
+    else add(NO,0,"Coolant temperature","This car does not report it.");
+    const trim=(n,v)=>{if(v==null)return;
+      if(!run){return}
+      if(v>10)add(P,Math.abs(v)>20?3:2,n+" fuel trim is +"+v.toFixed(0)+"%","The computer is adding fuel because it sees too much air or too little fuel (lean). Common causes: a vacuum or intake leak, a dirty or weak air flow sensor, low fuel pressure, a clogged injector.","Check for vacuum leaks and the air flow sensor first.");
+      else if(v<-10)add(P,Math.abs(v)>20?3:2,n+" fuel trim is "+v.toFixed(0)+"%","The computer is cutting fuel because it sees too much (rich). Common causes: leaking or stuck-open injectors, high fuel pressure, a bad coolant or air-flow reading, a dirty air filter, a purge valve stuck open, or a bad oxygen sensor. A strong raw-fuel smell fits this.","Check fuel pressure and injectors, the air filter, and the oxygen sensors.");
+      else add(OK,0,n+" fuel trim is normal: "+(v>0?"+":"")+v.toFixed(0)+"%","")};
+    if(run){trim("Short term (bank 1)",s1);trim("Long term (bank 1)",l1);trim("Short term (bank 2)",s2);trim("Long term (bank 2)",l2);
+      if(s1==null&&l1==null)add(NO,0,"Fuel trims","This car does not report them.")}
+    else add(NO,0,"Fuel trims and charging","The engine is not running. Start it, let it idle, and run this check again to include them.");
+    fcMsg("Step 5 of 5: wrapping up…");
+    add(NO,0,"Lights, doors, cooling fan, A/C pressure","The standard OBD-II plug does not carry these. The A/C test and the hands-on lighting test cover part of it.");
+    add(NO,0,"ABS, airbag, transmission and body modules","Each maker uses its own private requests. Open the Module scan panel at the top of the page (read only) to try reading their stored faults.");
+  }catch(e){if(e!=="done")fcMsg("Stopped: "+(e&&e.message||e))}
+  finally{paused=false;fcBusy=false;if(go)go.disabled=false}
+  fcShow(P,OK,NO);
+}
+function fcShow(P,OK,NO){
+  const o=$("fcOut");if(!o)return;o.textContent="";
+  const sec=(title,col,list,open)=>{if(!list.length)return;
+    const h=document.createElement("div");h.style.cssText="font:800 14px system-ui;color:"+col+";margin:12px 0 4px";h.textContent=title+" ("+list.length+")";o.appendChild(h);
+    for(const e of list){const d=document.createElement("div");d.style.cssText="border-left:4px solid "+col+";background:#10161b;border-radius:8px;padding:8px 10px;margin:0 0 6px";
+      const t=document.createElement("div");t.style.cssText="font:800 14px/1.35 system-ui;color:#fff";t.textContent=e.t;d.appendChild(t);
+      if(e.x){const x=document.createElement("div");x.style.cssText="font:600 13px/1.45 system-ui;color:#c4cfd6;margin-top:2px";x.textContent=e.x;d.appendChild(x)}
+      if(e.f){const x=document.createElement("div");x.style.cssText="font:700 13px/1.45 system-ui;color:#ffc247;margin-top:3px";x.textContent="Next: "+e.f;d.appendChild(x)}
+      o.appendChild(d)}};
+  P.sort((a,b)=>b.sev-a.sev);
+  const head=document.createElement("div");head.style.cssText="font:800 17px/1.3 system-ui;color:#fff;margin:8px 0 2px";
+  head.textContent=P.length?P.length+" thing"+(P.length===1?"":"s")+" to look at":(OK.length?"No problems found in what this car reports":"Could not check this car");o.appendChild(head);
+  const sub=document.createElement("div");sub.style.cssText="font:600 12px/1.45 system-ui;color:#9aa6af";sub.textContent="Checked "+new Date().toLocaleTimeString()+". A clean result means nothing wrong in the readings this car shares. It is not proof the car is perfect.";o.appendChild(sub);
+  sec("PROBLEMS FOUND","#ff6b5e",P);sec("CHECKED AND FINE","#4fd08a",OK);sec("THE CAR DOES NOT REPORT THESE","#8a949c",NO);
+  fcMsg("Done.");
+}
+function fcMount(){
+  const c=$("fcBox");if(!c)return;c.textContent="";
+  const n=document.createElement("p");n.className="note";n.textContent="One tap. Reads the check engine light, emissions monitors, stored, pending and permanent codes, battery and charging, coolant and fuel trims. Read only. It tells you what is wrong, what is fine, and what this car does not report. For the best result run it once with the key ON and once with the engine idling.";c.appendChild(n);
+  const r=document.createElement("div");r.className="row";const b=document.createElement("button");b.type="button";b.id="fcGo";b.className="needs p";b.textContent="▶ Full car check";b.style.cssText="width:100%;padding:14px;font:800 17px system-ui;border-radius:12px";b.onclick=fcRun;b.disabled=!running;r.appendChild(b);c.appendChild(r);
+  const m=document.createElement("div");m.id="fcMsg";m.style.cssText="font:700 14px/1.4 system-ui;color:#ffb400;margin:4px 0";c.appendChild(m);
+  const o=document.createElement("div");o.id="fcOut";c.appendChild(o);
+}
+fcMount();
 function ltBuild(){
   const box=$("tLight");box.textContent="";const root=dpDiv("dp",box);
   const NS="http://www.w3.org/2000/svg";
