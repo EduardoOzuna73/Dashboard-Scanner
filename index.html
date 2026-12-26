@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 218</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 219</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -728,7 +728,6 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <h2>Test steps</h2>
 <div class="row"><select id="tAddSel"></select><input type="text" id="tAddName" placeholder="Name (optional)" autocomplete="off"><button id="tAdd">Add step</button></div>
 <h2>Climate control</h2>
-<div id="acqT"></div>
 <p class="note">A car-style A/C and heater panel. Buttons send the command you save for each step (set them in All steps below; for settings like blower speed, leave the Stop command blank so the setting stays). The lamps at the top show real readings from the truck, only if you have saved those readings under Service, My sensors (Quick fill, A/C: A/C clutch, A/C pressure, Cabin temp; Engine: Cooling fan on/off). Buttons light up to show what you last sent, not what the truck reports.</p>
 <div id="tClim"></div>
 <h2>Door panel</h2>
@@ -899,7 +898,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 218. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 219. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -950,7 +949,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 218.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 219.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -1150,6 +1149,7 @@ const ACQ={base:8,watch:90};let acqBusy=false,acqAbort=false;const acqOuts=[],ac
 function acqSay(t){acqOuts.forEach(e=>e.textContent=t)}
 function acqMount(id){
   const host=$(id);if(!host)return;
+  for(let i=acqOuts.length-1;i>=0;i--)if(!acqOuts[i].isConnected)acqOuts.splice(i,1);for(let i=acqBtns.length-1;i>=0;i--)if(!acqBtns[i].isConnected)acqBtns.splice(i,1);
   const b=document.createElement("button");b.className="p";b.type="button";b.textContent="Run A/C test";
   const st=document.createElement("button");st.type="button";st.textContent="Stop";
   const o=document.createElement("pre");o.style.cssText="white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.45;background:#111;color:#e8eef2;padding:8px;border-radius:6px;margin:8px 0 0;min-height:48px";
@@ -3086,6 +3086,7 @@ function climBuild(){
    sb.onclick=()=>{acSim.on=!acSim.on;acSim.lvl=4;if(!acSim.on){acSim.fail=false;fb.classList.remove("sel")}sb.textContent=acSim.on?"■ Stop simulation":"▶ Simulate A/C";sb.classList.toggle("sel",acSim.on);sb.setAttribute("aria-pressed",acSim.on?"true":"false");am.textContent=acSim.on?"SIMULATION · example values, nothing is sent to the truck":IDLE};
    const tb=document.createElement("button");tb.textContent="Test in-car sensor";tb.onclick=acCabTest;tb.id="acCabTest";
    bar.appendChild(sb);bar.appendChild(fb);bar.appendChild(tb);bar.appendChild(am);root.appendChild(bar)}
+  {const qh=document.createElement("div");qh.id="acqT";qh.style.cssText="margin:6px 0 10px";root.appendChild(qh);acqMount("acqT")}
   acDiagram(root);
   {const gs=document.createElement("div");gs.className="gs";{const t0=document.createElement("span");t0.textContent="Gauge set reading (type in, if you have manifold gauges):";gs.appendChild(t0)}
    for(const [k,t] of [["hp","High psi"],["lp","Low psi"]]){const i=document.createElement("input");i.type="number";i.inputMode="decimal";i.placeholder=t;i.setAttribute("aria-label",t);i.oninput=()=>{const v=parseFloat(i.value);acMan[k]=Number.isFinite(v)?v:null};gs.appendChild(i)}
