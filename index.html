@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 226</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 227</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -902,7 +902,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 226. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 227. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -953,7 +953,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 226.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 227.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -6523,6 +6523,56 @@ function tbRead(){
 }
 function tbMsg(t){const e=$("tbMsg");if(e)e.textContent=t}
 
+
+// ---- Live check graph (green = OK, red = problem) ----
+var tbGd={pts:[],idleSum:0,idleN:0,mode:"",pt:0};
+const TB_GOK="#3ddc84",TB_GBAD="#ff5a4d",TB_GNA="#6c7780";
+function tbGraphMount(root){
+  const w=document.createElement("div");w.id="tbGWrap";w.style.cssText="margin:8px 0;padding:10px;background:#0b0e11;border:1px solid #2b333a;border-radius:12px";
+  const bn=document.createElement("div");bn.id="tbGBanner";bn.style.cssText="font:800 18px system-ui;padding:8px 10px;border-radius:8px;background:#1a2127;color:#8a949c;margin-bottom:8px";bn.textContent="Tap Check turbo or Check for a leak. The graph fills in live: green is OK, red is a problem.";w.appendChild(bn);
+  const NS="http://www.w3.org/2000/svg",sv=document.createElementNS(NS,"svg");sv.id="tbGSvg";sv.setAttribute("viewBox","0 0 780 250");sv.setAttribute("role","img");sv.setAttribute("aria-label","Live check graph");sv.style.cssText="width:100%;height:auto;display:block";w.appendChild(sv);
+  const lg=document.createElement("div");lg.style.cssText="font:700 12px system-ui;color:#9aa6af;margin-top:4px";lg.innerHTML='<span style="color:'+TB_GOK+'">■ OK</span> &nbsp; <span style="color:'+TB_GBAD+'">■ problem</span> &nbsp; <span style="color:'+TB_GNA+'">■ waiting</span> &nbsp; dashed line = air pressure outside';w.appendChild(lg);
+  root.appendChild(w);{const c=$("tbChk");if(c)w.appendChild(c)}tbGInit("");
+}
+function tbGInit(mode){
+  tbGd={pts:[],idleSum:0,idleN:0,mode:mode,pt:Date.now()};
+  const sv=$("tbGSvg");if(!sv)return;sv.textContent="";
+  const NS="http://www.w3.org/2000/svg",t=(x,y,txt,c,a)=>{const e=document.createElementNS(NS,"text");e.setAttribute("x",x);e.setAttribute("y",y);e.setAttribute("fill",c||"#8a949c");e.setAttribute("font-size","12");e.setAttribute("font-weight","800");if(a)e.setAttribute("text-anchor",a);e.textContent=txt;sv.appendChild(e)};
+  const r=document.createElementNS(NS,"rect");r.setAttribute("x",0);r.setAttribute("y",0);r.setAttribute("width",780);r.setAttribute("height",250);r.setAttribute("fill","#0b0e11");sv.appendChild(r);
+  t(10,16,"AIR PRESSURE IN THE INTAKE (psi)");t(10,146,mode==="leak"?"FUEL TRIM (%)  green = within ±8":"ENGINE SPEED (rpm)");
+  for(const y of [26,76,126]){const l=document.createElementNS(NS,"line");l.setAttribute("x1",10);l.setAttribute("x2",770);l.setAttribute("y1",y);l.setAttribute("y2",y);l.setAttribute("stroke","#1d242b");sv.appendChild(l)}
+}
+function tbGPush(phase,e){
+  const g=tbGd;if(!g.pts)return;const sv=$("tbGSvg");if(!sv||e.map==null)return;
+  const base=e.baro!=null?e.baro:14.6;let col=TB_GNA,note="";
+  if(phase==="idle"){g.idleSum+=e.map;g.idleN++;const vac=(base-e.map)*2.036;col=vac>=15?TB_GOK:TB_GBAD}
+  else if(phase==="rev"){const im=g.idleN?g.idleSum/g.idleN:null;const bo=e.map-base;col=(im!=null&&e.map-im>=3&&!(g.mode==="turbo"&&bo>5))?TB_GOK:TB_GBAD}
+  g.pts.push({t:Date.now(),map:e.map,base:base,col:col,rpm:e.rpm,trim:(e.stft||0)+(e.ltft||0),hasT:e.stft!=null||e.ltft!=null,ph:phase});
+  tbGDraw();
+}
+function tbGDraw(){
+  const g=tbGd,sv=$("tbGSvg");if(!sv||!g.pts.length)return;
+  sv.querySelectorAll(".gd").forEach(x=>x.remove());
+  const NS="http://www.w3.org/2000/svg",P=g.pts,t0=P[0].t,span=Math.max(24000,P[P.length-1].t-t0),X=t=>10+760*(t-t0)/span;
+  const maxP=Math.max(30,...P.map(p=>p.map+3)),Y1=v=>126-(v/maxP)*96,mk=(tag,a)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);e.setAttribute("class","gd");sv.appendChild(e);return e};
+  mk("line",{x1:10,x2:770,y1:Y1(P[P.length-1].base),y2:Y1(P[P.length-1].base),stroke:"#7fd8ff","stroke-width":1.5,"stroke-dasharray":"6 5"});
+  for(let i=1;i<P.length;i++)mk("line",{x1:X(P[i-1].t),y1:Y1(P[i-1].map),x2:X(P[i].t),y2:Y1(P[i].map),stroke:P[i].col,"stroke-width":4,"stroke-linecap":"round"});
+  if(g.mode==="leak"&&P.some(p=>p.hasT)){
+    const Y2=v=>236-((Math.max(-30,Math.min(30,v))+30)/60)*80;
+    mk("line",{x1:10,x2:770,y1:Y2(0),y2:Y2(0),stroke:"#2b333a","stroke-width":1});
+    for(let i=1;i<P.length;i++){const ok=Math.abs(P[i].trim)<=8&&P[i].ph!=="wait";mk("line",{x1:X(P[i-1].t),y1:Y2(P[i-1].trim),x2:X(P[i].t),y2:Y2(P[i].trim),stroke:P[i].ph==="wait"?TB_GNA:(ok?TB_GOK:TB_GBAD),"stroke-width":4,"stroke-linecap":"round"})}
+  }else{
+    const Y2=v=>236-(Math.min(v,4000)/4000)*80;
+    for(let i=1;i<P.length;i++)if(P[i].rpm!=null&&P[i-1].rpm!=null)mk("line",{x1:X(P[i-1].t),y1:Y2(P[i-1].rpm),x2:X(P[i].t),y2:Y2(P[i].rpm),stroke:"#7fd8ff","stroke-width":3,"stroke-linecap":"round"});
+  }
+  const bad=P.slice(-6).some(p=>p.col===TB_GBAD)||(g.mode==="leak"&&P.slice(-6).some(p=>p.hasT&&Math.abs(p.trim)>8&&p.ph!=="wait"));
+  const bn=$("tbGBanner");if(bn&&tbChkBusy){const last=P[P.length-1];
+    bn.textContent=last.ph==="wait"?"Raise the engine to about 2,500 rpm and hold it":(bad?"Problem sign so far (red)":"Looks good so far (green)");
+    bn.style.background=last.ph==="wait"?"#1a2127":(bad?"#4a1612":"#10341f");bn.style.color=last.ph==="wait"?"#c4cfd6":(bad?"#ff9a8f":"#7ff0ab")}
+}
+function tbGFinal(level,text){const bn=$("tbGBanner");if(!bn)return;
+  bn.textContent=text;bn.style.background=level==="bad"?"#4a1612":level==="warn"?"#4a3a0e":"#10341f";bn.style.color=level==="bad"?"#ff9a8f":level==="warn"?"#ffd36b":"#7ff0ab"}
+
 // ---- Real turbo and leak checks (parked, read only) ----
 var tbChkBusy=false,tbChkAbort=false;
 function tbChkOut(rows,head,foot){
@@ -6534,20 +6584,21 @@ function tbChkOut(rows,head,foot){
     const tx=document.createElement("span");tx.textContent=r[1]+": "+r[2];d.appendChild(ch);d.appendChild(tx);o.appendChild(d)}
   if(foot){const f=document.createElement("div");f.className="note";f.style.marginTop="6px";f.textContent=foot;o.appendChild(f)}
 }
-function tbSample(secs,label){
+function tbSample(secs,label,phase){
   return new Promise((res,rej)=>{
     const S=[],t0=Date.now(),iv=setInterval(()=>{
       if(tbChkAbort){clearInterval(iv);rej(new Error("stopped"));return}
-      S.push({rpm:LIVE.rpm,map:LIVE.map,baro:LIVE.baro,stft:LIVE.stft,ltft:LIVE.ltft,tps:LIVE.tps});
+      S.push({rpm:LIVE.rpm,map:LIVE.map,baro:LIVE.baro,stft:LIVE.stft,ltft:LIVE.ltft,tps:LIVE.tps});tbGPush(phase,S[S.length-1]);
       const left=Math.max(0,Math.ceil(secs-(Date.now()-t0)/1000));tbMsg(label+" ("+left+")");
       if(Date.now()-t0>=secs*1000){clearInterval(iv);res(S)}},250)});
 }
 const tbAvg=(S,k)=>{const v=S.map(x=>x[k]).filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
 async function tbWaitRpm(lo,hi,secs,label){
+  const gp=()=>tbGPush("wait",{rpm:LIVE.rpm,map:LIVE.map,baro:LIVE.baro,stft:LIVE.stft,ltft:LIVE.ltft});
   const t0=Date.now();
   while(Date.now()-t0<secs*1000){
     if(tbChkAbort)throw new Error("stopped");
-    const r=LIVE.rpm;if(r!=null&&r>=lo&&r<=hi)return true;
+    const r=LIVE.rpm;gp();if(r!=null&&r>=lo&&r<=hi)return true;
     tbMsg(label+" ("+Math.ceil(secs-(Date.now()-t0)/1000)+")");await new Promise(x=>setTimeout(x,250));
   }
   return false;
@@ -6561,11 +6612,11 @@ async function tbChecks(mode){
   tbChkBusy=true;tbChkAbort=false;const bt=$("tbChkTurbo"),bl=$("tbChkLeak");if(bt)bt.textContent=mode==="turbo"?"■ Stop":"Check turbo";if(bl)bl.textContent=mode==="leak"?"■ Stop":"Check for a leak";
   const o=$("tbChk");if(o)o.textContent="";
   try{
-    const idle=await tbSample(6,"Step 1 of 3: let it idle, do not touch the throttle. Reading…");
+    tbGInit(mode);const idle=await tbSample(6,"Step 1 of 3: let it idle, do not touch the throttle. Reading…","idle");
     const ok=await tbWaitRpm(1800,3500,20,"Step 2 of 3: raise the engine to about 2,500 rpm and hold it steady");
     if(!ok)throw new Error("norev");
     await new Promise(x=>setTimeout(x,1500));
-    const rev=await tbSample(6,"Step 2 of 3: hold about 2,500 rpm steady. Reading…");
+    const rev=await tbSample(6,"Step 2 of 3: hold about 2,500 rpm steady. Reading…","rev");
     tbMsg("Step 3 of 3: let it drop back to idle.");
     const mi=tbAvg(idle,"map"),bi=tbAvg(idle,"baro"),mr=tbAvg(rev,"map"),br=tbAvg(rev,"baro"),base=bi!=null?bi:br,R=[];
     const vac=mi!=null&&base!=null?(base-mi)*2.036:null,rpmR=tbAvg(rev,"rpm");
@@ -6596,6 +6647,7 @@ async function tbChecks(mode){
     const bad=R.filter(r=>r[0]==="bad").length,warn=R.filter(r=>r[0]==="warn").length;
     tbChkOut(R,bad?"Fault signs found":warn?"Something to watch":"No problem found in what this check can see",
       "This was a parked check with no load. It finds vacuum and intake leaks and sensor problems. It cannot test boost under load, worn bearings or damaged blades. Checked "+new Date().toLocaleTimeString()+".");
+    tbGFinal(bad?"bad":warn?"warn":"ok",bad?"RESULT: PROBLEM FOUND. See the red lines below.":warn?"RESULT: CHECK THE YELLOW LINES BELOW.":"RESULT: OK. Nothing wrong in what this check can see.");
     tbMsg("Done. Let the engine idle.");
   }catch(e){
     tbMsg(e.message==="stopped"?"Stopped.":e.message==="norev"?"The engine did not reach about 2,500 rpm in 20 seconds, so I stopped. Tap again and raise the revs when it says so.":"Check stopped: "+e.message);
@@ -6620,7 +6672,7 @@ function tbBuild(){
    root.appendChild(real);const co=document.createElement("div");co.id="tbChk";root.appendChild(co);
    const dm=document.createElement("details");dm.style.cssText="margin:6px 0";const sm=document.createElement("summary");sm.textContent="Demo with fake data (not a real test)";sm.style.cssText="font:700 13px system-ui;color:#8a949c;cursor:pointer";dm.appendChild(sm);dm.appendChild(bar);root.appendChild(dm)}
   tbH=null;tbHP=null;
-  try{tbHero(root,kind,word);
+  try{tbHero(root,kind,word);tbGraphMount(root);
     const setFault=k=>{tbSim.leak=k==="leak";tbSim.stuck=k==="stuckO";tbSim.over=k==="stuckC";lk.classList.toggle("sel",tbSim.leak);lk.setAttribute("aria-pressed",String(tbSim.leak));sk.classList.toggle("sel",tbSim.stuck);sk.setAttribute("aria-pressed",String(tbSim.stuck));if(k!=="ok"&&!tbSim.on&&!running)sb.onclick();else if(k==="ok"&&tbSim.on&&!running){}};
     tbGuideBuild(root,kind,word,setFault)}catch(e){}
 
