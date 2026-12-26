@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 222</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 223</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -804,9 +804,11 @@ const LAYOUTS=[
 const EXTRA_SVC=[0xffe0,0xfff0,0xffd0,0xffb0,0xffa0,0xff00,0xfee0,0xae00,0xae30,0xfe00,0x18f0,0x1800,0x1801,0x180a,0xfef0,0xff10,0xff12,0xffc0,0xffe5,0xffd5,0xffc1];
 const FU=u=>typeof u==="number"?"0000"+u.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb":String(u).toLowerCase();
 let dev=null,wch=null,buf="",waiter=null,running=false,busy=Promise.resolve();
+var lmMode=false,lmB="",lmN=0,lmCap=null,lmLive=false,lmBusy=false,lmAbort=false,lmLastHit=0,lmFr=0;
 const dec=new TextDecoder(),enc=new TextEncoder();
 
 function onData(e){
+  if(lmMode){lmIn(dec.decode(e.target.value));return}
   if(jMode){jIn(dec.decode(e.target.value));return}
   buf+=dec.decode(e.target.value);
   if(buf.includes(">")&&waiter){const r=buf;buf="";const w=waiter;waiter=null;w(r)}
@@ -898,7 +900,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 222. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 223. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -949,7 +951,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 222.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 223.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -4004,13 +4006,165 @@ async function ltGuideRun(){
   $("ltMsg").textContent=t;tLine("Summary: "+t.replace(/\n/g," "));
   ltG.stop=false;
 }
+
+// ---- Learn lights from the car (listen only) ----
+const LM_LAMPS=[
+ ["Brake lights","Press and HOLD the brake pedal","Foot OFF the brake pedal"],
+ ["Left turn signal","Turn the LEFT turn signal ON and leave it flashing","Turn the left turn signal OFF"],
+ ["Right turn signal","Turn the RIGHT turn signal ON and leave it flashing","Turn the right turn signal OFF"],
+ ["Hazard lights","Press the HAZARD button so it flashes","Press the hazard button OFF"],
+ ["Low beam headlights","Turn the headlight switch to LOW BEAM ON","Turn the headlights OFF"],
+ ["High beam headlights","With the headlights on, push the HIGH BEAM ON","Turn the high beam OFF"],
+ ["Reverse lights","Keep your foot on the brake and shift to REVERSE","Keep your foot on the brake and shift to PARK"],
+ ["Fog lights","Turn the FOG lights ON","Turn the fog lights OFF"],
+ ["Parking / position lights","Turn the switch to the small PARKING lights","Turn the lights OFF"]];
+function lmKey(d){const x=LT_EXT.concat(LT_INT).find(y=>y[0]===d);return String(x?x[1]:d).toLowerCase()}
+function lmLoad(){try{return JSON.parse(localStorage.getItem("lm:"+pkey())||"{}")}catch(e){return{}}}
+function lmSave(o){try{localStorage.setItem("lm:"+pkey(),JSON.stringify(o))}catch(e){}}
+function lmIn(t){lmB+=t;const ls=lmB.split(/[\r\n]+/);lmB=ls.pop();if(lmB.length>200)lmB="";for(const l of ls)lmLine(l)}
+function lmLine(l){
+  const t=l.trim().toUpperCase().split(/\s+/);
+  if(t.length<2||!/^([0-9A-F]{3}|[0-9A-F]{8})$/.test(t[0]))return;
+  const b=[];for(let i=1;i<t.length;i++){if(!/^[0-9A-F]{2}$/.test(t[i]))return;b.push(parseInt(t[i],16))}
+  lmN++;lmFr++;
+  if(lmCap){
+    const e=lmCap[t[0]];
+    if(!e)lmCap[t[0]]={n:1,a:b.slice(),o:b.slice()};
+    else{e.n++;for(let i=0;i<e.a.length;i++){if(i<b.length){e.a[i]&=b[i];e.o[i]|=b[i]}else{e.a.length=i;e.o.length=i;break}}}
+  }
+  if(lmLive){
+    const sg=lmLoad();
+    for(const d in sg){const g=sg[d];if(g.id!==t[0]||g.idx>=b.length)continue;
+      const on=((b[g.idx]>>g.bit)&1)===g.on;lmLastHit=Date.now();
+      swVal[lmKey(d)]=on?1:0;if(d==="Brake lights")swVal["brake pedal (from car signal)"]=on?1:0}
+  }
+}
+const lmSleep=ms=>new Promise(r=>setTimeout(r,ms));
+function lmSay(t){try{if($("lmVoice")&&$("lmVoice").checked&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}}catch(e){}}
+function lmMsg(t){const m=$("lmMsg");if(m)m.textContent=t}
+async function lmOpen(filterId){
+  paused=true;await busy.catch(()=>{});
+  for(const c of ["ATH1","ATS1","ATCAF0"]){try{await send(c,4000)}catch(e){blog("learn init "+c+": "+e.message)}}
+  try{await send("ATCSM1",3000)}catch(e){}
+  if(filterId){try{await send("ATCRA"+filterId,3000)}catch(e){}}
+  lmB="";lmN=0;lmMode=true;await wrRaw("ATMA\r");
+}
+async function lmClose(){
+  try{await wrRaw("\r")}catch(e){}
+  await lmSleep(800);lmMode=false;lmLive=false;lmCap=null;buf="";
+  for(const c of ["ATCSM0","ATAR","ATCAF1","ATH0","ATS0"]){try{await send(c,4000)}catch(e){}}
+  paused=false;
+}
+async function lmCount(secs,text,say){
+  lmSay(say||text);
+  for(let i=secs;i>0;i--){if(lmAbort)throw new Error("stopped");lmMsg(text+"  ("+i+")");await lmSleep(1000)}
+}
+function lmAnalyze(caps){
+  const offs=caps.filter(c=>c.k==="off").map(c=>c.cap),ons=caps.filter(c=>c.k==="on").map(c=>c.cap),all=offs.concat(ons),out=[];
+  for(const id in all[0]){
+    if(!all.every(c=>c[id]&&c[id].n>=2))continue;
+    const len=Math.min(...all.map(c=>c[id].a.length));
+    for(let idx=0;idx<len;idx++)for(let bit=0;bit<8;bit++){
+      const m=1<<bit,z=offs.every(c=>(c[id].o[idx]&m)===0),o=offs.every(c=>(c[id].a[idx]&m)===m);
+      if(!z&&!o)continue;
+      const offV=z?0:1,hit=ons.every(c=>offV===0?(c[id].o[idx]&m)!==0:(c[id].a[idx]&m)!==m);
+      if(!hit)continue;
+      const solid=ons.every(c=>offV===0?(c[id].a[idx]&m)===m:(c[id].o[idx]&m)===0);
+      out.push({id,idx,bit,on:1-offV,solid,n:ons.reduce((a,c)=>a+c[id].n,0)});
+    }
+  }
+  out.sort((x,y)=>(y.solid-x.solid)||(y.n-x.n));
+  return out;
+}
+async function lmLearn(lamp){
+  if(lmBusy)return;
+  if(!running||!wch){lmMsg("Connect the adapter first (key ON), then try again.");return}
+  const L=LM_LAMPS.find(x=>x[0]===lamp);if(!L)return;
+  if(lmLive)await lmStopLive();
+  lmBusy=true;lmAbort=false;lmRender();const caps=[];
+  try{
+    await lmOpen();
+    const seq=[["off","Step 1 of 4. Everything OFF. "+L[2]+". Do not touch anything.",3],["on","Step 2 of 4. NOW: "+L[1],5],["off","Step 3 of 4. NOW: "+L[2],5],["on","Step 4 of 4. NOW: "+L[1],5]];
+    for(const [k,txt,w] of seq){
+      await lmCount(w,txt,txt.replace(/^Step \d of 4\. /,"").replace(/^NOW: /,""));
+      lmCap={};lmN=0;await lmCount(3,"Listening… keep it that way. "+(k==="on"?L[1]:L[2]));
+      caps.push({k,cap:lmCap});lmCap=null;
+      if(caps.length===1&&lmN<10){throw new Error("quiet")}
+    }
+    await lmClose();
+    const c=lmAnalyze(caps);
+    if(!c.length){lmMsg("I listened to the car and could not find a signal that follows the "+lamp.toLowerCase()+". The car may not send it on this plug (common on older Fords and some Toyotas), or something moved at the wrong time. You can try again.");return}
+    const sg=lmLoad();sg[lamp]={id:c[0].id,idx:c[0].idx,bit:c[0].bit,on:c[0].on,cands:c.slice(0,6).map(x=>[x.id,x.idx,x.bit,x.on]),ci:0};lmSave(sg);
+    lmMsg("Found it: the car sends a signal that follows the "+lamp.toLowerCase()+" ("+c.length+" possible; using the best one). The diagram is now live. Try it: "+L[1].toLowerCase()+" and watch the diagram.");
+    lmSay("Found it. The diagram is live now.");
+    lmBusy=false;await lmStartLive();
+  }catch(e){
+    try{await lmClose()}catch(x){}
+    lmMsg(e.message==="stopped"?"Stopped.":e.message==="quiet"?"I heard almost nothing from the car. Push the adapter in fully, turn the key ON (engine can stay off), and try again. If it keeps happening, this car does not share these messages on the plug.":"Learning stopped: "+e.message);
+  }finally{lmBusy=false;lmRender()}
+}
+async function lmStartLive(){
+  if(!running||!wch){lmMsg("Connect the adapter first.");return}
+  const sg=lmLoad(),ids=[...new Set(Object.values(sg).map(g=>g.id))];
+  if(!ids.length){lmMsg("Nothing learned yet. Pick a light and tap Learn this light.");return}
+  if(lmLive||lmBusy)return;
+  lmBusy=true;lmRender();
+  try{await lmOpen(ids.length===1?ids[0]:null);lmLive=true;lmLastHit=Date.now();lmFr=0;lmMsg("Live: the diagram follows the car. Nothing is sent to the car.")}
+  catch(e){lmMsg("Could not start listening: "+e.message);try{await lmClose()}catch(x){}}
+  finally{lmBusy=false;lmRender()}
+}
+async function lmStopLive(){
+  if(!lmLive)return;
+  const sg=lmLoad();for(const d in sg){delete swVal[lmKey(d)]}delete swVal["brake pedal (from car signal)"];
+  await lmClose();lmMsg("Live listening stopped.");lmRender();
+}
+var lmBad=[],lmDarkSet="";
+function lmDarkTick(){
+  const r=$("lmDark");if(!r)return;
+  if(!lmLive){r.textContent="";lmDarkSet="";return}
+  const lit=Object.keys(ltLast||{}).filter(d=>ltLast[d].on&&d!=="Horn").sort(),k=lit.join("|");
+  if(k!==lmDarkSet){lmDarkSet=k;r.textContent="";
+    if(lit.length){const h=document.createElement("div");h.style.cssText="font:700 12px system-ui;color:#9aa6af;margin:6px 0 4px";h.textContent="The car says these are ON. If one looks dark on the car, tap it:";r.appendChild(h);
+      for(const d of lit){const b=document.createElement("button");b.type="button";b.textContent="✗ "+d+" is dark";b.style.cssText="margin:0 6px 6px 0";b.onclick=()=>{lmBad.push(d);tLine("FAIL: Lights – "+d+" (car says ON, owner saw it dark)");lmMsg("Marked: "+d+" looks dark. Saved to the report. Check the bulb first, then the fuse, then the connector.\nMarked so far: "+lmBad.join(", "))};r.appendChild(b)}}}
+  const st=$("lmLiveSt");if(st){const q=Date.now()-lmLastHit>4000;st.textContent="Live · "+lmFr+" messages heard"+(q?" · no learned signal heard for 4 s (key ON? adapter in?)":"")}
+}
+setInterval(lmDarkTick,500);
+function lmRender(){
+  const el=$("lmList");if(!el)return;el.textContent="";
+  const sg=lmLoad();
+  for(const d in sg){const g=sg[d],row=document.createElement("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0;font:600 13px system-ui;color:#dfe6ea";
+    const t=document.createElement("span");t.textContent=d+": learned (message "+g.id+", byte "+(g.idx+1)+", bit "+g.bit+")";row.appendChild(t);
+    if(g.cands&&g.cands.length>1){const b=document.createElement("button");b.type="button";b.textContent="Try next signal";b.onclick=()=>{g.ci=(g.ci+1)%g.cands.length;const c=g.cands[g.ci];g.id=c[0];g.idx=c[1];g.bit=c[2];g.on=c[3];lmSave(sg);lmMsg(d+": switched to another signal ("+(g.ci+1)+" of "+g.cands.length+"). Test it again.");lmRender()};row.appendChild(b)}
+    const f=document.createElement("button");f.type="button";f.textContent="Forget";f.onclick=async()=>{const was=lmLive;if(was)await lmStopLive();delete sg[d];lmSave(sg);lmRender();if(was&&Object.keys(sg).length)lmStartLive()};row.appendChild(f);
+    el.appendChild(row)}
+  const l=$("lmLearn"),lv=$("lmLiveBtn"),sp=$("lmStop");
+  if(l)l.disabled=lmBusy;if(sp)sp.disabled=!lmBusy;
+  if(lv){lv.textContent=lmLive?"■ Stop live":"▶ Show lights live (listen only)";lv.disabled=lmBusy||(!lmLive&&!Object.keys(sg).length)}
+}
+function lmMount(parent){
+  const c=dpDiv("lmcard",parent);c.id="lmCard";c.style.cssText="background:#0e1620;border:1px solid #2a3a4a;border-radius:12px;padding:10px 12px;margin:8px 0";
+  const h=document.createElement("div");h.style.cssText="font:800 15px system-ui;color:#ffb400;margin-bottom:4px";h.textContent="Learn lights from the car (listen only)";c.appendChild(h);
+  const n=document.createElement("div");n.style.cssText="font:600 12px/1.45 system-ui;color:#9aa6af;margin-bottom:8px";n.textContent="Plug the adapter in, key ON. Pick a light and tap Learn. I listen to the car's own messages (I send nothing), you switch the light on and off when I say, and I find the signal that follows it. Then the diagram lights up when the car says that light is on. This shows what the car commands. It cannot tell a burned-out bulb, so if a lit lamp looks dark on the car, tap it and I log it as bad.";c.appendChild(n);
+  const r=document.createElement("div");r.style.cssText="display:flex;flex-wrap:wrap;gap:8px;align-items:center";c.appendChild(r);
+  const sel=document.createElement("select");sel.id="lmSel";for(const x of LM_LAMPS){const o=document.createElement("option");o.value=x[0];o.textContent=x[0];sel.appendChild(o)}r.appendChild(sel);
+  const mk=(id,txt,cls,fn)=>{const b=document.createElement("button");b.type="button";b.id=id;b.textContent=txt;if(cls)b.className=cls;b.onclick=fn;r.appendChild(b);return b};
+  mk("lmLearn","Learn this light","p",()=>lmLearn(sel.value));
+  mk("lmStop","Stop","",()=>{lmAbort=true});
+  mk("lmLiveBtn","▶ Show lights live (listen only)","",()=>lmLive?lmStopLive():lmStartLive());
+  const v=document.createElement("label");v.style.cssText="font:600 12px system-ui;color:#9aa6af";v.innerHTML='<input type="checkbox" id="lmVoice" checked> Speak the steps';r.appendChild(v);
+  const ls=document.createElement("div");ls.id="lmLiveSt";ls.style.cssText="font:700 12px system-ui;color:#4fd08a;margin-top:6px";c.appendChild(ls);
+  const m=document.createElement("pre");m.id="lmMsg";m.style.cssText="white-space:pre-wrap;font:700 15px/1.4 system-ui;color:#fff;margin:8px 0 4px;min-height:20px";c.appendChild(m);
+  const li=document.createElement("div");li.id="lmList";c.appendChild(li);
+  const dk=document.createElement("div");dk.id="lmDark";c.appendChild(dk);
+  lmRender();
+}
 function ltBuild(){
   const box=$("tLight");box.textContent="";const root=dpDiv("dp",box);
   const NS="http://www.w3.org/2000/svg";
   {const bar=dpDiv("ltbar",root);const rb=document.createElement("button");rb.className="ltrun p";rb.type="button";rb.style.cssText="width:100%;padding:14px;font:800 17px system-ui;margin:0 0 8px;border-radius:12px;background:#ffb400;color:#111;border:0";rb.textContent="▶ Run lighting and horn test";rb.onclick=ltGuideRun;bar.appendChild(rb);const sb=document.createElement("button");sb.className="ltsim";sb.textContent="▶ Simulate all lights and horn";sb.setAttribute("aria-pressed","false");sb.onclick=ltSimToggle;bar.appendChild(sb);
    const hint=dpDiv("hint",bar);hint.style.cssText="color:#8a949c;font:600 12px system-ui;margin:0 0 6px";hint.textContent="Run lighting and horn test walks you through every light and the horn on any car, with no setup. Or touch a round lamp button in the drawings to test one light on the truck (needs a saved command). The horn pad sounds the horn for 1 second. Simulation tests one light at a time, sends nothing to the truck, and plays a soft horn tone.";
    const sn=dpDiv("st",bar);sn.id="ltSimNow";sn.style.cssText="color:#ff9f1a;font-weight:800;min-height:18px";
-   const msg=dpDiv("st",bar);msg.id="ltMsg";const gd=dpDiv("st",bar);gd.id="ltGuide";gd.style.cssText="display:none;background:#0e1620;border:1px solid #2a3a4a;border-radius:10px;padding:2px 10px 10px;margin:6px 0"}
+   const msg=dpDiv("st",bar);msg.id="ltMsg";const gd=dpDiv("st",bar);gd.id="ltGuide";lmMount(bar);gd.style.cssText="display:none;background:#0e1620;border:1px solid #2a3a4a;border-radius:10px;padding:2px 10px 10px;margin:6px 0"}
   const mkSvg=(h,label)=>{const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 220 "+h);svg.setAttribute("aria-label",label);return svg};
   const add=(svg,tag,attrs)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);svg.appendChild(e);return e};
   const defsOf=svg=>svg.querySelector("defs")||add(svg,"defs",{});
