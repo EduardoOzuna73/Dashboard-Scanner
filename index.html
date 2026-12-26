@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 220</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 221</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -898,7 +898,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 220. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 221. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -949,7 +949,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 220.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 221.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -2796,6 +2796,7 @@ function acFeed(c,v){
   acVal[n]=v;
 }
 function acGet(re){for(const k in acVal)if(re.test(k))return acVal[k];return null}
+function acOn(c){if(c==null)return null;if(typeof c==="boolean")return c;if(typeof c==="number")return c>0;const t=String(c).trim().toLowerCase();if(/^(on|yes|true|engaged|active|closed|1)/.test(t))return true;if(/^(off|no|false|disengaged|inactive|open|0)/.test(t))return false;const n=parseFloat(t);return isFinite(n)?n>0:null}
 const CLIM=[
  ["A/C",[["A/C on","A/C compressor clutch on","A/C"],["A/C off","A/C off","A/C"],["MAX A/C","A/C max cold","A/C"],["AUTO","Climate auto","A/C"]]],
  ["Temperature (cold to hot)",[["Full cold","Heater off / full cold","Heater"],["− Cooler","Temp cooler one step","Heater"],["+ Warmer","Temp warmer one step","Heater"],["Full hot","Heater full hot (blend door)","Heater"]],"temp"],
@@ -2823,6 +2824,20 @@ function acCabVerdict(v){
   return{ok:true,txt:"OK"};
 }
 var acqLive={on:false,comp:null,load:null,fan:null,fanUntil:0,fanEv:0};
+var acAuto={comp:null,fan:null,H:[],V:[],fanUntil:0,vDip:false};
+setInterval(()=>{
+  try{
+    const A=acAuto;
+    if(typeof running==="undefined"||!running||acqLive.on){A.comp=null;A.fan=null;A.H.length=0;A.V.length=0;return}
+    const idle=(LIVE.spd||0)<1&&LIVE.rpm!=null&&LIVE.rpm>=450&&LIVE.rpm<=1400,now=Date.now();
+    if(!idle){A.comp=null;A.fan=null;A.H.length=0;A.V.length=0;return}
+    if(LIVE.load!=null){A.H.push([now,LIVE.load]);while(A.H.length&&now-A.H[0][0]>45000)A.H.shift();
+      if(A.H.length>=24){const v=A.H.map(x=>x[1]),sorted=v.slice().sort((a,b)=>a-b),lo=sorted[Math.floor(sorted.length*0.15)],hi=sorted[Math.floor(sorted.length*0.95)];A.comp=hi-lo>=3?LIVE.load>=lo+(hi-lo)*0.5:null}}
+    if(LIVE.volt!=null){A.V.push([now,LIVE.volt]);while(A.V.length&&now-A.V[0][0]>30000)A.V.shift();
+      const old=A.V.filter(x=>now-x[0]>4000&&now-x[0]<24000).map(x=>x[1]);
+      if(old.length>=8){const srt=old.slice().sort((a,b)=>a-b),ref=srt[srt.length>>1],dip=LIVE.volt<ref-0.25;if(dip&&!A.vDip)A.fanUntil=now+6000;A.vDip=dip;A.fan=now<A.fanUntil}else A.fan=null}
+  }catch(e){}
+},500);
 var acSim={on:false},acViz=null,acAng={fan:0,comp:0,blow:0,off:0},acLast=0;
 function acP(inc,exc){for(const k in acVal)if(inc.test(k)&&!(exc&&exc.test(k)))return acVal[k];return null}
 function acBlowLevel(){
@@ -2834,7 +2849,7 @@ function acBlowLevel(){
 function acState(){
   if(acSim.on){const t=Date.now()/1000,cyc=(t%16)<11;return{comp:cyc,fan:(t%24)>8,hp:cyc?235+30*Math.sin(t):125,lp:cyc?32+4*Math.sin(t*1.3):72,evap:cyc?38:58,cab:acSim.fail?-40:(cyc?74-(t%16):80),dry:cyc?118:95,blow:acSim.lvl}}
   const c=acGet(/clutch|compressor/),hp0=acP(/high|discharge|pressure/,/low|suction/),lp0=acP(/low|suction/);
-  return{comp:c==null?(acqLive.on?acqLive.comp:null):(c===1||c===true||c>0),fan:fanState==null?(acqLive.on?acqLive.fan:null):fanState,hp:hp0!=null?hp0:acMan.hp,lp:lp0!=null?lp0:acMan.lp,evap:acGet(/evap/),cab:(()=>{const c=acGet(/cabin|in.?car|interior|inside|ambient/);return c!=null?c:acMan.cab})(),dry:acGet(/drier|dryer|receiver/),blow:acBlowLevel()};
+  return{comp:acOn(c)!=null?acOn(c):(acqLive.on?acqLive.comp:acAuto.comp),fan:fanState==null?(acqLive.on?acqLive.fan:acAuto.fan):fanState,hp:hp0!=null?hp0:acMan.hp,lp:lp0!=null?lp0:acMan.lp,evap:acGet(/evap/),cab:(()=>{const c=acGet(/cabin|in.?car|interior|inside|ambient/);return c!=null?c:acMan.cab})(),dry:acGet(/drier|dryer|receiver/),blow:acBlowLevel()};
 }
 function acDiagram(root){
   const NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");
@@ -3041,9 +3056,9 @@ function acVizFrame(ts){
   const cc=col(S.comp,"#7fd8ff","#ff5a4d"),fc=col(S.fan,"#3ddc84","#ff5a4d");
   V.cBody.setAttribute("stroke",cc);V.cGlow.setAttribute("stroke",cc);V.pulC.setAttribute("stroke",cc);
   
-  V.cTxt.setAttribute("fill",cc);V.cTxt.textContent=S.comp==null?"no reading":(acqLive.on&&acGet(/clutch|compressor/)==null?(S.comp?"ON (from engine load)":"OFF (from engine load)"):(S.comp?"ON · clutch engaged":"OFF"));
+  V.cTxt.setAttribute("fill",cc);V.cTxt.textContent=S.comp==null?"no reading":((acqLive.on||acAuto.comp!=null)&&acOn(acGet(/clutch|compressor/))==null?(S.comp?"ON (from engine load)":"OFF (from engine load)"):(S.comp?"ON · clutch engaged":"OFF"));
   V.fanRing.setAttribute("stroke",fc);V.fanGlow.setAttribute("stroke",fc);
-  V.fanTxt.setAttribute("fill",fc);V.fanTxt.textContent=S.fan==null?"no reading":(acqLive.on&&fanState==null?(S.fan?"ON (battery dip)":"OFF"):(S.fan?"ON":"OFF"));
+  V.fanTxt.setAttribute("fill",fc);V.fanTxt.textContent=S.fan==null?"no reading":((acqLive.on||acAuto.fan!=null)&&fanState==null?(S.fan?"ON (battery dip)":"OFF"):(S.fan?"ON":"OFF"));
   for(const b of V.fanBl.childNodes)b.setAttribute("fill",S.fan==null?"#27323a":S.fan?"#14452c":"#4a1c18");
   const lvl=S.blow==null?0:S.blow;
   if(!reduce){acAng.fan=(acAng.fan+(S.fan?dt*720:0))%360;acAng.comp=(acAng.comp+(S.comp?dt*300:0))%360;acAng.blow=(acAng.blow+lvl*dt*60)%360;acAng.off=(acAng.off-dt*(S.comp?60:0))}
@@ -3154,8 +3169,8 @@ function climLamps(){
   const L=climMark.lamps;if(!L)return;
   const comp=acGet(/clutch|compressor/),prs=acGet(/pressure/),cab=(()=>{const c=acGet(/cabin/);return c!=null?c:acMan.cab})();
   const set=(k,txt,on,hot)=>{const d=L[k];if(!d)return;d.className="lamp"+(on?" on":"")+(hot?" hot":"");if(d._v)d._v.textContent=txt};
-  set("comp",comp==null?"no reading":(comp?"ON":"OFF"),comp===1||comp===true);
-  set("fan",fanState==null?"no reading":(fanState?"ON":"OFF"),fanState===true);
+  {const co=acOn(comp)!=null?acOn(comp):(acqLive.on?acqLive.comp:acAuto.comp),est=acOn(comp)==null&&co!=null;set("comp",co==null?"no reading":(co?"ON":"OFF")+(est?" (est.)":""),co===true)}
+  {const fs=fanState!=null?fanState:acState().fan,fe=fanState==null&&fs!=null;set("fan",fs==null?"no reading":(fs?"ON":"OFF")+(fe?" (est.)":""),fs===true)}
   set("ect",LIVE.ect==null?"—":Math.round(LIVE.ect)+"°F",false,LIVE.ect>=225);
   set("cab",cab==null?"no reading":Math.round(cab)+"°F",false);
   set("amb",LIVE.amb==null?"no reading":Math.round(LIVE.amb)+"°F",false);
