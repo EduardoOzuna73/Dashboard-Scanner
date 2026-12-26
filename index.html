@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 217</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 218</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -899,7 +899,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 217. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 218. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -950,7 +950,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 217.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 218.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -1219,6 +1219,7 @@ function acqVerdict(S,stopWhy,ectMax){
   {const vs=S.map(x=>x.volt).filter(x=>x!=null);
    if(vs.length>=10){let ev=0,dp=false;const h=[];for(const v of vs){const ref=h.length>=6?acqMed(h.slice(-12)):null;h.push(v);const d=ref!=null&&v<ref-0.25;if(d&&!dp)ev++;dp=d}
      L.push(ev?"Possible cooling-fan starts: "+ev+" (battery voltage dipped the way a fan motor makes it dip). This is an estimate: this car does not report the fan directly.":"No battery-voltage dips that look like the cooling fan starting. This car does not report the fan directly, so a fan can still have run.")}}
+  if(acMan.blow!=null)L.push("Blower level you set: "+(acMan.blow===0?"off":acMan.blow)+".");
   if(ectMax!=null)L.push("Coolant stayed at or below "+Math.round(ectMax)+"°F.");
   L.push("This reads engine load, not the compressor clutch itself, so it shows signs, not proof.");
   return L.join("\n");
@@ -2811,7 +2812,7 @@ function climEnsure(){
 
 // ---- A/C system drawing ----
 var climTemp$=null;
-var acMan={hp:null,lp:null},climTemp=72;
+var acMan={hp:null,lp:null,blow:null},climTemp=72;
 function lvlCol(n){return n<=0?"#8a949c":["#3ddc84","#3ddc84","#a6e22e","#ffd800","#ffb347","#ff8c1a","#ff5a4d","#ff3b30"][Math.min(7,n-1)]}
 var acCab={fail:null};
 function acCabVerdict(v){
@@ -2827,7 +2828,8 @@ function acP(inc,exc){for(const k in acVal)if(inc.test(k)&&!(exc&&exc.test(k)))r
 function acBlowLevel(){
   if(acSim.on)return acSim.lvl;
   const v=climSel["Blower speed"];if(v){const m=/(\d+)/.exec(v);return m?+m[1]:0}
-  const b=acGet(/blower/);return b==null?null:(b>0?3:0);
+  const b=acGet(/blower/);if(b!=null)return b>0?3:0;
+  return acMan.blow;
 }
 function acState(){
   if(acSim.on){const t=Date.now()/1000,cyc=(t%16)<11;return{comp:cyc,fan:(t%24)>8,hp:cyc?235+30*Math.sin(t):125,lp:cyc?32+4*Math.sin(t*1.3):72,evap:cyc?38:58,cab:acSim.fail?-40:(cyc?74-(t%16):80),dry:cyc?118:95,blow:acSim.lvl}}
@@ -3088,6 +3090,10 @@ function climBuild(){
   {const gs=document.createElement("div");gs.className="gs";{const t0=document.createElement("span");t0.textContent="Gauge set reading (type in, if you have manifold gauges):";gs.appendChild(t0)}
    for(const [k,t] of [["hp","High psi"],["lp","Low psi"]]){const i=document.createElement("input");i.type="number";i.inputMode="decimal";i.placeholder=t;i.setAttribute("aria-label",t);i.oninput=()=>{const v=parseFloat(i.value);acMan[k]=Number.isFinite(v)?v:null};gs.appendChild(i)}
    root.appendChild(gs)}
+  {const bw=document.createElement("div");bw.className="gs";const t1=document.createElement("span");t1.textContent="Blower level (this car does not report it, so tap the level you set by hand):";bw.appendChild(t1);
+   const row=document.createElement("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px";
+   const bs=[];for(let n=0;n<=8;n++){const b=document.createElement("button");b.type="button";b.textContent=n===0?"Off":String(n);b.setAttribute("aria-pressed","false");b.onclick=()=>{const same=acMan.blow===n;acMan.blow=same?null:n;bs.forEach((x,j)=>{const on=!same&&j===n;x.classList.toggle("sel",on);x.setAttribute("aria-pressed",String(on))})};bs.push(b);row.appendChild(b)}
+   bw.appendChild(row);root.appendChild(bw)}
   try{acChgBuild(root)}catch(e){}
   const ORD=CLIM.filter(g=>g[2]==="blow").concat(CLIM.filter(g=>g[2]!=="blow"));
   for(const g of ORD){
