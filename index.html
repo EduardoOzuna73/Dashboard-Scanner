@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 225</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 226</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -902,7 +902,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 225. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 226. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -953,7 +953,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 225.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 226.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -6522,6 +6522,85 @@ function tbRead(){
   return{sim:false,mx:mx,rpm:LIVE.rpm,tps:LIVE.tps,boost:boost,target:target,trpm:trpm,vane:vane,vcmd:vcmd,map:LIVE.map};
 }
 function tbMsg(t){const e=$("tbMsg");if(e)e.textContent=t}
+
+// ---- Real turbo and leak checks (parked, read only) ----
+var tbChkBusy=false,tbChkAbort=false;
+function tbChkOut(rows,head,foot){
+  const o=$("tbChk");if(!o)return;o.textContent="";
+  const c={ok:"#3ddc84",warn:"#ffc400",bad:"#ff6a5a",na:"#6c7780"},lb={ok:"OK",warn:"CHECK",bad:"FAULT SIGN",na:"NO DATA"};
+  const h=document.createElement("div");h.style.cssText="font:800 16px/1.35 system-ui;color:#fff;margin:8px 0 4px";h.textContent=head;o.appendChild(h);
+  for(const r of rows){const d=document.createElement("div");d.style.cssText="display:flex;gap:8px;align-items:flex-start;margin:6px 0;font:500 13.5px/1.4 system-ui;color:#dfe6ea";
+    const ch=document.createElement("span");ch.style.cssText="flex:none;min-width:84px;text-align:center;border-radius:8px;padding:2px 6px;font:800 11px system-ui;color:#0b0e11;background:"+c[r[0]];ch.textContent=lb[r[0]];
+    const tx=document.createElement("span");tx.textContent=r[1]+": "+r[2];d.appendChild(ch);d.appendChild(tx);o.appendChild(d)}
+  if(foot){const f=document.createElement("div");f.className="note";f.style.marginTop="6px";f.textContent=foot;o.appendChild(f)}
+}
+function tbSample(secs,label){
+  return new Promise((res,rej)=>{
+    const S=[],t0=Date.now(),iv=setInterval(()=>{
+      if(tbChkAbort){clearInterval(iv);rej(new Error("stopped"));return}
+      S.push({rpm:LIVE.rpm,map:LIVE.map,baro:LIVE.baro,stft:LIVE.stft,ltft:LIVE.ltft,tps:LIVE.tps});
+      const left=Math.max(0,Math.ceil(secs-(Date.now()-t0)/1000));tbMsg(label+" ("+left+")");
+      if(Date.now()-t0>=secs*1000){clearInterval(iv);res(S)}},250)});
+}
+const tbAvg=(S,k)=>{const v=S.map(x=>x[k]).filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+async function tbWaitRpm(lo,hi,secs,label){
+  const t0=Date.now();
+  while(Date.now()-t0<secs*1000){
+    if(tbChkAbort)throw new Error("stopped");
+    const r=LIVE.rpm;if(r!=null&&r>=lo&&r<=hi)return true;
+    tbMsg(label+" ("+Math.ceil(secs-(Date.now()-t0)/1000)+")");await new Promise(x=>setTimeout(x,250));
+  }
+  return false;
+}
+async function tbChecks(mode){
+  if(tbChkBusy){tbChkAbort=true;return}
+  const kind=tbKind();
+  if(mode==="turbo"&&kind==="none"){tbMsg("This profile (2005 F-150) has no turbo. Use Check for a leak: it works on any engine.");return}
+  if(!running){tbMsg("Connect to the truck first (key ON, engine running).");return}
+  if((LIVE.spd||0)>1||LIVE.rpm==null||LIVE.rpm<500||LIVE.rpm>1300){tbMsg("Start the engine and let it idle with the truck stopped, in Park or neutral with the parking brake on. Then tap again.");return}
+  tbChkBusy=true;tbChkAbort=false;const bt=$("tbChkTurbo"),bl=$("tbChkLeak");if(bt)bt.textContent=mode==="turbo"?"■ Stop":"Check turbo";if(bl)bl.textContent=mode==="leak"?"■ Stop":"Check for a leak";
+  const o=$("tbChk");if(o)o.textContent="";
+  try{
+    const idle=await tbSample(6,"Step 1 of 3: let it idle, do not touch the throttle. Reading…");
+    const ok=await tbWaitRpm(1800,3500,20,"Step 2 of 3: raise the engine to about 2,500 rpm and hold it steady");
+    if(!ok)throw new Error("norev");
+    await new Promise(x=>setTimeout(x,1500));
+    const rev=await tbSample(6,"Step 2 of 3: hold about 2,500 rpm steady. Reading…");
+    tbMsg("Step 3 of 3: let it drop back to idle.");
+    const mi=tbAvg(idle,"map"),bi=tbAvg(idle,"baro"),mr=tbAvg(rev,"map"),br=tbAvg(rev,"baro"),base=bi!=null?bi:br,R=[];
+    const vac=mi!=null&&base!=null?(base-mi)*2.036:null,rpmR=tbAvg(rev,"rpm");
+    const ti=(tbAvg(idle,"stft")||0)+(tbAvg(idle,"ltft")||0),tr=(tbAvg(rev,"stft")||0)+(tbAvg(rev,"ltft")||0),hasT=tbAvg(idle,"stft")!=null||tbAvg(idle,"ltft")!=null;
+    if(mi==null||base==null)R.push(["na","Intake (boost) pressure reading","This truck did not report manifold pressure or barometric pressure. Without it neither check can run. Save a boost sensor under Service, My sensors."]);
+    else{
+      R.push([vac>=15?"ok":vac>=11?"warn":"bad","Idle vacuum",vac.toFixed(0)+" inHg. About 15 to 21 is normal"+(vac<15?". Low: an intake or vacuum leak, a stuck-open PCV or purge valve, a restricted exhaust or off timing are the usual causes.":".")]);
+      const rise=mr-mi;
+      R.push([rise>=3?"ok":"bad","Pressure follows the throttle","At idle "+mi.toFixed(1)+" psi, at "+Math.round(rpmR||2500)+" rpm "+mr.toFixed(1)+" psi (barometer "+base.toFixed(1)+"). "+(rise>=3?"The sensor and throttle respond.":"It barely moved: a stuck sensor, a sticking throttle, or a big leak.")]);
+      if(mode==="turbo"){
+        const bo=mr-base;
+        R.push([bo>5?"warn":"ok","No boost with no load",bo>5?"Boost is "+bo.toFixed(1)+" psi with the truck parked. A turbo should make little boost with no load. The wastegate may be stuck closed: do the boost pull to compare with its target.":"Boost reads "+Math.max(0,bo).toFixed(1)+" psi, which is right with the truck parked."]);
+        R.push(["na","Boost under load","Parked, a turbo cannot be tested under load. Do the Boost pull test (driving) for peak boost, spool time and a leak or weak-turbo verdict."]);
+      }
+    }
+    if(mode==="leak"){
+      if(!hasT)R.push(["na","Fuel trims","This truck did not report fuel trims, so the leak signature cannot be checked."]);
+      else{
+        let v,l;
+        if(ti>=8&&tr<=ti-5){l="bad";v="Lean at idle ("+(ti>0?"+":"")+ti.toFixed(0)+"%) and it improves at 2,500 rpm ("+(tr>0?"+":"")+tr.toFixed(0)+"%). That is the classic signature of a vacuum or intake leak after the air flow sensor.";}
+        else if(ti>=8&&tr>=8){l="warn";v="Lean at idle ("+ti.toFixed(0)+"%) and at 2,500 rpm ("+tr.toFixed(0)+"%). A leak usually fades as rpm rises, so this points more to low fuel pressure, a weak air flow sensor, or an exhaust leak ahead of the oxygen sensor.";}
+        else if(ti<=-8||tr<=-8){l="warn";v="Running rich: "+ti.toFixed(0)+"% at idle, "+tr.toFixed(0)+"% at 2,500 rpm. The computer is cutting fuel. Think leaking injectors, high fuel pressure, a stuck-open purge valve or a bad oxygen sensor. A raw-fuel smell fits this.";}
+        else{l="ok";v="Idle "+(ti>0?"+":"")+ti.toFixed(0)+"%, 2,500 rpm "+(tr>0?"+":"")+tr.toFixed(0)+"%. Within normal range.";}
+        R.push([l,"Fuel trims idle against 2,500 rpm",v]);
+      }
+      if(kind!=="none")R.push(["na","Leaks in the charge piping or intercooler","These only leak while the turbo is making pressure. Do the Boost pull test (driving): a low peak with a good pedal and no codes points to one."]);
+    }
+    const bad=R.filter(r=>r[0]==="bad").length,warn=R.filter(r=>r[0]==="warn").length;
+    tbChkOut(R,bad?"Fault signs found":warn?"Something to watch":"No problem found in what this check can see",
+      "This was a parked check with no load. It finds vacuum and intake leaks and sensor problems. It cannot test boost under load, worn bearings or damaged blades. Checked "+new Date().toLocaleTimeString()+".");
+    tbMsg("Done. Let the engine idle.");
+  }catch(e){
+    tbMsg(e.message==="stopped"?"Stopped.":e.message==="norev"?"The engine did not reach about 2,500 rpm in 20 seconds, so I stopped. Tap again and raise the revs when it says so.":"Check stopped: "+e.message);
+  }finally{tbChkBusy=false;tbChkAbort=false;const a=$("tbChkTurbo"),b2=$("tbChkLeak");if(a)a.textContent="Check turbo";if(b2)b2.textContent="Check for a leak"}
+}
 function tbBuild(){
   const box=$("tTurbo");if(!box)return;box.textContent="";tbV=null;
   const kind=tbKind(),word=tbWord(),root=document.createElement("div");root.className="clim tbp";box.appendChild(root);
@@ -6535,7 +6614,11 @@ function tbBuild(){
   sb.onclick=()=>{tbSim.on=!tbSim.on;tbSim.boost=0;if(!tbSim.on){tbSim.leak=false;tbSim.stuck=false;lk.classList.remove("sel");sk.classList.remove("sel");lk.setAttribute("aria-pressed","false");sk.setAttribute("aria-pressed","false")}sb.textContent=tbSim.on?"■ Stop simulation":"▶ Simulate turbo";sb.classList.toggle("sel",tbSim.on);sb.setAttribute("aria-pressed",String(tbSim.on));tbMsg(tbSim.on?"SIMULATION · example values, nothing is sent to the truck":"")};
   lk.onclick=()=>{tbSim.leak=!tbSim.leak;if(tbSim.leak){tbSim.stuck=false;sk.classList.remove("sel")}lk.classList.toggle("sel",tbSim.leak);lk.setAttribute("aria-pressed",String(tbSim.leak));if(tbSim.leak&&!tbSim.on)sb.onclick()};
   sk.onclick=()=>{tbSim.stuck=!tbSim.stuck;if(tbSim.stuck){tbSim.leak=false;lk.classList.remove("sel")}sk.classList.toggle("sel",tbSim.stuck);sk.setAttribute("aria-pressed",String(tbSim.stuck));if(tbSim.stuck&&!tbSim.on)sb.onclick()};
-  bar.appendChild(sb);bar.appendChild(lk);bar.appendChild(sk);root.appendChild(bar);
+  {const real=document.createElement("div");real.className="acbar";
+   const mkb=(id,t,cls,fn)=>{const b=document.createElement("button");b.type="button";b.id=id;b.textContent=t;if(cls)b.className=cls;b.style.cssText="padding:12px 14px;font:800 15px system-ui";b.onclick=fn;real.appendChild(b)};
+   mkb("tbChkTurbo","Check turbo","p",()=>tbChecks("turbo"));mkb("tbChkLeak","Check for a leak","p",()=>tbChecks("leak"));mkb("tbPull","Boost pull test (driving)","",()=>$("tbRec")&&$("tbRec").click());
+   root.appendChild(real);const co=document.createElement("div");co.id="tbChk";root.appendChild(co);
+   const dm=document.createElement("details");dm.style.cssText="margin:6px 0";const sm=document.createElement("summary");sm.textContent="Demo with fake data (not a real test)";sm.style.cssText="font:700 13px system-ui;color:#8a949c;cursor:pointer";dm.appendChild(sm);dm.appendChild(bar);root.appendChild(dm)}
   tbH=null;tbHP=null;
   try{tbHero(root,kind,word);
     const setFault=k=>{tbSim.leak=k==="leak";tbSim.stuck=k==="stuckO";tbSim.over=k==="stuckC";lk.classList.toggle("sel",tbSim.leak);lk.setAttribute("aria-pressed",String(tbSim.leak));sk.classList.toggle("sel",tbSim.stuck);sk.setAttribute("aria-pressed",String(tbSim.stuck));if(k!=="ok"&&!tbSim.on&&!running)sb.onclick();else if(k==="ok"&&tbSim.on&&!running){}};
