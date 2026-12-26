@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 213</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 215</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -634,6 +634,8 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <pre id="rgOut">No regen sent.</pre>
 <h2>Turbo</h2>
 <div id="svcTurbo"></div>
+<h2>A/C quick test</h2>
+<div id="acqS"></div>
 <h2>More tests</h2>
 <div id="svcXt"></div>
 <h2>Air flow and throttle check</h2>
@@ -726,6 +728,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <h2>Test steps</h2>
 <div class="row"><select id="tAddSel"></select><input type="text" id="tAddName" placeholder="Name (optional)" autocomplete="off"><button id="tAdd">Add step</button></div>
 <h2>Climate control</h2>
+<div id="acqT"></div>
 <p class="note">A car-style A/C and heater panel. Buttons send the command you save for each step (set them in All steps below; for settings like blower speed, leave the Stop command blank so the setting stays). The lamps at the top show real readings from the truck, only if you have saved those readings under Service, My sensors (Quick fill, A/C: A/C clutch, A/C pressure, Cabin temp; Engine: Cooling fan on/off). Buttons light up to show what you last sent, not what the truck reports.</p>
 <div id="tClim"></div>
 <h2>Door panel</h2>
@@ -895,7 +898,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 213. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 215. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -946,7 +949,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 213.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 215.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -1139,6 +1142,79 @@ async function msRead(){
     msOut(txt+"\nB-codes are body/airbag, C chassis (ABS), P engine/transmission, U network. 'Status' tells if a code is active now or only stored. Nothing was cleared. Send me this text if you want help reading it.")}
 }
 $("msGo").onclick=msScan;$("msRd").onclick=msRead;$("msStop").onclick=()=>{msBusy=false};
+
+
+// ---- One-tap A/C test (reads standard data only) ----
+const ACQ={base:8,watch:90};let acqBusy=false,acqAbort=false;const acqOuts=[],acqBtns=[];
+function acqSay(t){acqOuts.forEach(e=>e.textContent=t)}
+function acqMount(id){
+  const host=$(id);if(!host)return;
+  const b=document.createElement("button");b.className="p";b.type="button";b.textContent="Run A/C test";
+  const st=document.createElement("button");st.type="button";st.textContent="Stop";
+  const o=document.createElement("pre");o.style.cssText="white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.45;background:#111;color:#e8eef2;padding:8px;border-radius:6px;margin:8px 0 0;min-height:48px";
+  o.textContent="Tap Run A/C test. Needs: connected to the car, engine running, car parked. It reads standard engine data only and sends nothing that changes the car.";
+  const row=document.createElement("div");row.className="row";row.appendChild(b);row.appendChild(st);host.appendChild(row);host.appendChild(o);
+  b.onclick=acqRun;st.onclick=()=>{acqAbort=true};acqOuts.push(o);acqBtns.push(b);
+}
+const acqMed=a=>{if(!a.length)return null;const x=a.slice().sort((p,q)=>p-q),m=x.length>>1;return x.length%2?x[m]:(x[m-1]+x[m])/2};
+async function acqPoll(pid){try{return parse(await send("01"+pid,1800),pid)}catch(e){return null}}
+async function acqRun(){
+  if(acqBusy||tBusy)return;
+  if(!running){acqSay("Not connected. Plug in the adapter, tap Connect adapter, and wait for \"Reading live data\". Then run this again.");return}
+  if(LIVE.rpm==null||LIVE.rpm<400){acqSay("Start the engine first. The A/C compressor only runs with the engine on.");return}
+  if((LIVE.spd||0)>1){acqSay("Park the car first.");return}
+  acqBusy=true;acqAbort=false;acqBtns.forEach(b=>b.disabled=true);paused=true;
+  const S=[];let stopWhy="",ect=LIVE.ect,ectMax=ect,t0=Date.now(),phase=0,cyc=0;
+  try{
+    await send("ATI",3000).catch(()=>{});await tSleep(500);
+    const total=ACQ.base+ACQ.watch;
+    while(!acqAbort){
+      const el=(Date.now()-t0)/1000;if(el>=total)break;
+      const ph=el<ACQ.base?1:2;
+      if(ph!==phase){phase=ph}
+      acqSay(ph===1?"Step 1 of 2: A/C OFF. Learning normal… "+Math.ceil(ACQ.base-el)+" s. Keep the A/C and blower OFF. Do not touch the pedal.":"Step 2 of 2: NOW turn the A/C to MAX COLD and the blower to HIGH (by hand). Watching… "+Math.ceil(total-el)+" s left.\nReadings: "+(S.length?"load "+(S[S.length-1].load==null?"?":S[S.length-1].load.toFixed(0)+"%")+", "+(S[S.length-1].rpm==null?"?":Math.round(S[S.length-1].rpm)+" rpm"):"…")+(ect!=null?", coolant "+Math.round(ect)+"°F":""));
+      const dl=await acqPoll("04"),dr=await acqPoll("0C");
+      S.push({t:el,ph,load:dl?dl[0]*100/255:null,rpm:dr&&dr.length>1?(dr[0]*256+dr[1])/4:null});
+      if(++cyc%6===0){const de=await acqPoll("05");if(de){ect=de[0]-40;ect=ect*9/5+32;ectMax=Math.max(ectMax==null?ect:ectMax,ect)}}
+      if(ect!=null&&ect>=245){stopWhy="coolant reached "+Math.round(ect)+"°F";break}
+      const sp=await (async()=>{const d=await acqPoll("0D");return d?d[0]*0.621371:null})();
+      if(sp!=null&&sp>3){stopWhy="the car started moving";break}
+    }
+    if(acqAbort)stopWhy="stopped by you";
+  }finally{paused=false;acqBusy=false;acqBtns.forEach(b=>b.disabled=false)}
+  acqSay(acqVerdict(S,stopWhy,ectMax));
+}
+function acqVerdict(S,stopWhy,ectMax){
+  const L=["— A/C test —"];
+  const b=S.filter(x=>x.ph===1),w=S.filter(x=>x.ph===2);
+  if(stopWhy)L.push("Ended early: "+stopWhy+".");
+  if(w.length<8){L.push("Not enough readings to judge. "+(stopWhy?"Run it again.":"The car answered too slowly or not at all."));return L.join("\n")}
+  const bl=acqMed(b.map(x=>x.load).filter(x=>x!=null)),br=acqMed(b.map(x=>x.rpm).filter(x=>x!=null));
+  const wl=w.map(x=>x.load).filter(x=>x!=null),wr=w.map(x=>x.rpm).filter(x=>x!=null);
+  if(bl==null||wl.length<8){L.push("This car does not report engine load, so I can't see the compressor turn on from standard data. Result: unknown. A shop gauge set or the car's own A/C data (scan tool) can tell.");return L.join("\n")}
+  const hi=Math.max(...wl),lo=Math.min(...wl),rise=hi-bl;
+  const thr=bl+Math.max(2,rise*0.5);
+  let state=false,tr=0,hiT=[],loT=[],lastT=w[0].t;
+  const sm=w.map((x,i)=>{const a=[w[Math.max(0,i-1)].load,x.load,w[Math.min(w.length-1,i+1)].load].filter(v=>v!=null);return{t:x.t,v:acqMed(a)}});
+  if(rise>=3){state=sm[0].v>=thr;for(const x of sm){const n=x.v>=thr;if(n!==state){(state?hiT:loT).push(x.t-lastT);lastT=x.t;state=n;tr++}}(state?hiT:loT).push(sm[sm.length-1].t-lastT)}
+  const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
+  const rdip=br!=null&&wr.length?br-Math.min(...wr):0;
+  L.push("Idle load with A/C off: "+bl.toFixed(0)+"%. With A/C on: "+lo.toFixed(0)+"% to "+hi.toFixed(0)+"%."+(br!=null?" Engine speed dipped "+Math.round(rdip)+" rpm at worst.":""));
+  if(rise<3&&rdip<40){
+    L.push("RESULT: No sign the compressor turned on.");
+    L.push("Check first: was the A/C really on max, with the compressor button lit? Then the A/C fuse and clutch relay, the pressure switch, and the refrigerant level (a low charge stops the compressor from engaging). A small load can also hide on some engines, so this is a sign, not proof.");
+  }else if(tr>=6&&avg(hiT)<10){
+    L.push("RESULT: Compressor engaged, but it switched on and off "+Math.round(tr/2)+" times, on about "+avg(hiT)+" s and off about "+avg(loT)+" s.");
+    L.push("Fast cycling like this can point to low refrigerant or a pressure switch problem. A gauge set at a shop confirms it.");
+  }else{
+    L.push("RESULT: Signs the compressor engaged"+(tr?" and cycled "+Math.round(tr/2)+" time"+(tr>=4?"s":""):" and stayed on")+(hiT.length?" (on about "+avg(hiT)+" s"+(loT.length?", off about "+avg(loT)+" s":"")+")":"")+".");
+    L.push(tr?"Cycling on and off a few times is normal. Check the vent air with a thermometer to judge how cold it gets.":"Staying on the whole time is normal on a hot day at max A/C. Check the vent air with a thermometer to judge how cold it gets.");
+  }
+  if(ectMax!=null)L.push("Coolant stayed at or below "+Math.round(ectMax)+"°F.");
+  L.push("This reads engine load, not the compressor clutch itself, so it shows signs, not proof.");
+  return L.join("\n");
+}
+acqMount("acqS");acqMount("acqT");
 
 // ---- Tabs ----
 function tab(n){
@@ -5255,6 +5331,7 @@ function brBuild(){
   const mkb=(t,cls)=>{const b=document.createElement("button");b.textContent=t;if(cls)b.className=cls;bar.appendChild(b);return b};
   const sb=mkb("▶ Simulate brake system","simbtn"),fb=mkb("Simulate a failed wheel sensor"),gb=mkb("Start drive test","simbtn"),xb=mkb("Stop and show results");xb.disabled=true;
   const nt=document.createElement("div");nt.className="exnote";bar.appendChild(nt);
+  const dk=document.createElement("label");dk.style.cssText="display:block;margin:6px 2px;font:600 13px system-ui;color:#cfd6dc";dk.innerHTML='<input type="checkbox" id="brDoorSkip"> Door damaged or cannot close: skip the door check';box.appendChild(dk);
   const cb=document.createElement("div");cb.className="exbar";box.appendChild(cb);
   const gy=()=>brBuild.yaw==null?45:brBuild.yaw,gp=()=>brBuild.pitch==null?20:brBuild.pitch,RD=(low)=>{if(brBuild.redraw)brBuild.redraw(!!low)};
   const mk2=(t,fn,tip)=>{const b=document.createElement("button");b.textContent=t;b.onclick=fn;if(tip)b.setAttribute("aria-label",tip);cb.appendChild(b);return b};
@@ -5266,7 +5343,7 @@ function brBuild(){
   const abtn=mk2("Auto turn",()=>{brBuild.auto=!brBuild.auto;abtn.classList.toggle("sel",!!brBuild.auto);if(!brBuild.auto)RD()});abtn.classList.toggle("sel",!!brBuild.auto);
   const BN=["ghost","x-ray","solid"],bbtn=mk2("Body: "+BN[brBuild.body||0],()=>{brBuild.body=((brBuild.body||0)+1)%3;bbtn.textContent="Body: "+BN[brBuild.body];RD()});
   const dbtn=mk2("Drag to turn: "+(brBuild.drag===false?"off":"on"),()=>{brBuild.drag=brBuild.drag===false;dbtn.textContent="Drag to turn: "+(brBuild.drag===false?"off":"on");if(brBuild.svgEl)brBuild.svgEl.style.touchAction=brBuild.drag===false?"pan-y":"none"});
-  const IDLE="This test is done while driving a short, straight, quiet route, reading live data. Wheel speeds, transmission speeds and the ABS module are read only.";nt.textContent=IDLE;
+  const IDLE="This test is done while driving a short, straight, quiet route, reading live data. Wheel speeds, transmission speeds and the ABS module are read only. The brake pedal and door lights on the diagram only light up if the car reports them. Standard OBD-II does not include a brake switch or door switches, so on most cars they stay grey until you save them under Service, My sensors.";nt.textContent=IDLE;
   const msg=document.createElement("p");msg.className="note";msg.id="brMsg";msg.style.minHeight="18px";
   sb.onclick=()=>{brSim.on=!brSim.on;brSim.t0=Date.now();if(!brSim.on){brSim.fail=false;fb.classList.remove("sel")}sb.textContent=brSim.on?"■ Stop simulation":"▶ Simulate brake system";sb.classList.toggle("sel",brSim.on);nt.textContent=brSim.on?"SIMULATION · accelerate, cruise, brake with ABS working, stop. Nothing is sent to the truck.":IDLE};
   fb.onclick=()=>{brSim.fail=!brSim.fail;fb.classList.toggle("sel",brSim.fail);if(brSim.fail&&!brSim.on)sb.onclick();brRes=null};
@@ -5602,6 +5679,9 @@ function brStart(){
   if(brRec){return}
   if(!brSim.on&&!running){m.textContent="Connect to the truck first, or press Simulate to see a drive test.";return}
   if(brSim.on){brRes=brAnalyzeSim();brShow(brRes,o);return}
+  {const skip=$("brDoorSkip")&&$("brDoorSkip").checked;if(!skip){const dr=brSw(/door|ajar/);
+    if(dr===1){m.textContent="A door is reported OPEN. Close it and start again. If the door is damaged and cannot close, tick \"Door damaged or cannot close: skip the door check\" and start again.";return}
+    if(dr==null&&!confirm("I cannot see the door switches on this car, so I cannot tell if a door is open. Are ALL doors closed and latched? OK = yes, continue. Cancel = stop. (If a door is damaged and cannot close, tick the skip box instead.)"))return}}
   if(!confirm("Drive test (read only). Do not look at the screen while driving. Have a passenger watch it, or just start it and check the results after you stop. Drive straight on a quiet road at 10 to 25 mph, brake gently a few times, and stop in a safe place before pressing Stop. Start recording?"))return;
   brRes=null;brRec={s:[],t0:Date.now(),brk:0,lastBrake:false,mx:0};brBuild.xb.disabled=false;brBuild.gb.disabled=true;
   o.textContent="Recording… drive straight at 10 to 25 mph and brake gently a few times.";
