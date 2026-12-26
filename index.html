@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 215</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 216</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -898,7 +898,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 215. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 216. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -949,7 +949,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 215.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 216.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -1163,7 +1163,7 @@ async function acqRun(){
   if(!running){acqSay("Not connected. Plug in the adapter, tap Connect adapter, and wait for \"Reading live data\". Then run this again.");return}
   if(LIVE.rpm==null||LIVE.rpm<400){acqSay("Start the engine first. The A/C compressor only runs with the engine on.");return}
   if((LIVE.spd||0)>1){acqSay("Park the car first.");return}
-  acqBusy=true;acqAbort=false;acqBtns.forEach(b=>b.disabled=true);paused=true;
+  acqBusy=true;acqAbort=false;acqBtns.forEach(b=>b.disabled=true);paused=true;acqLive.on=true;acqLive.comp=false;acqLive.load=null;let acHi=0,acBase=null;
   const S=[];let stopWhy="",ect=LIVE.ect,ectMax=ect,t0=Date.now(),phase=0,cyc=0;
   try{
     await send("ATI",3000).catch(()=>{});await tSleep(500);
@@ -1172,16 +1172,19 @@ async function acqRun(){
       const el=(Date.now()-t0)/1000;if(el>=total)break;
       const ph=el<ACQ.base?1:2;
       if(ph!==phase){phase=ph}
-      acqSay(ph===1?"Step 1 of 2: A/C OFF. Learning normal… "+Math.ceil(ACQ.base-el)+" s. Keep the A/C and blower OFF. Do not touch the pedal.":"Step 2 of 2: NOW turn the A/C to MAX COLD and the blower to HIGH (by hand). Watching… "+Math.ceil(total-el)+" s left.\nReadings: "+(S.length?"load "+(S[S.length-1].load==null?"?":S[S.length-1].load.toFixed(0)+"%")+", "+(S[S.length-1].rpm==null?"?":Math.round(S[S.length-1].rpm)+" rpm"):"…")+(ect!=null?", coolant "+Math.round(ect)+"°F":""));
+      acqSay(ph===1?"Step 1 of 2: A/C OFF. Learning normal (the A/C diagram below follows the test)… "+Math.ceil(ACQ.base-el)+" s. Keep the A/C and blower OFF. Do not touch the pedal.":"Step 2 of 2: NOW turn the A/C to MAX COLD and the blower to HIGH (by hand). Watching… "+Math.ceil(total-el)+" s left.\nReadings: "+(S.length?"load "+(S[S.length-1].load==null?"?":S[S.length-1].load.toFixed(0)+"%")+", "+(S[S.length-1].rpm==null?"?":Math.round(S[S.length-1].rpm)+" rpm"):"…")+(ect!=null?", coolant "+Math.round(ect)+"°F":""));
       const dl=await acqPoll("04"),dr=await acqPoll("0C");
       S.push({t:el,ph,load:dl?dl[0]*100/255:null,rpm:dr&&dr.length>1?(dr[0]*256+dr[1])/4:null});
+      {const ld=S[S.length-1].load;acqLive.load=ld;
+       if(ph===1){acqLive.comp=false;if(ld!=null){const bb=S.filter(x=>x.ph===1&&x.load!=null).map(x=>x.load);acBase=acqMed(bb)}}
+       else if(ld!=null&&acBase!=null){acHi=Math.max(acHi,ld);const thr=acBase+(acHi-acBase>=3?Math.max(2,(acHi-acBase)*0.5):99);acqLive.comp=ld>=thr}}
       if(++cyc%6===0){const de=await acqPoll("05");if(de){ect=de[0]-40;ect=ect*9/5+32;ectMax=Math.max(ectMax==null?ect:ectMax,ect)}}
       if(ect!=null&&ect>=245){stopWhy="coolant reached "+Math.round(ect)+"°F";break}
       const sp=await (async()=>{const d=await acqPoll("0D");return d?d[0]*0.621371:null})();
       if(sp!=null&&sp>3){stopWhy="the car started moving";break}
     }
     if(acqAbort)stopWhy="stopped by you";
-  }finally{paused=false;acqBusy=false;acqBtns.forEach(b=>b.disabled=false)}
+  }finally{paused=false;acqBusy=false;acqLive.on=false;acqLive.comp=null;acqBtns.forEach(b=>b.disabled=false)}
   acqSay(acqVerdict(S,stopWhy,ectMax));
 }
 function acqVerdict(S,stopWhy,ectMax){
@@ -2812,6 +2815,7 @@ function acCabVerdict(v){
   if(v<-20||v>140)return{ok:false,txt:"FAILS TEST",why:"reads "+Math.round(v)+"°F, not believable inside a cabin"};
   return{ok:true,txt:"OK"};
 }
+var acqLive={on:false,comp:null,load:null};
 var acSim={on:false},acViz=null,acAng={fan:0,comp:0,blow:0,off:0},acLast=0;
 function acP(inc,exc){for(const k in acVal)if(inc.test(k)&&!(exc&&exc.test(k)))return acVal[k];return null}
 function acBlowLevel(){
@@ -2822,7 +2826,7 @@ function acBlowLevel(){
 function acState(){
   if(acSim.on){const t=Date.now()/1000,cyc=(t%16)<11;return{comp:cyc,fan:(t%24)>8,hp:cyc?235+30*Math.sin(t):125,lp:cyc?32+4*Math.sin(t*1.3):72,evap:cyc?38:58,cab:acSim.fail?-40:(cyc?74-(t%16):80),dry:cyc?118:95,blow:acSim.lvl}}
   const c=acGet(/clutch|compressor/),hp0=acP(/high|discharge|pressure/,/low|suction/),lp0=acP(/low|suction/);
-  return{comp:c==null?null:(c===1||c===true||c>0),fan:fanState,hp:hp0!=null?hp0:acMan.hp,lp:lp0!=null?lp0:acMan.lp,evap:acGet(/evap/),cab:acGet(/cabin|in.?car|interior|inside|ambient/),dry:acGet(/drier|dryer|receiver/),blow:acBlowLevel()};
+  return{comp:c==null?(acqLive.on?acqLive.comp:null):(c===1||c===true||c>0),fan:fanState,hp:hp0!=null?hp0:acMan.hp,lp:lp0!=null?lp0:acMan.lp,evap:acGet(/evap/),cab:acGet(/cabin|in.?car|interior|inside|ambient/),dry:acGet(/drier|dryer|receiver/),blow:acBlowLevel()};
 }
 function acDiagram(root){
   const NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");
@@ -3029,7 +3033,7 @@ function acVizFrame(ts){
   const cc=col(S.comp,"#7fd8ff","#ff5a4d"),fc=col(S.fan,"#3ddc84","#ff5a4d");
   V.cBody.setAttribute("stroke",cc);V.cGlow.setAttribute("stroke",cc);V.pulC.setAttribute("stroke",cc);
   
-  V.cTxt.setAttribute("fill",cc);V.cTxt.textContent=S.comp==null?"no reading":S.comp?"ON · clutch engaged":"OFF";
+  V.cTxt.setAttribute("fill",cc);V.cTxt.textContent=S.comp==null?"no reading":(acqLive.on&&acGet(/clutch|compressor/)==null?(S.comp?"ON (from engine load)":"OFF (from engine load)"):(S.comp?"ON · clutch engaged":"OFF"));
   V.fanRing.setAttribute("stroke",fc);V.fanGlow.setAttribute("stroke",fc);
   V.fanTxt.setAttribute("fill",fc);V.fanTxt.textContent=S.fan==null?"no reading":S.fan?"ON":"OFF";
   for(const b of V.fanBl.childNodes)b.setAttribute("fill",S.fan==null?"#27323a":S.fan?"#14452c":"#4a1c18");
