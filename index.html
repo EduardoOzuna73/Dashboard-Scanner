@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 221</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 222</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -898,7 +898,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 221. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 222. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -949,7 +949,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 221.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 222.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -3958,13 +3958,59 @@ async function ltAuto(list,title){
   $("ltMsg").textContent=ran?"Auto check finished. The log is in the Report box below.":"Nothing ran. Save a command for at least one lamp first.";
   if(skipped.length)tLine("SKIPPED (no command saved): "+skipped.join(", "));
 }
+
+// ---- Guided lighting and horn test (works on any car) ----
+var ltG={on:false,stop:false,res:null};
+const LT_HINT=[[/Low beam/i,"Turn the headlight switch to ON (low beam). Look at the front."],[/High beam/i,"Turn the headlights on and push or pull the stalk for high beam. Look at the front."],[/Fog/i,"Press the fog light switch. Check front, and rear if fitted."],[/Daytime/i,"Turn the light switch to OFF or AUTO with the key ON. Many cars turn these on by themselves."],[/Parking|position/i,"Turn the light switch to the parking light position. Check front and back."],[/Tail/i,"Turn the parking lights or headlights on. Look at the back."],[/Brake/i,"Press the brake pedal. Have a helper look at the back, or look at a wall behind the car."],[/Reverse|backup/i,"Parking brake on and foot on the brake. Put the shifter in Reverse (key ON). Look at the back."],[/Left turn/i,"Signal LEFT. Check front, back and side."],[/Right turn/i,"Signal RIGHT. Check front, back and side."],[/Hazard/i,"Press the hazard button. All four corners should flash."],[/License|plate/i,"Turn the parking lights on. Look at the license plate lamp."],[/Dome/i,"Switch the dome light on, or open a door."],[/Courtesy|puddle/i,"Open a door. Look under the mirrors and at the door bottoms."],[/Map/i,"Press the map light buttons."],[/Cargo|bed/i,"Press the cargo or bed light switch, or open the tailgate."],[/Dash/i,"Turn the parking lights on and turn the dash dimmer up."],[/Horn/i,"Press the horn pad for one second."]];
+function ltHint(nm){for(const [re,t] of LT_HINT)if(re.test(nm))return t;return "Switch it on by hand."}
+function ltAsk(box,head,body,auto){
+  return new Promise(res=>{
+    box.textContent="";
+    const h=document.createElement("div");h.style.cssText="font:800 15px system-ui;color:#ffb400;margin:4px 0";h.textContent=head;
+    const b=document.createElement("div");b.style.cssText="font:500 14px/1.4 system-ui;color:#e8eef2;margin:2px 0 8px";b.textContent=body;
+    const row=document.createElement("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
+    const mk=(t,v,c)=>{const x=document.createElement("button");x.type="button";x.textContent=t;if(c)x.className=c;x.onclick=()=>res(v);row.appendChild(x)};
+    mk("Works","pass","p");mk("Does not work","fail");mk("Not fitted / skip","skip");mk("Stop test","stop");
+    box.appendChild(h);box.appendChild(b);box.appendChild(row)
+  })
+}
+async function ltGuideRun(){
+  if(ltG.on){ltG.stop=true;return}
+  if(typeof ltSim!=="undefined"&&ltSim.on)ltSimToggle();
+  if(running&&(LIVE.spd||0)>1){$("ltMsg").textContent="The truck is moving. Park it first.";return}
+  const box=$("ltGuide");if(!box)return;
+  const list=LT_EXT.concat(LT_INT,LT_HORN);
+  ltG.on=true;ltG.stop=false;const R={pass:[],fail:[],skip:[]};
+  tRep.length=0;tLine("— Lighting and horn test (guided) —");
+  const btn=document.querySelector("#tLight .ltrun");if(btn)btn.textContent="■ Stop lighting test";box.style.display="block";
+  $("ltMsg").textContent="Park the car, parking brake on. Do each step by hand and tap what you see or hear.";
+  for(let i=0;i<list.length&&!ltG.stop;i++){
+    const nm=list[i][0];let body=ltHint(nm),how="by hand";
+    const st=ltStep(nm);
+    if(running&&st&&st.start&&/^[0-9A-F]{3}$/.test(st.addr)&&tChecks()&&!tBusy){
+      const r=await ltTest(nm);
+      if(r==="SENT"||r==="PASS"){body="The app just sent the saved command. Look at: "+nm+".";how="app command"}
+    }
+    const v=await ltAsk(box,"Step "+(i+1)+" of "+list.length+": "+nm,body+(how==="by hand"?"":""));
+    if(v==="stop"){ltG.stop=true;break}
+    R[v].push(nm);tLine((v==="pass"?"PASS":v==="fail"?"FAIL":"SKIPPED")+": Lights – "+nm+" ("+how+")");
+  }
+  ltG.on=false;if(btn)btn.textContent="▶ Run lighting and horn test";
+  box.textContent="";box.style.display="none";
+  const done=R.pass.length+R.fail.length+R.skip.length;
+  let t=(ltG.stop?"Stopped after "+done+" of "+list.length+" steps. ":"Finished. ")+R.pass.length+" worked, "+R.fail.length+" did not work, "+R.skip.length+" skipped.";
+  if(R.fail.length)t+="\nDID NOT WORK: "+R.fail.join(", ")+".\nCheck the bulb first, then the fuse, then the connector. If a whole group failed (all rear lamps, for example), look at the fuse or relay for that group. For the horn: fuse, relay, then the horn itself.";
+  else if(R.pass.length)t+="\nNothing failed in the steps you checked.";
+  $("ltMsg").textContent=t;tLine("Summary: "+t.replace(/\n/g," "));
+  ltG.stop=false;
+}
 function ltBuild(){
   const box=$("tLight");box.textContent="";const root=dpDiv("dp",box);
   const NS="http://www.w3.org/2000/svg";
-  {const bar=dpDiv("ltbar",root);const sb=document.createElement("button");sb.className="ltsim";sb.textContent="▶ Simulate all lights and horn";sb.setAttribute("aria-pressed","false");sb.onclick=ltSimToggle;bar.appendChild(sb);
-   const hint=dpDiv("hint",bar);hint.style.cssText="color:#8a949c;font:600 12px system-ui;margin:0 0 6px";hint.textContent="Touch a round lamp button in the drawings to test that light on the truck. The horn pad sounds the horn for 1 second. Simulation tests one light at a time, sends nothing to the truck, and plays a soft horn tone.";
+  {const bar=dpDiv("ltbar",root);const rb=document.createElement("button");rb.className="ltrun p";rb.type="button";rb.style.cssText="width:100%;padding:14px;font:800 17px system-ui;margin:0 0 8px;border-radius:12px;background:#ffb400;color:#111;border:0";rb.textContent="▶ Run lighting and horn test";rb.onclick=ltGuideRun;bar.appendChild(rb);const sb=document.createElement("button");sb.className="ltsim";sb.textContent="▶ Simulate all lights and horn";sb.setAttribute("aria-pressed","false");sb.onclick=ltSimToggle;bar.appendChild(sb);
+   const hint=dpDiv("hint",bar);hint.style.cssText="color:#8a949c;font:600 12px system-ui;margin:0 0 6px";hint.textContent="Run lighting and horn test walks you through every light and the horn on any car, with no setup. Or touch a round lamp button in the drawings to test one light on the truck (needs a saved command). The horn pad sounds the horn for 1 second. Simulation tests one light at a time, sends nothing to the truck, and plays a soft horn tone.";
    const sn=dpDiv("st",bar);sn.id="ltSimNow";sn.style.cssText="color:#ff9f1a;font-weight:800;min-height:18px";
-   const msg=dpDiv("st",bar);msg.id="ltMsg"}
+   const msg=dpDiv("st",bar);msg.id="ltMsg";const gd=dpDiv("st",bar);gd.id="ltGuide";gd.style.cssText="display:none;background:#0e1620;border:1px solid #2a3a4a;border-radius:10px;padding:2px 10px 10px;margin:6px 0"}
   const mkSvg=(h,label)=>{const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 220 "+h);svg.setAttribute("aria-label",label);return svg};
   const add=(svg,tag,attrs)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);svg.appendChild(e);return e};
   const defsOf=svg=>svg.querySelector("defs")||add(svg,"defs",{});
