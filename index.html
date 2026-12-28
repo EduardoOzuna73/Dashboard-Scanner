@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 230</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 231</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -891,7 +891,7 @@ async function loop(){
     for(const [pid,id,fn,dp,bar,max] of PIDS){
       if(!running)return;
       while(paused&&running)await new Promise(r=>setTimeout(r,150));
-      if(unsupported.has(pid)||(SLOW.has(pid)&&cyc%4!==1&&!(xtS&&xtS.run&&xtS.id==="fuel"&&/^(06|07|14|15|18|19|2F)$/.test(pid)))){continue}
+      if(unsupported.has(pid)||(SLOW.has(pid)&&cyc%4!==1&&!((fgOn||(xtS&&xtS.run&&xtS.id==="fuel"))&&/^(06|07|14|15|18|19|2F)$/.test(pid)))){continue}
       sentN++;try{
         const r=await send("01"+pid,2500),d=parse(r,pid);
         if(!d){if(/NO DATA|UNABLE|ERROR|\?/.test(r)&&!got[id]){unsupported.add(pid);naFor(pid)}show(id,null,dp,bar,max)}
@@ -904,7 +904,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 230. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 231. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -955,7 +955,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 230.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 231.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -4444,6 +4444,74 @@ function tzMount(){
   try{profile.addEventListener("change",()=>setTimeout(tzLoad,0))}catch(e){}
 }
 tzMount();
+
+// ---- Big live fuel graphs (Fuel system test, at the bottom) ----
+var fgOn=false,fgBuf=[],fgFrozen=false;
+const FG_WIN=120;
+const FG_ROWS=[
+ {k:"rpm",t:"ENGINE SPEED",u:"rpm",lo:0,hi:4000,col:"#7fd8ff",d:0,zone:null},
+ {k:"stft",t:"SHORT FUEL TRIM",u:"%",lo:-30,hi:30,col:"#ffd800",d:1,band:[-10,10],sign:1,why:"Quick correction. Stays near 0. Beyond +10 means the truck is adding fuel (lean). Beyond -10 means it is cutting fuel (rich)."},
+ {k:"ltft",t:"LONG FUEL TRIM",u:"%",lo:-30,hi:30,col:"#00d95a",d:1,band:[-8,8],sign:1,why:"Slow learned correction. Should stay within about plus or minus 8. A steady number far from 0 is a real problem."},
+ {k:"o2a",t:"OXYGEN SENSOR  bank 1, sensor 1 (before the catalytic converter)",u:"V",lo:0,hi:1,col:"#c58bff",d:2,band:[0.1,0.9],why:"A healthy sensor swings up and down between about 0.1 and 0.9 volts. A flat line is a lazy or dead sensor."},
+ {k:"o2c",t:"OXYGEN SENSOR  bank 2, sensor 1 (before the catalytic converter)",u:"V",lo:0,hi:1,col:"#ff8fb1",d:2,band:[0.1,0.9],opt:1},
+ {k:"o2b",t:"OXYGEN SENSOR  bank 1, sensor 2 (after the catalytic converter)",u:"V",lo:0,hi:1,col:"#8fd0ff",d:2,band:[0.1,0.9],opt:1,why:"After the converter it should be steadier than the front sensor. If it swings like the front one, the converter may not be working."},
+ {k:"o2d",t:"OXYGEN SENSOR  bank 2, sensor 2 (after the catalytic converter)",u:"V",lo:0,hi:1,col:"#9fe3a6",d:2,band:[0.1,0.9],opt:1}
+];
+function fgMount(root){
+  fgOn=true;fgBuf=[];fgFrozen=false;
+  const w=document.createElement("div");w.id="fgWrap";w.style.cssText="margin:16px 0;padding:10px;background:#0b0e11;border:1px solid #2b333a;border-radius:12px";
+  const h=document.createElement("div");h.style.cssText="font:800 17px system-ui;color:#fff;margin:2px 0 4px";h.textContent="Live fuel graphs (last 2 minutes)";w.appendChild(h);
+  const n=document.createElement("div");n.id="fgNote";n.style.cssText="font:600 13px/1.4 system-ui;color:#9aa6af;margin-bottom:8px";w.appendChild(n);
+  const bar=document.createElement("div");bar.style.cssText="display:flex;gap:8px;margin-bottom:8px";
+  const bf=document.createElement("button");bf.type="button";bf.id="fgFrz";bf.textContent="Freeze";bf.onclick=()=>{fgFrozen=!fgFrozen;bf.textContent=fgFrozen?"Resume":"Freeze"};bar.appendChild(bf);
+  const bc=document.createElement("button");bc.type="button";bc.textContent="Clear";bc.onclick=()=>{fgBuf=[];fgDraw()};bar.appendChild(bc);w.appendChild(bar);
+  const c=document.createElement("div");c.id="fgCharts";w.appendChild(c);root.appendChild(w);fgDraw();
+}
+function fgTick(){
+  const w=document.getElementById("fgWrap");if(!w){fgOn=false;return}
+  if(!fgOn)return;
+  if(typeof running!=="undefined"&&running&&!fgFrozen){
+    const t=Date.now();fgBuf.push({t:t,rpm:LIVE.rpm,stft:LIVE.stft,ltft:LIVE.ltft,o2a:LIVE.o2a,o2b:LIVE.o2b,o2c:LIVE.o2c,o2d:LIVE.o2d});
+    const cut=t-(FG_WIN+5)*1000;while(fgBuf.length&&fgBuf[0].t<cut)fgBuf.shift();
+  }
+}
+function fgZone(r,v){
+  if(v==null)return"#6c7780";
+  if(r.k==="stft"||r.k==="ltft"){const a=Math.abs(v),b=r.band[1];return a<=b?"#3ddc84":a<=b*1.6?"#ffc400":"#ff5a4d"}
+  return r.col;
+}
+function fgDraw(){
+  const w=document.getElementById("fgWrap");if(!w){fgOn=false;return}
+  const note=document.getElementById("fgNote"),box=document.getElementById("fgCharts");if(!box)return;
+  const on=typeof running!=="undefined"&&running;
+  if(note)note.textContent=on?"Reads from the truck now. Each graph shows the number right now, and the lowest, average and highest over the last 2 minutes. Start the engine and let it run.":"Not connected. Connect the adapter (key ON, engine running) and these graphs fill in live.";
+  const now=Date.now(),B=fgBuf.filter(p=>p.t>=now-FG_WIN*1000),W=780,Hh=200,L=48,R=12,T=58,Bm=26,pw=W-L-R,ph=Hh-T-Bm;
+  let html="";
+  for(const r of FG_ROWS){
+    const vals=B.map(p=>p[r.k]).filter(v=>v!=null&&isFinite(v)),has=vals.length>0;
+    if(r.opt&&!has)continue;
+    const cur=has?(()=>{for(let i=B.length-1;i>=0;i--){const v=B[i][r.k];if(v!=null&&isFinite(v))return v}return null})():null;
+    const mn=has?Math.min(...vals):null,mx=has?Math.max(...vals):null,av=has?vals.reduce((a,b)=>a+b,0)/vals.length:null;
+    let lo=r.lo,hi=r.hi;if(r.k==="rpm"){hi=Math.max(3000,Math.ceil((mx||0)*1.1/500)*500)}
+    const Y=v=>T+ph-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*ph,X=t=>L+pw-(now-t)/(FG_WIN*1000)*pw;
+    const f=v=>v==null?"—":(r.sign&&v>0?"+":"")+v.toFixed(r.d);
+    html+='<svg viewBox="0 0 '+W+' '+Hh+'" role="img" aria-label="'+r.t+'" style="width:100%;height:auto;display:block;background:#0f1418;border:1px solid #2b333a;border-radius:12px;margin:0 0 12px">';
+    html+='<text x="'+L+'" y="20" fill="#c9d2d8" font-size="14" font-weight="800">'+r.t+'</text>';
+    html+='<text x="'+(W-R)+'" y="38" text-anchor="end" fill="'+fgZone(r,cur)+'" font-size="34" font-weight="800">'+(has?f(cur):"no reading")+'<tspan font-size="16" fill="#9aa6af"> '+(has?r.u:"")+'</tspan></text>';
+    html+='<text x="'+L+'" y="40" fill="#9aa6af" font-size="12.5" font-weight="700">'+(has?"low "+f(mn)+"   avg "+f(av)+"   high "+f(mx)+" "+r.u:"This truck does not report this reading.")+'</text>';
+    if(r.band)html+='<rect x="'+L+'" y="'+Y(r.band[1])+'" width="'+pw+'" height="'+Math.max(1,Y(r.band[0])-Y(r.band[1]))+'" fill="#3ddc84" fill-opacity="0.13"/>';
+    html+='<rect x="'+L+'" y="'+T+'" width="'+pw+'" height="'+ph+'" fill="none" stroke="#2b333a"/>';
+    for(const v of [lo,(lo+hi)/2,hi]){html+='<line x1="'+(L-4)+'" x2="'+L+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#5a656e"/><text x="'+(L-7)+'" y="'+(Y(v)+4)+'" text-anchor="end" fill="#8a949c" font-size="11" font-weight="700">'+(Math.round(v*100)/100)+'</text>'}
+    if(r.sign)html+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#3a444b" stroke-dasharray="4 4"/>';
+    for(const s of [0,30,60,90,120]){const x=L+pw-s/FG_WIN*pw;html+='<text x="'+x+'" y="'+(Hh-8)+'" text-anchor="'+(s===0?"end":s===120?"start":"middle")+'" fill="#8a949c" font-size="11" font-weight="700">'+(s===0?"now":s+" s ago")+'</text>'}
+    let seg=[];const flush=()=>{if(seg.length>1)html+='<polyline points="'+seg.join(" ")+'" fill="none" stroke="'+r.col+'" stroke-width="2.6" stroke-linejoin="round"/>';seg=[]};
+    for(const p of B){const v=p[r.k];if(v==null||!isFinite(v)){flush();continue}seg.push(X(p.t).toFixed(1)+","+Y(v).toFixed(1))}flush();
+    html+='</svg>';
+    if(r.why)html+='<div style="font:600 12.5px/1.4 system-ui;color:#9aa6af;margin:-6px 2px 12px">'+r.why+'</div>';
+  }
+  box.innerHTML=html;
+}
+setInterval(fgTick,250);setInterval(()=>{if(fgOn&&!fgFrozen)fgDraw()},500);
 function ltBuild(){
   const box=$("tLight");box.textContent="";const root=dpDiv("dp",box);
   const NS="http://www.w3.org/2000/svg";
@@ -8861,6 +8929,7 @@ function xtBody(){
   H.msg=xtMk("div","margin:8px 2px;font:700 14px/1.45 system-ui;color:#e8eef2;white-space:pre-wrap",xtS.msg);H.msg.setAttribute("aria-live","polite");root.appendChild(H.msg);
   H.chart=xtMk("div","margin:8px 0;display:none");root.appendChild(H.chart);H.res=xtMk("div","margin:6px 2px");root.appendChild(H.res);
   xtSyncBtn();xtUi();xtDraw();xtShow();
+  if(T.id==="fuel")fgMount(root);else fgOn=false;
 }
 function xtBuild(host){
   if(!host)return;host.textContent="";const H={},root=xtMk("div");root.className="clim trp";host.appendChild(root);xtS.H=H;if(!xtAvail(XTD(xtS.id)))xtS.id="bat";
