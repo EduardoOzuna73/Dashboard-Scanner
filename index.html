@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 228</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 229</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -891,7 +891,7 @@ async function loop(){
     for(const [pid,id,fn,dp,bar,max] of PIDS){
       if(!running)return;
       while(paused&&running)await new Promise(r=>setTimeout(r,150));
-      if(unsupported.has(pid)||(SLOW.has(pid)&&cyc%4!==1)){continue}
+      if(unsupported.has(pid)||(SLOW.has(pid)&&cyc%4!==1&&!(xtS&&xtS.run&&xtS.id==="fuel"&&/^(06|07|14|15|18|19)$/.test(pid)))){continue}
       sentN++;try{
         const r=await send("01"+pid,2500),d=parse(r,pid);
         if(!d){if(/NO DATA|UNABLE|ERROR|\?/.test(r)&&!got[id]){unsupported.add(pid);naFor(pid)}show(id,null,dp,bar,max)}
@@ -904,7 +904,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 228. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 229. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -955,7 +955,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 228.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 229.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -8600,10 +8600,10 @@ const XT=[
    let f=full;if(!idle){f=m==="filter"?full*0.62:m==="pump"?full*0.72:full}
    P=f+(m==="pump"?1.6:0.6)*xtNz(e,5);
    tr=idle?(m==="pump"?9:m==="high"?-12:1):(m==="filter"?15:m==="pump"?17:m==="high"?-14:1)}
-  if(P<0)P=0;const pv=profile.value,hi=pv==="duramax"?[5800,16500]:(pv==="tacoma"||pv==="equinox")?[900,2100]:null,fr=hi&&rpm>=150?hi[rpm>1500?1:0]*(rpm<450?0.45:1)*(P/full)+(hi[0]*0.01)*xtNz(e,6):(hi?0:null);return{rpm:rpm+6*xtNz(e,3),volt:volt,fpr:P,frail:fr,tps:rpm<100?0:rpm<450?12:(rpm>1500?26:14)+0.3*xtNz(e,7),trim:tr+0.8*xtNz(e,4),load:rpm>1500?60:22}},
- read:function(){const t=LIVE.stft!=null&&LIVE.ltft!=null?LIVE.stft+LIVE.ltft:null;return{rpm:LIVE.rpm,volt:LIVE.volt,fpr:LIVE.fpr,frail:LIVE.frail,tps:LIVE.tps,trim:t,load:LIVE.load}},
- tiles:[["rpm","ENGINE RPM",s=>s.rpm==null?"—":String(Math.round(s.rpm))],["fpr","FUEL PSI",s=>s.fpr==null?"no reading":s.fpr.toFixed(0)],["frail","RAIL PSI",s=>s.frail==null?"no reading":String(Math.round(s.frail))],["tps","THROTTLE %",s=>s.tps==null?"no reading":s.tps.toFixed(0)],["trim","TRIM (S+L) %",s=>s.trim==null?"no reading":(s.trim>=0?"+":"")+s.trim.toFixed(1)]],
- rows:[{k:"rpm",t:"Engine rpm",lo:0,hi:3000,c:"#7fd8ff"},{k:"fpr",t:"Fuel pressure (psi) · should hold steady at idle and stay close to it under load",lo:0,hi:100,c:"#ffd800"},{k:"frail",t:"Rail pressure, high side (psi) · direct injection and diesel only",lo:0,hi:3000,auto:true,c:"#ff9f1a"},{k:"tps",t:"Throttle position (%)",lo:0,hi:100,c:"#7fd8ff"},{k:"trim",t:"Fuel trim, short + long (%) · green band is normal",lo:-25,hi:25,c:"#00d95a",band:[-8,8],ref:0}],
+  if(P<0)P=0;const pv=profile.value,hi=pv==="duramax"?[5800,16500]:(pv==="tacoma"||pv==="equinox")?[900,2100]:null,fr=hi&&rpm>=150?hi[rpm>1500?1:0]*(rpm<450?0.45:1)*(P/full)+(hi[0]*0.01)*xtNz(e,6):(hi?0:null);return{rpm:rpm+6*xtNz(e,3),volt:volt,fpr:P,frail:fr,tps:rpm<100?0:rpm<450?12:(rpm>1500?26:14)+0.3*xtNz(e,7),trim:tr+0.8*xtNz(e,4),load:rpm>1500?60:22,stft:rpm>450?tr*0.4+2.2*xtNz(e,8):null,ltft:rpm>450?tr*0.6:null,o2:rpm>450?Math.max(0.02,Math.min(0.98,0.45-tr*0.012+0.38*Math.sin(e*7.2)+0.04*xtNz(e,9))):null,o2c:null}},
+ read:function(){const t=LIVE.stft!=null&&LIVE.ltft!=null?LIVE.stft+LIVE.ltft:null;return{rpm:LIVE.rpm,volt:LIVE.volt,fpr:LIVE.fpr,frail:LIVE.frail,tps:LIVE.tps,trim:t,load:LIVE.load,stft:LIVE.stft,ltft:LIVE.ltft,o2:LIVE.o2a,o2c:LIVE.o2c}},
+ tiles:[["rpm","ENGINE RPM",s=>s.rpm==null?"—":String(Math.round(s.rpm))],["fpr","FUEL PSI",s=>s.fpr==null?"no reading":s.fpr.toFixed(0)],["frail","RAIL PSI",s=>s.frail==null?"no reading":String(Math.round(s.frail))],["tps","THROTTLE %",s=>s.tps==null?"no reading":s.tps.toFixed(0)],["stft","SHORT TRIM %",s=>s.stft==null?"no reading":(s.stft>=0?"+":"")+s.stft.toFixed(1)],["ltft","LONG TRIM %",s=>s.ltft==null?"no reading":(s.ltft>=0?"+":"")+s.ltft.toFixed(1)],["o2","O2 SENSOR V",s=>s.o2==null?"no reading":s.o2.toFixed(2)],["trim","TRIM (S+L) %",s=>s.trim==null?"no reading":(s.trim>=0?"+":"")+s.trim.toFixed(1)]],
+ rows:[{k:"rpm",t:"Engine rpm",lo:0,hi:3000,c:"#7fd8ff"},{k:"stft",t:"Short fuel trim (%) · reacts in seconds · green band is normal",lo:-25,hi:25,c:"#ffd800",band:[-10,10],ref:0},{k:"o2",t:"Oxygen sensor, bank 1 sensor 1 (volts) · healthy swings between about 0.1 and 0.9, many times a minute",lo:0,hi:1,c:"#c58bff",band:[0.1,0.9]},{k:"o2c",t:"Oxygen sensor, bank 2 sensor 1 (volts) · only if the truck reports it",lo:0,hi:1,c:"#ff8fb1",band:[0.1,0.9],opt:true},{k:"ltft",t:"Long fuel trim (%) · slow learned correction · green band is normal",lo:-25,hi:25,c:"#00d95a",band:[-8,8],ref:0},{k:"fpr",t:"Fuel pressure (psi) · should hold steady at idle and stay close to it under load",lo:0,hi:100,c:"#ffd800"},{k:"frail",t:"Rail pressure, high side (psi) · direct injection and diesel only",lo:0,hi:3000,auto:true,c:"#ff9f1a"},{k:"tps",t:"Throttle position (%)",lo:0,hi:100,c:"#7fd8ff"},{k:"trim",t:"Fuel trim, short + long (%) · green band is normal",lo:-25,hi:25,c:"#00d95a",band:[-8,8],ref:0}],
  an:function(h){const E=[],dz=xtDiesel();let iRun=-1;for(let i=0;i<h.length;i++)if(h[i].rpm!=null&&h[i].rpm>=450){let ok=true;for(let j=i;j<Math.min(h.length,i+4);j++)if(!(h[j].rpm>=450))ok=false;if(ok){iRun=i;break}}
   const vals=(a,k)=>a.map(p=>p[k]).filter(v=>v!=null&&isFinite(v)),has=k=>h.some(p=>p[k]!=null&&isFinite(p[k]));
   if(iRun<0)return{head:"The engine never started during the test, so only the key-on prime could be checked.",ev:[xtE(1,"No start seen","The rpm reading never went above 450. Start the engine a few seconds after the key-on prime next time.","")],lvl:0.2};
@@ -8829,7 +8829,7 @@ function xtChart(host,h,rows){
   nv(svg,"text",{x:L,y:H-6,fill:"#8a949c","font-size":9.5,"font-weight":700},"0");nv(svg,"text",{x:W-Rr,y:H-6,"text-anchor":"end",fill:"#8a949c","font-size":9.5,"font-weight":700},xtFmt(tmax));
   nv(svg,"text",{x:W/2,y:H-6,"text-anchor":"middle",fill:"#8a949c","font-size":9.5,"font-weight":700},"time"+(XTD(xtS.id).scale>1&&xtS.sim.on?" (simulation is sped up)":""));
 }
-function xtDraw(){const H=xtS.H,T=XTD(xtS.id);if(!H||!H.chart||T.type==="read")return;const r=xtS.res[T.id],h=xtS.run?xtS.hist:(r?r.hist:null);if(!h||h.length<2){H.chart.textContent="";H.chart.style.display="none";return}H.chart.style.display="";try{xtChart(H.chart,h,T.rows)}catch(e){}}
+function xtDraw(){const H=xtS.H,T=XTD(xtS.id);if(!H||!H.chart||T.type==="read")return;const r=xtS.res[T.id],h=xtS.run?xtS.hist:(r?r.hist:null);if(!h||h.length<2){H.chart.textContent="";H.chart.style.display="none";return}H.chart.style.display="";try{xtChart(H.chart,h,T.rows.filter(r=>!r.opt||h.some(p=>p[r.k]!=null&&isFinite(p[r.k]))))}catch(e){}}
 function xtShow(){
   const H=xtS.H;if(!H||!H.res)return;H.res.textContent="";const r=xtS.res[xtS.id]||(XTD(xtS.id).type==="read"?null:null);if(!r)return;
   H.res.appendChild(xtMk("div","font:800 15px system-ui;margin:4px 0 6px;color:"+xtCol(r.lvl),r.head));
