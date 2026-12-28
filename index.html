@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 227</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 228</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -528,6 +528,8 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 
 </div>
 <div id="tabSvc" class="hide">
+<h2>Tire size and true speed</h2>
+<div id="tzBox"></div>
 <h2>Full car check</h2>
 <div id="fcBox"></div>
 <h2>Service tools</h2>
@@ -836,7 +838,7 @@ function parse(resp,pid){
 const f=c=>c*9/5+32,mph=k=>k*0.621371;
 const PIDS=[
  ["0C","rpm",d=>((d[0]*256+d[1])/4),0,"rpmBar",7000],
- ["0D","spd",d=>mph(d[0]),0,"spdBar",100],
+ ["0D","spd",d=>{const v=mph(d[0]);LIVE.spdRaw=v;return v*tireK()},0,"spdBar",100],
  ["42","volt",d=>(d[0]*256+d[1])/1000,1],
  ["05","ect",d=>f(d[0]-40),0],
  ["0F","iat",d=>f(d[0]-40),0],
@@ -902,7 +904,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 227. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 228. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -953,7 +955,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 227.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 228.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -4401,6 +4403,47 @@ function fcMount(){
   const o=document.createElement("div");o.id="fcOut";c.appendChild(o);
 }
 fcMount();
+
+// ---- Tire size and true speed ----
+var tzCfg={f:"",n:""},tzK=1;
+function tireDia(s){
+  s=String(s||"").trim().toUpperCase().replace(/^[A-Z]{1,2}(?=\d)/,"");
+  let m=s.match(/^(\d{3})\s*\/\s*(\d{2})\s*Z?R\s*(\d{2})/);
+  if(m)return 2*(+m[1]*(+m[2])/100)/25.4+ +m[3];
+  m=s.match(/^(\d{2}(?:\.\d+)?)\s*X\s*\d{1,2}(?:\.\d+)?\s*R?\s*\d{2}/);
+  if(m)return +m[1];
+  m=s.match(/^(\d{2}(?:\.\d+)?)\s*(?:IN|")?$/);
+  if(m&&+m[1]>20&&+m[1]<50)return +m[1];
+  return null;
+}
+function tireK(){return tzK}
+function tzCalc(){const a=tireDia(tzCfg.f),b=tireDia(tzCfg.n);tzK=(a&&b&&a>20&&b>20&&a<50&&b<50)?b/a:1;return[a,b]}
+function tzLoad(){try{const j=JSON.parse(localStorage.getItem("tire:"+pkey())||"null");tzCfg=j&&typeof j==="object"?{f:j.f||"",n:j.n||""}:{f:"",n:""}}catch(e){tzCfg={f:"",n:""}}
+  const f=$("tzF"),n=$("tzN");if(f)f.value=tzCfg.f;if(n)n.value=tzCfg.n;tzShow()}
+function tzShow(){
+  const [a,b]=tzCalc(),o=$("tzOut");if(!o)return;
+  const fmt=x=>x?x.toFixed(1)+" in tall":"not understood";
+  let t="";
+  if(!tzCfg.f&&!tzCfg.n)t="Not set. Speed is shown exactly as the truck reports it.";
+  else{t="Truck set up for: "+fmt(a)+".  On the truck now: "+fmt(b)+".\n";
+    if(tzK!==1)t+="Speed correction: x"+tzK.toFixed(3)+" ("+((tzK-1)*100>=0?"+":"")+((tzK-1)*100).toFixed(1)+"%). Every speed in the app is now corrected.";
+    else if(a&&b)t+="Same size, so no correction.";
+    else t+="Enter both sizes to turn the correction on."}
+  const raw=LIVE.spdRaw;if(raw!=null&&tzK!==1&&LIVE.spd!=null)t+="\nRight now the truck says "+Math.round(raw)+" and the true speed is about "+Math.round(LIVE.spd)+".";
+  o.textContent=t;
+}
+function tzSave(){tzCfg={f:$("tzF").value.trim(),n:$("tzN").value.trim()};try{localStorage.setItem("tire:"+pkey(),JSON.stringify(tzCfg))}catch(e){}tzShow()}
+function tzMount(){
+  const c=$("tzBox");if(!c)return;c.textContent="";
+  const n=document.createElement("p");n.className="note";n.textContent="A truck works out its speed from the tire size it was set up for. Bigger or smaller tires make the speedometer wrong, and this app's speed, mileage and gear math with it. Enter the size the truck was built with and the size on it now. Use the number on the tire wall (like 275/65R20 or LT265/70R17) or the height in inches (like 34.1). The app then corrects every speed it shows. This does not change the truck's own speedometer.";c.appendChild(n);
+  const mk=(id,lab,ph)=>{const d=document.createElement("label");d.style.cssText="display:block;margin:6px 0;font:700 13px system-ui;color:#c4cfd6";d.textContent=lab+" ";const i=document.createElement("input");i.id=id;i.type="text";i.placeholder=ph;i.autocapitalize="characters";i.style.cssText="width:100%;max-width:280px;padding:10px;font:600 16px system-ui;border-radius:10px;margin-top:3px;display:block";i.oninput=tzSave;d.appendChild(i);c.appendChild(d)};
+  mk("tzF","Tire size the truck was built with","for example 265/70R17");
+  mk("tzN","Tire size on the truck now","for example 275/55R20");
+  const o=document.createElement("pre");o.id="tzOut";o.style.cssText="white-space:pre-wrap;font:700 14px/1.45 system-ui;color:#ffb400;margin:6px 0";c.appendChild(o);
+  setTimeout(tzLoad,0);setInterval(()=>{if(tzK!==1)tzShow()},1500);
+  try{profile.addEventListener("change",()=>setTimeout(tzLoad,0))}catch(e){}
+}
+tzMount();
 function ltBuild(){
   const box=$("tLight");box.textContent="";const root=dpDiv("dp",box);
   const NS="http://www.w3.org/2000/svg";
