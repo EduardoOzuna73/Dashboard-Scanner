@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 231</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 232</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -904,7 +904,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 231. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 232. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -955,7 +955,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 231.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 232.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -4449,6 +4449,7 @@ tzMount();
 var fgOn=false,fgBuf=[],fgFrozen=false;
 const FG_WIN=120;
 const FG_ROWS=[
+ {k:"fuel",t:"FUEL TANK LEVEL",u:"%",lo:0,hi:100,col:"#ffa940",d:0,band:[20,100],why:"How full the tank is, as the truck reports it. Red under 10%, yellow under 20%. If it says no reading, this truck does not send the fuel level through the plug."},
  {k:"rpm",t:"ENGINE SPEED",u:"rpm",lo:0,hi:4000,col:"#7fd8ff",d:0,zone:null},
  {k:"stft",t:"SHORT FUEL TRIM",u:"%",lo:-30,hi:30,col:"#ffd800",d:1,band:[-10,10],sign:1,why:"Quick correction. Stays near 0. Beyond +10 means the truck is adding fuel (lean). Beyond -10 means it is cutting fuel (rich)."},
  {k:"ltft",t:"LONG FUEL TRIM",u:"%",lo:-30,hi:30,col:"#00d95a",d:1,band:[-8,8],sign:1,why:"Slow learned correction. Should stay within about plus or minus 8. A steady number far from 0 is a real problem."},
@@ -4471,12 +4472,13 @@ function fgTick(){
   const w=document.getElementById("fgWrap");if(!w){fgOn=false;return}
   if(!fgOn)return;
   if(typeof running!=="undefined"&&running&&!fgFrozen){
-    const t=Date.now();fgBuf.push({t:t,rpm:LIVE.rpm,stft:LIVE.stft,ltft:LIVE.ltft,o2a:LIVE.o2a,o2b:LIVE.o2b,o2c:LIVE.o2c,o2d:LIVE.o2d});
+    const t=Date.now();fgBuf.push({t:t,rpm:LIVE.rpm,stft:LIVE.stft,ltft:LIVE.ltft,o2a:LIVE.o2a,o2b:LIVE.o2b,o2c:LIVE.o2c,o2d:LIVE.o2d,fuel:LIVE.fuel});
     const cut=t-(FG_WIN+5)*1000;while(fgBuf.length&&fgBuf[0].t<cut)fgBuf.shift();
   }
 }
 function fgZone(r,v){
   if(v==null)return"#6c7780";
+  if(r.k==="fuel")return v<10?"#ff5a4d":v<20?"#ffc400":"#3ddc84";
   if(r.k==="stft"||r.k==="ltft"){const a=Math.abs(v),b=r.band[1];return a<=b?"#3ddc84":a<=b*1.6?"#ffc400":"#ff5a4d"}
   return r.col;
 }
