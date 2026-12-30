@@ -428,6 +428,7 @@ main{max-width:1100px}
 .cluster{background:linear-gradient(rgba(127,216,255,.04) 1px,transparent 1px) 0 0/30px 30px,linear-gradient(90deg,rgba(127,216,255,.04) 1px,transparent 1px) 0 0/30px 30px,radial-gradient(1000px 520px at 50% -5%,#10243a 0%,#060b11 62%,#03060a 100%);border:1px solid #2a4c63;border-radius:28px;box-shadow:inset 0 0 70px rgba(40,140,210,.12),0 0 0 4px #070d14,0 20px 50px rgba(0,0,0,.65)}
 .rg{background:linear-gradient(180deg,rgba(60,110,150,.20),rgba(8,14,20,0) 60%);border:1px solid rgba(120,185,225,.18);border-radius:24px;padding:6px 4px 2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
 .cluster.analog .rg .rl{fill:#bcdcee}.cluster.analog .rg .ru{fill:#93b8d0}.cluster.analog .rg .rt{fill:#d2e6f3}
+.cluster.hud .rg{background:none;border:none;box-shadow:none}
 .cluster.hud .rg .rt{fill:#7f97ab}
 .cluster.hud .rg .dvb{display:none}
 .cluster.hud .rg .rv{fill:#e8f7ff}
@@ -446,7 +447,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 240</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 241</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -915,7 +916,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 240. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 241. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -966,7 +967,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 240.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 241.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
