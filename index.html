@@ -447,7 +447,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 243</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 244</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -918,7 +918,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 243. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 244. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -969,7 +969,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 243.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 244.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -4717,7 +4717,7 @@ function slDist(a,b,c,d){const R=6371000,r=x=>x*Math.PI/180,x=r(c-a),y=r(d-b),h=
 function slRefresh(){try{setGauge("spd",LIVE.spd==null?null:LIVE.spd)}catch(e){}slUi()}
 async function slLookup(){
   const t=Date.now();if(!SLM.on||SLM.lat==null)return;
-  if(!navigator.onLine){SLM.lkMsg="No internet right now, so the posted limit can't be looked up.";return}
+  if(!navigator.onLine){SLM.auto=null;SLM.road="";SLM.lkMsg="No internet right now, so the posted limit can't be looked up. Using your own number if you set one.";slRefresh();return}
   if(t-SLM.lq.t<12000)return;
   if(SLM.lq.t&&slDist(SLM.lq.lat,SLM.lq.lon,SLM.lat,SLM.lon)<60&&t-SLM.lq.t<60000)return;
   SLM.lq={t:t,lat:SLM.lat,lon:SLM.lon};
@@ -4731,7 +4731,7 @@ async function slLookup(){
       let v=+m[1];if(!/mph/i.test(ms))v=Math.round(v*0.621371/5)*5;
       const rk=RK[tg.highway]||2;if(!best||rk>best.rk)best={v:v,rk:rk,name:tg.name||tg.ref||""}}
     if(best){SLM.auto=best.v;SLM.road=best.name;SLM.lkMsg=""}else{SLM.auto=null;SLM.road="";SLM.lkMsg="No posted limit is recorded for this road in OpenStreetMap. Using your own number if you set one."}
-  }catch(e){SLM.lkMsg="The limit lookup did not answer (no internet or the service is busy). Using your own number if you set one."}
+  }catch(e){SLM.auto=null;SLM.road="";SLM.lkMsg="The limit lookup did not answer (no internet or the service is busy). Using your own number if you set one."}
   slRefresh();
 }
 function slGps(on){
