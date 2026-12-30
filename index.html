@@ -443,11 +443,26 @@ main{max-width:1100px}
 h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 .mc{border-left:4px solid #7fd8ff;background:rgba(10,24,36,.75);padding:9px 14px;margin:8px 0;border-radius:10px;font:700 15px/1.45 system-ui;color:#e8eef2}.mc.g{border-color:#39ff7a}.mc.a{border-color:#ffc400}.mc.r{border-color:#ff5a4d}
 </style>
+<style id="xgCss">
+#xgBox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin:8px 0}
+.xgp{min-width:0;border-radius:22px;padding:2px 16px 14px;background:linear-gradient(180deg,#0e1f2d 0%,#060c12 38%,#04080c 100%);border:1px solid #2c5168;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 40px rgba(25,227,255,.06),0 0 0 4px #05090d,0 10px 26px rgba(0,0,0,.6);font-family:system-ui,-apple-system,sans-serif}
+.xgh{display:flex;justify-content:space-between;align-items:center;padding:11px 0;font-weight:800;font-size:19px;letter-spacing:.14em;color:#eaf8ff;border-bottom:2px solid #19e3ff}
+.xglive{font-size:13px;letter-spacing:.1em;color:#8fb0c4}.xglive::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#55707f;margin-right:7px}
+.xglive.on{color:#3ddc84}.xglive.on::before{background:#3ddc84;box-shadow:0 0 10px #3ddc84}
+.xgs{padding:12px 0 6px}.xgs+.xgs{border-top:1px solid #21394a;margin-top:8px}
+.xgt{font-weight:800;font-size:15px;letter-spacing:.12em;color:#fff}.xgt em{font-style:normal;font-weight:600;color:#8fb0c4}
+.xgr{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:8px}
+.xgl{font-weight:600;font-size:13px;letter-spacing:.05em;color:#a9c4d4}.xgw{font-weight:800;font-size:15px;letter-spacing:.05em;margin-top:3px}
+.xgn{font-weight:700;font-size:54px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}.xgn small{font-size:18px;font-weight:600;letter-spacing:0;color:#a9c4d4;margin-left:5px;text-shadow:none}
+.xgseg{display:flex;gap:3px;margin-top:9px}.xgseg i{flex:1;height:13px;border-radius:2px;transform:skewX(-14deg)}
+.xgends{display:flex;justify-content:space-between;font-weight:600;font-size:12px;letter-spacing:.06em;color:#8fb0c4;margin-top:4px}
+.xgno{display:flex;justify-content:space-between;gap:10px;margin-top:10px;padding:9px 12px;border-radius:10px;background:#0a141c;border:1px solid #1b3140;font-weight:600;font-size:14px;color:#a9c4d4}
+</style>
 </head>
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 246</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 247</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -492,7 +507,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <div class="strip" id="cl-s"></div>
 <h2 class="ch">Exhaust · bank 1 and bank 2</h2>
 <div class="strip" id="cl-x" style="display:none"></div>
-<div id="xgBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin:8px 0"></div>
+<div id="xgBox"></div>
 <h2 class="ch">Oxygen sensors · normal range under each</h2>
 <div class="strip" id="cl-o2"></div>
 <h2 class="ch">Throttle and pedal</h2>
@@ -921,7 +936,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 246. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 247. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -972,7 +987,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 246.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 247.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -8828,35 +8843,56 @@ function xgRec(id,v){
   while(b.length&&b[0][0]<t-70000)b.shift();
 }
 function xgLive(){const t=$("tabLive");return !!t&&!t.classList.contains("hide")}
-function xgPlot(id,lo,hi,tk,col,lab){
-  const W=420,H=150,L=44,R=8,T=8,B=20,pw=W-L-R,ph=H-T-B,now=Date.now(),Y=v=>T+ph-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*ph;
-  let h='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+lab+', last 60 seconds" style="width:100%;height:auto;display:block">';
-  for(const v of tk)h+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#26313a"/><text x="'+(L-5)+'" y="'+(Y(v)+4)+'" text-anchor="end" fill="#9aa6af" font-size="12" font-weight="700">'+v+'</text>';
-  for(const [f,a] of [[0,"end"],[.5,"middle"],[1,"start"]])h+='<text x="'+(L+pw*(1-f))+'" y="'+(H-5)+'" text-anchor="'+a+'" fill="#9aa6af" font-size="12" font-weight="700">'+(f?XG_WIN*f+" s ago":"now")+'</text>';
-  let g=[],last=0;const fl=()=>{if(g.length>1)h+='<polyline points="'+g.join(" ")+'" fill="none" stroke="'+col+'" stroke-width="2.6" stroke-linejoin="round"/>';g=[]};
-  for(const [t,v] of xgB[id]||[]){if(t<now-XG_WIN*1000)continue;if(v==null||(last&&t-last>15000)){fl();last=0}if(v==null)continue;last=t;g.push((L+pw-(now-t)/(XG_WIN*1000)*pw).toFixed(1)+","+Y(v).toFixed(1))}
-  fl();return h+'</svg>';
+function xgPlot(id,lo,hi,col,lab,ref){
+  const W=420,H=96,T=6,B=18,ph=H-T-B,now=Date.now(),Y=v=>T+ph-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*ph,gid="xgf-"+id;
+  let h='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+lab+', last 60 seconds" style="width:100%;height:auto;display:block;margin-top:6px"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".45"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>';
+  for(let i=0;i<=6;i++)h+='<line x1="'+i*W/6+'" x2="'+i*W/6+'" y1="'+T+'" y2="'+(T+ph)+'" stroke="#16303f"/>';
+  for(let i=0;i<=2;i++)h+='<line x1="0" x2="'+W+'" y1="'+(T+ph*i/2)+'" y2="'+(T+ph*i/2)+'" stroke="#16303f"/>';
+  if(ref!=null)h+='<line x1="0" x2="'+W+'" y1="'+Y(ref)+'" y2="'+Y(ref)+'" stroke="#5f8296" stroke-dasharray="5 5"/>';
+  let g=[],last=0,end=null;const fl=()=>{if(g.length>1){const p=g.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ");h+='<polygon points="'+g[0][0].toFixed(1)+","+(T+ph)+" "+p+" "+g[g.length-1][0].toFixed(1)+","+(T+ph)+'" fill="url(#'+gid+')"/><polyline points="'+p+'" fill="none" stroke="'+col+'" stroke-width="7" stroke-opacity=".18" stroke-linejoin="round"/><polyline points="'+p+'" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linejoin="round"/>'}g=[]};
+  for(const [t,v] of xgB[id]||[]){if(t<now-XG_WIN*1000)continue;if(v==null||(last&&t-last>15000)){fl();last=0;end=null}if(v==null)continue;last=t;end=[W-(now-t)/(XG_WIN*1000)*W,Y(v)];g.push(end)}
+  fl();
+  if(end)h+='<circle cx="'+Math.min(W-7,end[0])+'" cy="'+end[1]+'" r="7" fill="'+col+'" fill-opacity=".25"/><circle cx="'+Math.min(W-7,end[0])+'" cy="'+end[1]+'" r="3.4" fill="#fff"/>';
+  return h+'<text x="0" y="'+(H-3)+'" fill="#8fb0c4" font-size="12" font-weight="600">60 s</text><text x="'+W+'" y="'+(H-3)+'" text-anchor="end" fill="#8fb0c4" font-size="12" font-weight="600">NOW</text></svg>';
+}
+// Lit bar: segments up to the reading are on, colour comes from where each segment sits.
+function xgBar(p,colAt,l,r,dot){
+  let h='<div class="xgseg" aria-hidden="true">';const N=30,k=p==null?-1:Math.round(Math.max(0,Math.min(1,p))*(N-1));
+  for(let i=0;i<N;i++){const on=dot?Math.abs(i-k)<=1&&k>=0:i<=k;h+='<i style="background:'+colAt((i+.5)/N)+';opacity:'+(on?1:.16)+'"></i>'}
+  return h+'</div><div class="xgends"><span>'+l+'</span><span>'+r+'</span></div>';
+}
+function xgWord(id,front,wide){
+  if(!(LIVE.rpm>=400))return["ENGINE OFF","#8fb0c4"];
+  const t=Date.now()-12000,v=(xgB[id]||[]).filter(p=>p[0]>t&&p[1]!=null).map(p=>p[1]);if(v.length<5)return["READING","#8fb0c4"];
+  const mn=Math.min(...v),mx=Math.max(...v),av=v.reduce((a,b)=>a+b,0)/v.length,G="#3ddc84",A="#ffc247";
+  if(wide)return av<.95?["RICH",A]:av>1.05?["LEAN",A]:["ON TARGET",G];
+  if(front)return mn<.3&&mx>.6?["SWITCHING",G]:mn>.6?["STAYING RICH",A]:mx<.4?["STAYING LEAN",A]:["SMALL SWINGS",A];
+  return mx-mn<.25?["STEADY",G]:["MOVING",A];
 }
 function xgDraw(){
   const box=$("xgBox");if(!box)return;
   const on=running;if(on&&!xgT0)xgT0=Date.now();if(!on)xgT0=0;
   const late=on&&Date.now()-xgT0>20000,have=id=>!!(id&&got[id]),cur=id=>on&&id&&LIVE[id]!=null?LIVE[id]:null;
-  const num=(v,d,u,c)=>'<span style="font:800 44px/1.15 ui-monospace,Menlo,monospace;color:'+(v==null?"#6c7780":c)+'">'+(v==null?"—":v.toFixed(d))+'</span><span style="font:700 16px system-ui;color:#9aa6af"> '+u+'</span>';
-  const lab=t=>'<div style="font:700 13px system-ui;color:#9aa6af;margin-top:4px">'+t+'</div>';
-  const any2=XG.slice(2).some(x=>x.slice(1).some(have));
+  const read=(lab,w,v,d,u,c)=>'<div class="xgr"><div><div class="xgl">'+lab+'</div><div class="xgw" style="color:'+w[1]+'">'+w[0]+'</div></div><div class="xgn" style="color:'+(v==null?"#55707f":c)+(v==null?"":";text-shadow:0 0 18px "+c+"66")+'">'+(v==null?"--":v.toFixed(d))+'<small>'+u+'</small></div></div>';
+  const O="#ff9a2e",C="#19e3ff",any2=XG.slice(2).some(x=>x.slice(1).some(have));
   let h="";
-  XG.forEach(([n,eg,ct,o2,lm],i)=>{
-    if(late&&i>1&&!any2)return;
-    const tid=have(eg)?eg:have(ct)?ct:null,sid=have(lm)?lm:have(o2)?o2:null;let b="";
-    if(tid){
-      const v=cur(tid),mx=Math.max(0,...(xgB[tid]||[]).map(p=>p[1]||0)),hi=mx>1150?1800:1200,c=v>=1400?"#ff5a4d":v>=1200?"#ffc400":"#ff8c00";
-      b+=lab(tid===eg?"Exhaust temp":"Converter temp (from the truck's computer)")+num(v,0,"°F",c)+xgPlot(tid,0,hi,hi===1800?[0,600,1200,1800]:[0,400,800,1200],"#ff8c00",n+" temperature");
-    }else b+=lab("Temp")+'<div style="font:700 16px/1.4 system-ui;color:#c4cfd6">'+(late?"This vehicle doesn't send it":on?"Checking…":"Not connected")+'</div>';
-    if(sid){
-      const v=cur(sid),w=sid===lm;
-      b+=lab(w?"Oxygen sensor (lambda, 1.00 is target)":"Oxygen sensor")+num(v,2,w?"λ":"V","#ffd800")+(w?xgPlot(sid,.7,1.3,[.7,.85,1,1.15,1.3],"#ffd800",n+" lambda"):xgPlot(sid,0,1,[0,.25,.5,.75,1],"#ffd800",n+" volts"));
-    }else if(!tid)b+=late?'<div style="font:600 14px system-ui;color:#9aa6af;margin-top:4px">No oxygen sensor reading either</div>':xgPlot("none",0,1200,[0,400,800,1200],"#ff8c00",n);
-    h+='<div style="background:#0f1418;border:1px solid #2b333a;border-radius:12px;padding:10px;min-width:0"><div style="font:800 16px system-ui;color:#e8eef2">'+n+'</div>'+b+'</div>';
+  [0,1].forEach(bk=>{
+    if(late&&bk&&!any2)return;
+    h+='<div class="xgp"><div class="xgh"><span>BANK '+(bk+1)+'</span><span class="xglive'+(on?" on":"")+'">'+(on?"LIVE":"OFFLINE")+'</span></div>';
+    XG.slice(bk*2,bk*2+2).forEach(([n,eg,ct,o2,lm],i)=>{
+      const front=!i,tid=have(eg)?eg:have(ct)?ct:null,sid=have(lm)?lm:have(o2)?o2:null;
+      h+='<div class="xgs"><div class="xgt">'+(front?"FRONT":"REAR")+'<em> SENSOR '+(i+1)+'</em></div>';
+      if(tid){
+        const v=cur(tid),mx=Math.max(0,...(xgB[tid]||[]).map(p=>p[1]||0)),w=v==null?["NO READING","#8fb0c4"]:v>=1400?["TOO HOT","#ff5a4d"]:v>=1200?["HOT","#ffc247"]:v<400?["COOL","#8fb0c4"]:["NORMAL","#3ddc84"],c=v>=1400?"#ff5a4d":O;
+        h+=read(tid===eg?"EXHAUST TEMP":"CONVERTER TEMP",w,v,0,"°F",c)+xgBar(v==null?null:v/1800,p=>p*1800>=1400?"#ff5a4d":p*1800>=1200?"#ffc247":O,"0","1800")+xgPlot(tid,0,mx>1150?1800:1200,c,n+" temperature",null);
+      }else h+='<div class="xgno"><span>TEMP</span><span>'+(late?"Not sent by this vehicle":on?"Checking…":"--")+'</span></div>';
+      if(sid){
+        const v=cur(sid),wd=sid===lm;
+        h+=read(wd?"AIR-FUEL (1.00 = TARGET)":"OXYGEN SENSOR",v==null?["NO READING","#8fb0c4"]:xgWord(sid,front,wd),v,2,wd?"λ":"V",C)+xgBar(v==null?null:wd?(1.3-v)/.6:v,()=>C,"LEAN","RICH",true)+xgPlot(sid,wd?.7:0,wd?1.3:1,C,n+(wd?" lambda":" volts"),wd?1:.45);
+      }else h+='<div class="xgno"><span>OXYGEN SENSOR</span><span>'+(late?"Not sent by this vehicle":on?"Checking…":"--")+'</span></div>';
+      h+='</div>';
+    });
+    h+='</div>';
   });
   box.innerHTML=h;
 }
