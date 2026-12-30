@@ -456,13 +456,33 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 .xgn{font-weight:700;font-size:54px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}.xgn small{font-size:18px;font-weight:600;letter-spacing:0;color:#a9c4d4;margin-left:5px;text-shadow:none}
 .xgseg{display:flex;gap:3px;margin-top:9px}.xgseg i{flex:1;height:13px;border-radius:2px;transform:skewX(-14deg)}
 .xgends{display:flex;justify-content:space-between;font-weight:600;font-size:12px;letter-spacing:.06em;color:#8fb0c4;margin-top:4px}
+#tabLive .rg>svg{display:none}
+#tabLive .cluster .rg,#tabLive .cluster .col .rg,#tabLive .cluster .strip .rg,#tabLive .o2cell{width:100%;max-width:none;margin:0;opacity:1;background:none;border:0;box-shadow:none;padding:0}
+#tabLive .cluster .row3{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
+#tabLive .cluster .row3 .col{display:block;width:100%}
+#tabLive .cluster .row3 .col.mid{grid-column:1/-1;order:3;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch}
+#tabLive .cluster .strip{grid-template-columns:repeat(auto-fill,minmax(min(100%,168px),1fr));gap:12px}
+#tabLive .dg{height:100%;box-sizing:border-box;border-radius:18px;padding:12px 14px 10px;background:linear-gradient(180deg,#0e1f2d 0%,#060c12 42%,#04080c 100%);border:1px solid #2c5168;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.5);font-family:system-ui,-apple-system,sans-serif}
+#tabLive .dg.off{opacity:.6}
+#fanLamp{align-self:center}.dgr{font-weight:600;font-size:13px;color:#a9c4d4;min-height:18px;margin-top:2px;white-space:nowrap}.dgt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;min-height:20px}
+.dgl{font-weight:700;font-size:14px;letter-spacing:.06em;color:#dff1fb}.dgw{font-weight:800;font-size:13px;letter-spacing:.04em;white-space:nowrap}
+.dgn{font-weight:700;font-size:44px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap}
+.dgn small{font-size:17px;font-weight:600;letter-spacing:0;color:#a9c4d4;margin-left:5px;text-shadow:none}
+.dg .xgseg{margin-top:6px}.dg.big .dgn{font-size:clamp(50px,11vw,92px)}.dg.big .xgseg{gap:2px}.dg.big .xgseg i{height:20px}.dg.big .dgl{font-size:16px}
+.dgk{display:block;width:100%;height:36px;margin-top:6px}.dg.big .dgk{height:48px}
+#tabLive .rslot{margin-top:6px;padding:0 4px;text-align:left;font-size:13px;color:#a9c4d4}#tabLive .rslot b{color:#dff1fb}
+#tabLive .ch{font:800 16px system-ui;letter-spacing:.08em;margin:22px 2px 10px}
+#tabLive .lamp{font:700 14px system-ui;letter-spacing:.06em}
+#tabLive pre{background:linear-gradient(180deg,#0e1f2d 0%,#060c12 42%,#04080c 100%);border:1px solid #2c5168;border-radius:16px;font-size:15px;padding:14px}
+.veh{background:linear-gradient(180deg,#0e1f2d 0%,#060c12 42%,#04080c 100%);border:1px solid #2c5168;border-radius:18px;padding:12px 14px}.veh .k{color:#8fb0c4;font-family:system-ui}.veh b,.veh input{font-family:system-ui}
+@media(max-width:560px){#tabLive .cluster{padding:12px 10px 16px;border-radius:20px}#tabLive .cluster .row3{gap:8px}#tabLive .cluster .row3 .col.mid{gap:8px}#tabLive .cluster .strip{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#tabLive .dg{padding:10px 10px 8px;border-radius:14px}.dgn{font-size:32px}.dgn small{font-size:14px}.dgt{display:block;min-height:36px}.dgl,.dgw{display:block;font-size:12.5px}.dg .xgseg{gap:2px}.dg.big .xgseg{gap:1px}.dg.big .xgseg i:nth-child(even){display:none}.dg .xgends{font-size:10.5px;letter-spacing:0}.dg.big .dgl{font-size:13px}.dg.big .dgn{font-size:44px}.dg.big .dgt{min-height:20px}.dgr{font-size:12px}}
 .xgno{display:flex;justify-content:space-between;gap:10px;margin-top:10px;padding:9px 12px;border-radius:10px;background:#0a141c;border:1px solid #1b3140;font-weight:600;font-size:14px;color:#a9c4d4}
 </style>
 </head>
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 247</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 248</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -936,7 +956,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 247. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 248. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -987,7 +1007,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 247.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 248.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -8898,6 +8918,44 @@ function xgDraw(){
 }
 xgDraw();setInterval(()=>{if(xgLive())xgDraw()},500);
 profile.addEventListener("change",()=>{xgB={};xgDraw()});
+
+// ---- Digital tiles: every Live dial drawn as a modern cluster readout (same readings, zones and ranges as before) ----
+var dgB={};
+const DG_C={ok:null,amb:"#ffc247",bad:"#ff5a4d",cold:"#9fd4ff"},DG_DOT=/^(o2|stft|ltft)/;
+function dgFmt(id,g,v){return /^o2/.test(id)?v.toFixed(2):(id.startsWith("cu")&&g[4]-g[3]<=20)||id==="volt"||id==="maf"||/^[sl]tft$/.test(id)?v.toFixed(1):String(Math.round(v))}
+function dgSpark(id,g,col){
+  const W=300,H=44,now=Date.now(),b=dgB[id]||[],c="dgs-"+id;let lo=g[3],hi=g[4];
+  const vs=b.filter(p=>p[1]!=null).map(p=>p[1]);
+  // Small traces zoom to at least a fifth of the scale, so little changes show without exaggerating noise.
+  if(vs.length&&!/^(o2|stft|ltft)/.test(id)){const m=Math.max((g[4]-g[3])*.2,(Math.max(...vs)-Math.min(...vs))*1.25),mid=(Math.max(...vs)+Math.min(...vs))/2;lo=mid-m/2;hi=mid+m/2}
+  const Y=v=>3+(H-6)*(1-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo));
+  let h='<svg class="dgk" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="'+c+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".4"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="'+W+'" y1="'+(H-1)+'" y2="'+(H-1)+'" stroke="#16303f"/>';
+  let q=[];const fl=()=>{if(q.length>1){const p=q.map(a=>a[0].toFixed(1)+","+a[1].toFixed(1)).join(" ");h+='<polygon points="'+q[0][0].toFixed(1)+","+H+" "+p+" "+q[q.length-1][0].toFixed(1)+","+H+'" fill="url(#'+c+')"/><polyline points="'+p+'" fill="none" stroke="'+col+'" stroke-width="2" vector-effect="non-scaling-stroke"/>'}q=[]};
+  for(const [t,v] of b){if(v==null){fl();continue}q.push([W-(now-t)/60000*W,Y(v)])}fl();return h+"</svg>";
+}
+function dgTile(g){
+  const id=g[0],rg=$("rg-"+id);if(!rg||/^egt/.test(id))return;
+  let t=rg.querySelector(".dg");if(!t){t=document.createElement("div");t.className="dg";rg.appendChild(t)}
+  const na=rg.classList.contains("na"),v=running&&!na&&LIVE[id]!=null&&isFinite(LIVE[id])?LIVE[id]:null,b=dgB[id]=dgB[id]||[],now=Date.now();
+  if(running&&(!b.length||now-b[b.length-1][0]>=450))b.push([now,v]);while(b.length&&b[0][0]<now-60000)b.shift();
+  const big=id==="rpm"||id==="spd",span=g[4]-g[3],zz=zonesFor(id),base=g[2]==="°F"?"#ff9a2e":"#19e3ff",SL=id==="spd"?slEff():null,over=!!(SL&&v!=null&&v>SL+.5);
+  const zAt=x=>{const z=zz.find(([a,c])=>x>=a&&x<c)||(zz.length?(x<zz[0][0]?zz[0]:zz[zz.length-1]):null);return z&&DG_C[z[2]]||base};
+  const col=v==null?"#55707f":over?"#ff5a4d":zAt(v),r=NO_CAP.has(id)?null:rangeFor(id);
+  let w="",wc="#8fb0c4";
+  if(na)w="NOT SENT";
+  else if(SL){w=over?"OVER "+SL:"LIMIT "+SL;if(over)wc="#ff5a4d"}
+  else if(v!=null&&r){const warm=(id==="ect"||id==="oilt")&&v<r[0];w=v<r[0]?(warm?(v<r[0]-5?"WARMING UP":"NORMAL"):"LOW"):v>r[1]?"HIGH":"NORMAL";wc=w==="NORMAL"?"#3ddc84":warm?"#9fd4ff":"#ffc247"}
+  else if(v!=null&&zz.length){const c=zAt(v);if(c!==base){w=id==="fuel"?"LOW":"CHECK";wc=c}}
+  const N=big?40:22,p=v==null?null:Math.max(0,Math.min(1,(v-g[3])/span)),k=p==null?-1:Math.round(p*(N-1)),dot=DG_DOT.test(id),sw=big&&SW[id]?SW[id]:null;
+  let segs="";
+  for(let i=0;i<N;i++){const x=g[3]+span*(i+.5)/N,on=k>=0&&(dot?Math.abs(i-k)<=(N>30?1:0):i<=k),good=sw&&x+span/N/2>=sw[0]&&x-span/N/2<=sw[1];
+    segs+='<i style="background:'+(good?"#3ddc84":SL&&x>SL?"#ff5a4d":zAt(x))+';opacity:'+(on?1:good?.6:.16)+'"></i>'}
+  const lab=(g[1]||"").toUpperCase(),h='<div class="dgt"><span class="dgl">'+lab.replace(/[<>&]/g,"")+'</span>'+(w?'<span class="dgw" style="color:'+wc+'">'+w+'</span>':'')+'</div><div class="dgn" style="color:'+col+(v==null?"":";text-shadow:0 0 16px "+col+"55")+'">'+(v==null?"--":(/^[sl]tft$/.test(id)&&v>0?"+":"")+dgFmt(id,g,v))+'<small>'+String(g[2]||(id==="rpm"?"rpm":"")).replace(/[<>&]/g,"")+'</small></div><div class="xgseg">'+segs+'</div><div class="xgends"><span>'+fmtN(g[3])+'</span><span>'+fmtN(g[4])+'</span></div><div class="dgr">'+(r?"Normal "+fmtN(r[0])+" to "+fmtN(r[1]):sw?"Best mpg "+sw[0]+" to "+sw[1]:"")+'</div>'+(na?"":dgSpark(id,g,v==null?base:col));
+  t.classList.toggle("big",big);t.classList.toggle("off",na);if(t._h!==h){t._h=h;t.innerHTML=h}
+}
+function dgDraw(){for(const g of GAUGES)try{dgTile(g)}catch(e){}}
+dgDraw();setInterval(()=>{if(xgLive())dgDraw()},250);
+profile.addEventListener("change",()=>{dgB={};dgDraw()});
 
 // ---- Find menu: every tool grouped by purpose, with search ----
 const MN_TAB={L:"tabLive",S:"tabSvc",E:"tabEco",C:"tabCan",T:"tabTst",M:"tabMnu"};
