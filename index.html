@@ -447,7 +447,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 242</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 243</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -544,6 +544,8 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <div id="ffBox"></div>
 <h2>Drive recorder</h2>
 <div id="recBox"></div>
+<h2>Speed limit and weather</h2>
+<div id="slBox"></div>
 <h2>Service tools</h2>
 <div class="row"><button class="p goTest">Run component self-test</button></div>
 <p class="note" id="svc"></p>
@@ -916,7 +918,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 242. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 243. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -967,7 +969,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 242.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 243.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -2102,9 +2104,11 @@ function setGauge(id,val){
   const an=$("ndl-"+id);if(an)an.setAttribute("transform","rotate("+(135+270*p).toFixed(1)+" 100 100)");
   const zz=zonesFor(id);let z=null;
   if(val!=null&&zz.length)z=zz.find(([a,b])=>val>=a&&val<b)||(val<zz[0][0]?zz[0]:zz[zz.length-1]);
-  const col=z?COL[z[2]]:(NEON[id]||"#ffb000");
-  {const h1=$("h1-"+id);if(h1){const q=val==null?0:Math.max(0,Math.min(1,p));[["h1",0,.6],["h2",.6,.8],["h3",.8,1]].forEach(([k,a0,b0])=>{const e=$(k+"-"+id);if(!e)return;const l=Math.max(0,Math.min(q,b0)-a0);e.setAttribute("stroke-dasharray",l>0.0005?"0 "+(a0*100).toFixed(2)+" "+(l*100).toFixed(2)+" 200":"0 200")})}}
+  let col=z?COL[z[2]]:(NEON[id]||"#ffb000");
+  const SL=id==="spd"?slEff():null,over=!!(SL&&val!=null&&val>SL+0.5);if(over)col="#ff4d6d";
+  {const h1=$("h1-"+id);if(h1){const q=val==null?0:Math.max(0,Math.min(1,p));const lp=SL?Math.max(0,Math.min(1,(SL-g[3])/(g[4]-g[3]))):null;(lp==null?[["h1",0,.6],["h2",.6,.8],["h3",.8,1]]:[["h1",0,lp],["h2",lp,lp],["h3",lp,1]]).forEach(([k,a0,b0])=>{const e=$(k+"-"+id);if(!e)return;const l=Math.max(0,Math.min(q,b0)-a0);e.setAttribute("stroke-dasharray",l>0.0005?"0 "+(a0*100).toFixed(2)+" "+(l*100).toFixed(2)+" 200":"0 200")})}}
    {const va=$("va-"+id),vg=$("vg-"+id);if(va&&vg){const on=val!=null&&p>0.004;for(const e of [va,vg]){e.setAttribute("stroke-dasharray",(p*100).toFixed(1)+" 100");e.setAttribute("stroke",col);e.setAttribute("opacity",on?(e===va?1:0.22):0)}}}
+  if(id==="spd"){try{const l=document.querySelector("#rg-spd .rl");if(l){if(!l.dataset.b)l.dataset.b=l.getAttribute("data-t")||l.textContent;l.textContent=SL?(over?"OVER "+SL:"LIMIT "+SL):l.dataset.b;l.style.fill=over?"#ff4d6d":""}}catch(e){}}
   gn.style.fill=col;gn.style.filter="drop-shadow(0 0 0px "+col+")";if(id==="spd"||id==="rpm")swLight(id,val);
   gn.textContent=val==null?"\u2014":(/^o2/.test(id)?val.toFixed(2):(id.startsWith("cu")&&g[4]-g[3]<=20)?val.toFixed(1):(id==="volt"||id==="maf")?val.toFixed(1):Math.round(val));
 }
@@ -4702,6 +4706,97 @@ function recMount(){
   const old=recLoad();if(old&&old.rows.length>3){const b=document.createElement("button");b.type="button";b.textContent="Show the last saved drive ("+new Date(old.d).toLocaleString()+")";b.onclick=()=>{recReview(old.rows,old.marks)};c.insertBefore(b,ck)}
 }
 recMount();
+
+
+// ---- Speed limit, iPad GPS and local weather ----
+var SLM={man:null,auto:null,road:"",gps:null,lat:null,lon:null,acc:null,on:false,wid:null,lq:{t:0,lat:0,lon:0},wx:null,note:"",wxMsg:"",lkMsg:""};
+function slKey(){return"slim:"+pkey()}
+function slLoad(){try{const o=JSON.parse(localStorage.getItem(slKey())||"null");SLM.man=o&&o.man>0?+o.man:null}catch(e){SLM.man=null}}
+function slEff(){if(typeof SLM==="undefined"||!SLM)return null;const L=(SLM.on&&SLM.auto)?SLM.auto:SLM.man;return L>0?L:null}
+function slDist(a,b,c,d){const R=6371000,r=x=>x*Math.PI/180,x=r(c-a),y=r(d-b),h=Math.sin(x/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function slRefresh(){try{setGauge("spd",LIVE.spd==null?null:LIVE.spd)}catch(e){}slUi()}
+async function slLookup(){
+  const t=Date.now();if(!SLM.on||SLM.lat==null)return;
+  if(!navigator.onLine){SLM.lkMsg="No internet right now, so the posted limit can't be looked up.";return}
+  if(t-SLM.lq.t<12000)return;
+  if(SLM.lq.t&&slDist(SLM.lq.lat,SLM.lq.lon,SLM.lat,SLM.lon)<60&&t-SLM.lq.t<60000)return;
+  SLM.lq={t:t,lat:SLM.lat,lon:SLM.lon};
+  try{
+    const q='[out:json][timeout:8];way(around:25,'+SLM.lat.toFixed(5)+','+SLM.lon.toFixed(5)+')["highway"]["maxspeed"];out tags;';
+    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),9000);
+    const r=await fetch("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(q),{signal:ctl.signal});clearTimeout(to);
+    const j=await r.json(),RK={motorway:9,motorway_link:8,trunk:8,primary:7,secondary:6,tertiary:5,unclassified:4,residential:3,service:1};
+    let best=null;
+    for(const w of j.elements||[]){const tg=w.tags||{},ms=String(tg.maxspeed||"").trim(),m=ms.match(/^(\d{1,3})\s*(mph|km\/h)?$/i);if(!m)continue;
+      let v=+m[1];if(!/mph/i.test(ms))v=Math.round(v*0.621371/5)*5;
+      const rk=RK[tg.highway]||2;if(!best||rk>best.rk)best={v:v,rk:rk,name:tg.name||tg.ref||""}}
+    if(best){SLM.auto=best.v;SLM.road=best.name;SLM.lkMsg=""}else{SLM.auto=null;SLM.road="";SLM.lkMsg="No posted limit is recorded for this road in OpenStreetMap. Using your own number if you set one."}
+  }catch(e){SLM.lkMsg="The limit lookup did not answer (no internet or the service is busy). Using your own number if you set one."}
+  slRefresh();
+}
+function slGps(on){
+  if(on){
+    if(!navigator.geolocation){SLM.note="This browser does not give the iPad's location.";SLM.on=false;return}
+    SLM.on=true;SLM.note="";
+    SLM.wid=navigator.geolocation.watchPosition(p=>{SLM.lat=p.coords.latitude;SLM.lon=p.coords.longitude;SLM.gps=p.coords.speed==null?null:p.coords.speed*2.23694;SLM.acc=p.coords.accuracy;SLM.note="";slLookup();slUi()},
+      e=>{SLM.note="Location is blocked or not available. In iPad Settings, allow location for your browser (Bluefy), then turn this on again.";slUi()},{enableHighAccuracy:true,maximumAge:2000,timeout:30000});
+  }else{
+    try{if(SLM.wid!=null)navigator.geolocation.clearWatch(SLM.wid)}catch(e){}
+    SLM.wid=null;SLM.on=false;SLM.gps=null;SLM.auto=null;SLM.road="";SLM.lkMsg="";slRefresh();
+  }
+}
+async function slWx(){
+  SLM.wxMsg="Getting the local weather…";slUi();
+  try{
+    if(SLM.lat==null){
+      if(!navigator.geolocation)throw new Error("no location");
+      await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(p=>{SLM.lat=p.coords.latitude;SLM.lon=p.coords.longitude;res()},rej,{timeout:20000}));
+    }
+    const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+SLM.lat.toFixed(4)+"&longitude="+SLM.lon.toFixed(4)+"&current=temperature_2m,surface_pressure&temperature_unit=fahrenheit");
+    const j=await r.json();if(!j.current)throw new Error("no data");
+    SLM.wx={f:j.current.temperature_2m,psi:j.current.surface_pressure*0.0145038,at:Date.now()};SLM.wxMsg="";
+  }catch(e){SLM.wxMsg="Could not get the weather. It needs internet and permission to use the iPad's location."}
+  slUi();
+}
+function slUi(){
+  const o=$("slOut");if(!o)return;
+  const L=[],eff=slEff(),tv=LIVE.spd;
+  L.push(["Truck speed",tv==null?"no reading":tv.toFixed(0)+" mph"]);
+  if(SLM.on)L.push(["GPS speed (iPad)",SLM.gps==null?(SLM.lat==null?"waiting for location…":"not moving / no GPS speed yet"):SLM.gps.toFixed(0)+" mph"]);
+  if(SLM.on&&SLM.gps!=null&&tv!=null&&SLM.gps>15){const d=tv-SLM.gps;L.push(["Truck vs GPS",(d>=0?"+":"")+d.toFixed(1)+" mph ("+(d/SLM.gps*100).toFixed(1)+"%) "+(Math.abs(d)<=1.5?"- speedometer matches GPS":d>0?"- truck reads faster than GPS (check tire size)":"- truck reads slower than GPS (check tire size)")]);}
+  L.push(["Speed limit in use",eff?eff+" mph"+((SLM.on&&SLM.auto)?" (posted"+(SLM.road?", "+SLM.road:"")+")":" (your number)"):"none set"]);
+  if(eff&&tv!=null)L.push(["Status",tv>eff+0.5?"OVER by "+(tv-eff).toFixed(0)+" mph":"under the limit"]);
+  const t=$("slOut");t.textContent="";
+  for(const [a,b] of L){const d=document.createElement("div");d.style.cssText="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #222a30;padding:6px 2px;font:600 14px system-ui;color:#dfe7ec";const x=document.createElement("span");x.textContent=a;const y=document.createElement("span");y.style.cssText="font-weight:800;text-align:right;color:"+(a==="Status"&&/OVER/.test(b)?"#ff6b5e":"#fff");y.textContent=b;d.appendChild(x);d.appendChild(y);t.appendChild(d)}
+  const msg=[SLM.note,SLM.lkMsg].filter(Boolean).join(" ");
+  const m=document.createElement("div");m.style.cssText="font:700 13px/1.45 system-ui;color:#ffb400;margin:6px 0";m.textContent=msg;if(msg)t.appendChild(m);
+  const w=document.createElement("div");w.style.cssText="margin-top:10px";
+  if(SLM.wxMsg){w.textContent=SLM.wxMsg;w.style.cssText+="font:700 13px system-ui;color:#ffb400"}
+  else if(SLM.wx){
+    const rows=[],at=LIVE.amb,bp=LIVE.baro;
+    rows.push(["Outside temp, truck",at==null?"no reading":at.toFixed(0)+" °F"]);rows.push(["Outside temp, weather service",SLM.wx.f.toFixed(0)+" °F"]);
+    if(at!=null){const d=at-SLM.wx.f;rows.push(["Difference",(d>=0?"+":"")+d.toFixed(0)+" °F "+(Math.abs(d)<=8?"- close":Math.abs(d)<=15?"- a little off (sun on the sensor or heat from the engine can do this)":"- far apart: heat-soaked or a bad sensor")])}
+    rows.push(["Barometer, truck",bp==null?"no reading":bp.toFixed(2)+" psi"]);rows.push(["Barometer, weather service",SLM.wx.psi.toFixed(2)+" psi"]);
+    if(bp!=null){const d=bp-SLM.wx.psi;rows.push(["Difference",(d>=0?"+":"")+d.toFixed(2)+" psi "+(Math.abs(d)<=0.4?"- close, the sensor looks fine":"- noticeably different: could be the sensor, or the weather service using a different height")])}
+    for(const [a,b] of rows){const d=document.createElement("div");d.style.cssText="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #222a30;padding:6px 2px;font:600 14px system-ui;color:#dfe7ec";const x=document.createElement("span");x.textContent=a;const y=document.createElement("span");y.style.cssText="font-weight:800;text-align:right;color:#fff";y.textContent=b;d.appendChild(x);d.appendChild(y);w.appendChild(d)}
+    const n=document.createElement("div");n.style.cssText="font:600 12px/1.45 system-ui;color:#9aa6af;margin-top:4px";n.textContent="Weather from Open-Meteo for your iPad's location, "+new Date(SLM.wx.at).toLocaleTimeString()+". It is a model of the area, not a sensor at your spot, so small differences are normal.";w.appendChild(n)}
+  t.appendChild(w);
+}
+function slMount(){
+  const c=$("slBox");if(!c)return;c.textContent="";
+  const n=document.createElement("p");n.className="note";n.textContent="Set a speed limit and the speed dial lights red above it (and says OVER). You can type your own number, or let the app look up the posted limit from the internet using the iPad's location. The lookup uses OpenStreetMap, which is volunteer data: it can be missing or old, so the signs on the road win. Nothing from your truck is sent anywhere; only your location goes to the free map and weather services. Needs internet on the iPad during the drive.";c.appendChild(n);
+  const r1=document.createElement("div");r1.className="row";r1.style.alignItems="center";
+  const lb=document.createElement("label");lb.htmlFor="slMan";lb.textContent="My speed limit (mph)";const inp=document.createElement("input");inp.id="slMan";inp.type="number";inp.inputMode="numeric";inp.min="5";inp.max="120";inp.placeholder="for example 55";inp.style.cssText="width:120px;font:700 17px system-ui;padding:8px";inp.value=SLM.man||"";
+  inp.onchange=()=>{const v=parseInt(inp.value,10);SLM.man=v>=5&&v<=120?v:null;try{localStorage.setItem(slKey(),JSON.stringify({man:SLM.man}))}catch(e){}slRefresh()};
+  r1.appendChild(lb);r1.appendChild(inp);c.appendChild(r1);
+  const r2=document.createElement("div");r2.className="row";r2.style.cssText="align-items:center;margin-top:6px";
+  const cb=document.createElement("input");cb.type="checkbox";cb.id="slGps";cb.onchange=()=>slGps(cb.checked);const l2=document.createElement("label");l2.htmlFor="slGps";l2.style.cssText="font:700 15px system-ui;margin-left:6px";l2.textContent="Use the iPad's location: GPS speed and the posted limit";r2.appendChild(cb);r2.appendChild(l2);c.appendChild(r2);
+  const r3=document.createElement("div");r3.className="row";const b=document.createElement("button");b.type="button";b.textContent="Compare with local weather (outside temperature and barometer)";b.style.cssText="width:100%;padding:12px;font:800 15px system-ui;border-radius:12px";b.onclick=slWx;r3.appendChild(b);c.appendChild(r3);
+  const o=document.createElement("div");o.id="slOut";o.style.marginTop="8px";c.appendChild(o);slUi();
+}
+slLoad();slMount();
+try{profile.addEventListener("change",()=>{slLoad();const i=$("slMan");if(i)i.value=SLM.man||"";slRefresh()})}catch(e){}
+setInterval(()=>{if($("slOut")&&!$("tabSvc").classList.contains("hide"))slUi()},1000);
 
 // ---- Tire size and true speed ----
 var tzCfg={f:"",n:""},tzK=1;
