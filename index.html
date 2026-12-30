@@ -445,7 +445,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 </style>
 <style id="dbCss">
 #tabLive .cluster{padding:14px;border-radius:54px 54px 34px 34px;border:1px solid #3b4a55;background:linear-gradient(180deg,#2a3239 0%,#12171b 9%,#0a0d10 60%,#181e23 100%);box-shadow:inset 0 2px 1px rgba(255,255,255,.22),0 18px 40px rgba(0,0,0,.7)}
-#dbDash{border-radius:42px 42px 24px 24px;padding:14px 20px 12px;background:radial-gradient(120% 70% at 50% 30%,#0f2a3b 0%,#071019 58%,#03070b 100%);box-shadow:inset 0 0 0 2px #05080b,inset 0 0 60px rgba(0,0,0,.7);font-family:system-ui,-apple-system,sans-serif;color:#fff;font-variant-numeric:tabular-nums;overflow:hidden}
+#dbDash{border-radius:42px 42px 24px 24px;padding:10px 18px 8px;background:radial-gradient(120% 70% at 50% 30%,#0f2a3b 0%,#071019 58%,#03070b 100%);box-shadow:inset 0 0 0 2px #05080b,inset 0 0 60px rgba(0,0,0,.7);font-family:system-ui,-apple-system,sans-serif;color:#fff;font-variant-numeric:tabular-nums;overflow:hidden}
 #dbTop{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}#dbTop .lamps{margin:0;gap:4px 6px}#dbTop .fan{margin:0}
 #dbTop .lamp{font:700 13px system-ui;letter-spacing:.04em;border:0;background:none;padding:4px 9px;color:#6f8b9b}
 #dbTop .lamp.on{color:#ff5a4d;background:none}#dbTop .lamp.am.on{color:#ffc247}#dbTop .lamp.gr.on{color:#3ddc84}
@@ -453,28 +453,29 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 .dbd svg{display:block;width:100%;height:auto;font-family:system-ui,-apple-system,sans-serif}
 #dbExh{display:flex;gap:14px;min-width:0;padding:4px 2px}.dbbk{flex:1;min-width:0}.dbbk+.dbbk{border-left:1px solid #1d4153;padding-left:14px}
 .dbbh{font-weight:800;font-size:15px;letter-spacing:.1em;text-align:center;color:#dff1fb;padding-bottom:2px}
-.dbx{padding:5px 0}.dbxl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-weight:600;font-size:13px;color:#a9c4d4}.dbxl b{font-weight:800}
-.dbxn{font-weight:700;font-size:32px;line-height:1.08;letter-spacing:-.01em}.dbxn small,.dban small,.dbsn small{font-size:14px;font-weight:600;letter-spacing:0;color:#a9c4d4;margin-left:4px}
-.dbxs{font-weight:600;font-size:13px;color:#8fb0c4;margin-top:3px}.dbtr{display:block;width:100%;margin-top:2px}
-#dbAux{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;border-top:1px solid #1d4153;padding:12px 2px}
+.dbx{padding:4px 0}.dbxl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-weight:600;font-size:13px;color:#a9c4d4}.dbxl b{font-weight:800}
+.dbxn{font-weight:700;white-space:nowrap;font-size:30px;line-height:1.08;letter-spacing:-.01em}.dbxn small,.dban small,.dbsn small{font-size:14px;font-weight:600;letter-spacing:0;color:#a9c4d4;margin-left:4px}
+.dbxs{font-weight:600;font-size:12px;line-height:1.2;color:#8fb0c4;text-align:right;padding-bottom:3px}.dbtr{display:block;width:100%;margin-top:2px}
+#dbAux{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;border-top:1px solid #1d4153;padding:8px 2px}
 .dbal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px;font-weight:600;font-size:13px;color:#a9c4d4}.dbal b{font-weight:800}.dban{font-weight:700;font-size:32px;line-height:1.12}
 .dbseg{display:flex;gap:2px;margin-top:4px}.dbseg i{flex:1;height:10px;transform:skewX(-14deg);border-radius:1px}
 #dbTop .fanic:not(.on){display:none}#dbSw{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px}#dbSw .lamps{margin:0}#dbSw .lamps:empty{display:none}#dbSw .lamp{font:700 13px system-ui}
-#dbStrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid #1d4153;padding:10px 0 4px;gap:10px 0}.dbs{min-width:0;padding:0 10px}@media(min-width:941px){#dbStrip{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}}
-#dbTrim{border-top:1px solid #1d4153;margin-top:6px;padding:4px 8px 0}#dbTrim:empty{display:none}
-.dbt{display:grid;grid-template-columns:122px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0}.dbtn b{font-weight:800;font-size:13px}
-.dbtg svg{display:block;width:100%;height:84px;background:#06121a;border:1px solid #1d4153;box-sizing:border-box}.dbtx{display:flex;justify-content:space-between;font-weight:600;font-size:12px;color:#8fb0c4;margin-top:2px}
-.dbty{display:flex;flex-direction:column;justify-content:space-between;height:84px;margin-bottom:17px;font-weight:600;font-size:12px;color:#8fb0c4;line-height:1}
+#dbStrip{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));border-top:1px solid #1d4153;padding:8px 0 2px;gap:6px 0}.dbs{min-width:0;padding:0 8px;grid-column:span 2}
+.dbtg{display:flex;align-items:center;gap:10px}.dbtg svg{flex:1;min-width:0;height:44px;background:#06121a;border:1px solid #1d4153;box-sizing:border-box}.dbt .dbsn{min-width:82px}
+.dbxr{display:flex;align-items:flex-end;justify-content:space-between;gap:6px}
+#dbFs{font:700 13px system-ui;padding:6px 14px;min-height:36px;border-radius:18px;background:#0f2a3b;border:1px solid #2f5a70;color:#dff1fb}
+body.dbfs{overflow:hidden}body.dbfs #tabLive .cluster{position:fixed;left:0;top:0;z-index:900;margin:0;transform-origin:0 0;max-width:none;box-sizing:border-box}body.dbfs::before{content:"";position:fixed;inset:0;background:#05080b;z-index:899}body.dbfs .tabs{display:none}
 .dbsl{font-weight:600;font-size:12px;color:#a9c4d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbsn{font-weight:700;font-size:23px;line-height:1.2;white-space:nowrap}
 #dbMsg .mc{background:none;border-left:0;border-top:1px solid #1d4153;border-radius:0;margin:6px 0 0;padding:9px 4px 2px;font-size:15px;text-align:center}#dbMsg .mc.a{color:#ffc247}#dbMsg .mc.r{color:#ff8a7f}
+@media(min-width:941px){.dbxn{font-size:25px}.dbxn small{font-size:12px;margin-left:2px}}
 @media(max-width:940px){#dbMain{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#dbExh{grid-column:1/-1;order:3;border-top:1px solid #1d4153;padding:10px 8px}}
-@media(max-width:560px){#tabLive .cluster{padding:7px;border-radius:30px 30px 20px 20px}#dbDash{padding:10px 10px 8px;border-radius:24px 24px 14px 14px}#dbMain{gap:0}#dbExh{gap:12px;padding:8px 2px}.dbbk+.dbbk{padding-left:12px}#dbAux{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 20px}#dbStrip{grid-template-columns:repeat(3,minmax(0,1fr))}.dbs{padding:0 5px}#dbTrim{padding:4px 2px 0}.dbt{grid-template-columns:minmax(0,1fr) auto}.dbtn{grid-column:1/-1;display:flex;align-items:baseline;gap:10px}.dbsn{font-size:20px}#dbTop .lamp{font-size:12px;padding:3px 6px}.dbd svg text{stroke-width:0}}
+@media(max-width:560px){#tabLive .cluster{padding:7px;border-radius:30px 30px 20px 20px}#dbDash{padding:10px 10px 8px;border-radius:24px 24px 14px 14px}#dbMain{gap:0}#dbExh{gap:12px;padding:8px 2px}.dbbk+.dbbk{padding-left:12px}#dbAux{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 20px}.dbs{padding:0 5px}.dbsn{font-size:20px}#dbTop .lamp{font-size:12px;padding:3px 6px}.dbd svg text{stroke-width:0}}
 </style>
 </head>
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 251</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 252</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -948,7 +949,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 251. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 252. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -999,7 +1000,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 251.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 252.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -8965,9 +8966,8 @@ function dbExh(){
     h+='<div class="dbbk"><div class="dbbh">BANK '+(bk+1)+'</div>';
     XG.slice(bk*2,bk*2+2).forEach(([n,eg,ct,o2,lm],i)=>{
       const tid=have(eg)?eg:have(ct)?ct:null,sid=have(lm)?lm:have(o2)?o2:null,wd=sid&&sid===lm,tv=cur(tid),sv=cur(sid),w=sv==null?["",""]:xgWord(sid,!i,wd),tc=tv>=1400?"#ff5a4d":tv>=1200?"#ffc247":DB_OR;
-      h+='<div class="dbx"><div class="dbxl">'+(i?"REAR":"FRONT")+' O2<b style="color:'+w[1]+'">'+w[0]+'</b></div><div class="dbxn" style="color:'+(sv==null?"#5d7988":DB_CY)+'">'+(sv==null?"--":sv.toFixed(2))+'<small>'+(wd?"λ":"V")+'</small></div>'+dbLine(xgB[sid],wd?.7:0,wd?1.3:1,DB_CY,38,"o"+bk+i);
-      if(tid){const mx=Math.max(0,...(xgB[tid]||[]).map(p=>p[1]||0));h+='<div class="dbxl">'+(tid===eg?"EXHAUST TEMP":"CONVERTER TEMP")+'</div><div class="dbxn" style="color:'+(tv==null?"#5d7988":tc)+'">'+(tv==null?"--":Math.round(tv))+'<small>°F</small></div>'+dbLine(xgB[tid],0,mx>1150?1800:1200,tc,30,"t"+bk+i)}
-      else h+='<div class="dbxs">Temp: '+(late?"not sent":running?"checking…":"--")+'</div>';
+      h+='<div class="dbx"><div class="dbxl"><span>'+(i?"REAR":"FRONT")+' O2</span><b style="color:'+w[1]+'">'+w[0]+'</b></div><div class="dbxr"><div class="dbxn" style="color:'+(sv==null?"#5d7988":DB_CY)+'">'+(sv==null?"--":sv.toFixed(2))+'<small>'+(wd?"λ":"V")+'</small></div>'+(tid?'<div class="dbxn" style="color:'+(tv==null?"#5d7988":tc)+'">'+(tv==null?"--":Math.round(tv))+'<small>°F</small></div>':'<div class="dbxs">Temp<br>'+(late?"not sent":running?"checking":"--")+'</div>')+'</div>'+dbLine(xgB[sid],wd?.7:0,wd?1.3:1,DB_CY,tid?28:40,"o"+bk+i);
+      if(tid){const mx=Math.max(0,...(xgB[tid]||[]).map(p=>p[1]||0));h+=dbLine(xgB[tid],0,mx>1150?1800:1200,tc,26,"t"+bk+i)}
       h+='</div>';
     });
     h+='</div>';
@@ -8982,7 +8982,7 @@ function dbAux(){
   dbSet("dbAux",h);
 }
 function dbStrip(){
-  let h="";const now=Date.now();
+  const ww=$("dbStrip").clientWidth,cols=ww>=860?8:ww>=560?6:3;let h="",cnt=0;const now=Date.now();
   for(const g of GAUGES){
     const id=g[0];if(DB_SKIP.has(id)||!$("rg-"+id))continue;const n=dbInfo(g),b=dbB[id]=dbB[id]||[];
     if(running&&(!b.length||now-b[b.length-1][0]>=450))b.push([now,n.v]);while(b.length&&b[0][0]<now-60000)b.shift();
@@ -8990,29 +8990,30 @@ function dbStrip(){
     let lo=g[3],hi=g[4];const vs=b.filter(p=>p[1]!=null).map(p=>p[1]);
     if(vs.length&&!/^[sl]tft$/.test(id)){const mx=Math.max(...vs),mn=Math.min(...vs),m=Math.max((hi-lo)*.2,(mx-mn)*1.25);lo=(mx+mn-m)/2;hi=lo+m}
     const bad=n.v!=null&&n.w&&n.w!=="NORMAL";
-    h+='<div class="dbs"><div class="dbsl">'+dbEsc(g[1]).toUpperCase()+'</div><div class="dbsn" style="color:'+(n.v==null?"#5d7988":bad?n.wc:"#fff")+'">'+n.txt+'<small>'+dbEsc(g[2])+'</small></div>'+dbLine(b,lo,hi,bad?n.wc:DB_CY,20,"s"+id)+'</div>';
+    cnt++;h+='<div class="dbs"><div class="dbsl">'+dbEsc(g[1]).toUpperCase()+'</div><div class="dbsn" style="color:'+(n.v==null?"#5d7988":bad?n.wc:"#fff")+'">'+n.txt+'<small>'+dbEsc(g[2])+'</small></div>'+dbLine(b,lo,hi,bad?n.wc:DB_CY,20,"s"+id)+'</div>';
   }
-  dbSet("dbStrip",h);
+  $("dbStrip").style.gridTemplateColumns="repeat("+cols*2+",minmax(0,1fr))";dbSet("dbStrip",h+dbTrimCells(cnt,cols));
 }
-// Fuel trims: full-width graphs at the bottom, zero line in the middle, normal range shaded.
-function dbTrim(){
-  let h="";const now=Date.now(),W=1000,H=84,Y=v=>H/2-Math.max(-25,Math.min(25,v))/25*(H/2-3);
-  for(const id of ["stft","ltft"]){
-    const g=GAUGES.find(x=>x[0]===id);if(!g)continue;const n=dbInfo(g),b=dbB[id]=dbB[id]||[];
+// Fuel trims: fill the space right of the last small reading. Zero line in the middle, normal range shaded.
+function dbTrimCells(k,cols){
+  const T=["stft","ltft"].map(id=>GAUGES.find(x=>x[0]===id)).filter(g=>g&&!dbInfo(g).na);if(!T.length)return"";
+  let free=cols-k%cols;if(free<(cols>3?3:3))free=cols;
+  const now=Date.now(),W=1000,H=60,Y=v=>H/2-Math.max(-25,Math.min(25,v))/25*(H/2-3),brk=free===cols&&k%cols;let h=brk?'<div style="grid-column:span '+(cols-k%cols)*2+'"></div>':"";
+  for(const g of T){
+    const id=g[0],n=dbInfo(g),b=dbB[id]=dbB[id]||[];
     if(running&&(!b.length||now-b[b.length-1][0]>=450))b.push([now,n.v]);while(b.length&&b[0][0]<now-60000)b.shift();
-    if(n.na)continue;
     const bad=n.v!=null&&n.w!=="NORMAL",c=bad?n.wc:DB_CY,r=n.r||[-10,10],w=n.v==null?"":n.w==="LOW"?"CUTTING FUEL":n.w==="HIGH"?"ADDING FUEL":"NORMAL";
-    let q=[],p="";const fl=()=>{if(q.length>1){const t=q.join(" ");p+='<polygon points="'+q[0].split(",")[0]+","+H/2+" "+t+" "+q[q.length-1].split(",")[0]+","+H/2+'" fill="'+c+'" fill-opacity=".2"/><polyline points="'+t+'" fill="none" stroke="'+c+'" stroke-width="2.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'}q=[]};
+    let q=[],p="";const fl=()=>{if(q.length>1){const t=q.join(" ");p+='<polygon points="'+q[0].split(",")[0]+","+H/2+" "+t+" "+q[q.length-1].split(",")[0]+","+H/2+'" fill="'+c+'" fill-opacity=".2"/><polyline points="'+t+'" fill="none" stroke="'+c+'" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'}q=[]};
     for(const [t,v] of b){if(v==null){fl();continue}q.push((W-(now-t)/60000*W).toFixed(1)+","+Y(v).toFixed(1))}fl();
-    h+='<div class="dbt"><div class="dbtn"><div class="dbsl">'+(id==="stft"?"SHORT TRIM":"LONG TRIM")+'</div><div class="dban" style="color:'+(n.v==null?"#5d7988":bad?c:"#fff")+'">'+n.txt+'<small>%</small></div><b style="color:'+n.wc+'">'+w+'</b></div><div class="dbtg"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+(id==="stft"?"Short":"Long")+' fuel trim, last 60 seconds"><rect x="0" width="'+W+'" y="'+Y(r[1])+'" height="'+(Y(r[0])-Y(r[1]))+'" fill="#3ddc84" fill-opacity=".1"/><line x1="0" x2="'+W+'" y1="'+H/2+'" y2="'+H/2+'" stroke="#4d7285" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>'+p+'</svg><div class="dbtx"><span>60 s ago</span><span>30 s</span><span>now</span></div></div><div class="dbty"><span>+25</span><span>0</span><span>-25</span></div></div>';
+    h+='<div class="dbs dbt" style="grid-column:span '+(cols<=3?cols*2:free*2/T.length)+'"><div class="dbal"><span>'+(id==="stft"?"SHORT TRIM":"LONG TRIM")+'</span><b style="color:'+n.wc+'">'+w+'</b></div><div class="dbtg"><div class="dbsn" style="color:'+(n.v==null?"#5d7988":bad?c:"#fff")+'">'+n.txt+'<small>%</small></div><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+(id==="stft"?"Short":"Long")+' fuel trim, last 60 seconds"><rect x="0" width="'+W+'" y="'+Y(r[1])+'" height="'+(Y(r[0])-Y(r[1]))+'" fill="#3ddc84" fill-opacity=".12"/><line x1="0" x2="'+W+'" y1="'+H/2+'" y2="'+H/2+'" stroke="#4d7285" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>'+p+'</svg></div></div>';
   }
-  dbSet("dbTrim",h);
+  return h;
 }
-function dbDraw(){for(const f of [()=>dbDial("rpm"),()=>dbDial("spd"),dbExh,dbAux,dbStrip,dbTrim])try{f()}catch(e){}}
+function dbDraw(){for(const f of [()=>dbDial("rpm"),()=>dbDial("spd"),dbExh,dbAux,dbStrip])try{f()}catch(e){}}
 (function(){
   const c=document.querySelector("#tabLive .cluster");if(!c)return;
   const d=document.createElement("div");d.id="dbDash";
-  d.innerHTML='<div id="dbTop"></div><div id="dbMain"><div class="dbd" id="db-rpm"></div><div id="dbExh"></div><div class="dbd" id="db-spd"></div></div><div id="dbAux"></div><div id="dbStrip"></div><div id="dbSw"></div><div id="dbTrim"></div><div id="dbMsg"></div>';
+  d.innerHTML='<div id="dbTop"></div><div id="dbMain"><div class="dbd" id="db-rpm"></div><div id="dbExh"></div><div class="dbd" id="db-spd"></div></div><div id="dbAux"></div><div id="dbStrip"></div><div id="dbSw"></div><div id="dbMsg"></div>';
   // The old dials stay on the page, hidden, because other tests read them.
   const old=document.createElement("div");old.id="dbOld";old.hidden=true;old.style.display="none";
   const lamps=c.querySelector(".lamps"),coach=$("mcLive"),fan=$("fanLamp"),note=c.lastElementChild;
@@ -9020,6 +9021,15 @@ function dbDraw(){for(const f of [()=>dbDial("rpm"),()=>dbDial("spd"),dbExh,dbAu
   c.insertBefore(d,c.firstChild);c.appendChild(old);if(note&&note.className==="note"){note.textContent="Want more readings on the dash, such as transmission temperature? Add them under Service, My sensors. Readings this vehicle does not send are left off.";c.after(note)}
   for(const k of SYSKEYS){const e=$("sw-g-"+k);if(e)$("dbSw").appendChild(e)}
   $("dbTop").appendChild(lamps);if(fan)$("dbTop").appendChild(fan);if(coach)$("dbMsg").appendChild(coach);
+  const fb=document.createElement("button");fb.type="button";fb.id="dbFs";fb.textContent="Full screen";$("dbTop").appendChild(fb);
+  // Full screen: the dash alone, scaled so all of it fits whatever screen it is on.
+  const fit=()=>{const on=document.body.classList.contains("dbfs");c.style.width="";c.style.transform="";c.style.height="";c.style.overflowY="";if(!on)return;
+    if(window.innerWidth<600){c.style.width="100%";c.style.height="100%";c.style.overflowY="auto";return}
+    const vw=window.innerWidth,vh=window.innerHeight;let k=1;for(let i=0;i<14;i++){c.style.width=vw/k+"px";const h=c.offsetHeight;if(h*k<=vh+1)break;k*=Math.max(.9,Math.min(.985,vh/(h*k)))}
+    c.style.transform="translate("+Math.max(0,(vw-c.offsetWidth*k)/2)+"px,"+Math.max(0,(vh-c.offsetHeight*k)/2)+"px) scale("+k+")"};
+  let lastH=0;fb.onclick=()=>{const on=document.body.classList.toggle("dbfs");fb.textContent=on?"Exit":"Full screen";fit();dbDraw();fit();lastH=c.offsetHeight};
+  window.addEventListener("resize",()=>{dbDraw();fit()});
+  setInterval(()=>{if(document.body.classList.contains("dbfs")&&Math.abs(c.offsetHeight-lastH)>3){fit();lastH=c.offsetHeight}},1000);
   dbDraw();setInterval(()=>{if(xgLive())dbDraw()},250);
   profile.addEventListener("change",()=>{dbB={};dbKeys={};dbDraw()});
 })();
