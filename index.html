@@ -447,7 +447,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 244</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 246</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -491,7 +491,8 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <div class="row3"><div class="col" id="cl-l"></div><div class="col mid" id="cl-m"></div><div class="col" id="cl-r"></div></div>
 <div class="strip" id="cl-s"></div>
 <h2 class="ch">Exhaust · bank 1 and bank 2</h2>
-<div class="strip" id="cl-x"></div>
+<div class="strip" id="cl-x" style="display:none"></div>
+<div id="xgBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin:8px 0"></div>
 <h2 class="ch">Oxygen sensors · normal range under each</h2>
 <div class="strip" id="cl-o2"></div>
 <h2 class="ch">Throttle and pedal</h2>
@@ -868,6 +869,8 @@ const PIDS=[
  ["78","egt1a",d=>{const f=c=>c*9/5+32;if(d.length>=5&&(d[0]&2))show("egt1b",f((d[3]*256+d[4])/10-40),0);return (d[0]&1)?f((d[1]*256+d[2])/10-40):null},0],
  ["79","egt2a",d=>{const f=c=>c*9/5+32;if(d.length>=5&&(d[0]&2))show("egt2b",f((d[3]*256+d[4])/10-40),0);return (d[0]&1)?f((d[1]*256+d[2])/10-40):null},0],
  ["14","o2a",d=>d[0]/200,2],["15","o2b",d=>d[0]/200,2],["18","o2c",d=>d[0]/200,2],["19","o2d",d=>d[0]/200,2],
+ ["3C","ct1a",d=>d.length>1?f((d[0]*256+d[1])/10-40):null,0],["3D","ct2a",d=>d.length>1?f((d[0]*256+d[1])/10-40):null,0],["3E","ct1b",d=>d.length>1?f((d[0]*256+d[1])/10-40):null,0],["3F","ct2b",d=>d.length>1?f((d[0]*256+d[1])/10-40):null,0],
+ ["34","lm1",d=>d.length>1?(d[0]*256+d[1])/32768:null,3],["38","lm2",d=>d.length>1?(d[0]*256+d[1])/32768:null,3],
  ["49","ped",d=>d[0]*100/255,0],["4A","pedE",d=>d[0]*100/255,0],["5A","pedR",d=>d[0]*100/255,0],["45","trel",d=>d[0]*100/255,0],["4C","tcmd",d=>d[0]*100/255,0],["47","tpsb",d=>d[0]*100/255,0],
  ["5C","oilt",d=>(d[0]-40)*9/5+32,0],
  ["0B","map",d=>d[0]*0.145038,1],["33","baro",d=>d[0]*0.145038,1],
@@ -880,10 +883,10 @@ const PIDS=[
 ];
 const unsupported=new Set(),got={},MULTI=new Set(["frail"]);
 let cyc=0;
-const SLOW=new Set(["33","70","71","74","05","0F","42","46","06","07","2F","5E","01","78","79","14","15","18","19","4C","47","5C","4A","5A","45"]);
+const SLOW=new Set(["3C","3D","3E","3F","33","70","71","74","05","0F","42","46","06","07","2F","5E","01","78","79","14","15","18","19","4C","47","5C","4A","5A","45"]);
 function show(id,val,dp,bar,max){
   if(val==null&&MULTI.has(id)&&got[id])return;
-  LIVE[id]=val;
+  LIVE[id]=val;xgRec(id,val);
   if(val!=null){got[id]=1;const r0=$("rg-"+id);if(r0&&r0.classList.contains("na")){r0.classList.remove("na");has[id]=true}}
   setGauge(id,val);if(!$(id))return;
   const el=$(id),u=el.querySelector(".u").outerHTML;
@@ -905,7 +908,7 @@ async function loop(){
     for(const [pid,id,fn,dp,bar,max] of PIDS){
       if(!running)return;
       while(paused&&running)await new Promise(r=>setTimeout(r,150));
-      if(unsupported.has(pid)||(SLOW.has(pid)&&cyc%4!==1&&!((fgOn||recOn||(xtS&&xtS.run&&xtS.id==="fuel"))&&/^(06|07|14|15|18|19|2F)$/.test(pid)))){continue}
+      if(unsupported.has(pid)||(SLOW.has(pid)&&cyc%4!==1&&!((fgOn||recOn||(xtS&&xtS.run&&xtS.id==="fuel"))&&/^(06|07|14|15|18|19|2F)$/.test(pid))&&!(xgLive()&&/^(14|15|18|19)$/.test(pid)))){continue}
       sentN++;try{
         const r=await send("01"+pid,2500),d=parse(r,pid);
         if(!d){if(/NO DATA|UNABLE|ERROR|\?/.test(r)&&!got[id]){unsupported.add(pid);naFor(pid)}show(id,null,dp,bar,max)}
@@ -918,7 +921,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 244. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 246. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -969,7 +972,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 244.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 246.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -8816,11 +8819,56 @@ function mfBuild(root){if(!root)return;root.innerHTML="";const H={t:{}};mfS.H=H;
 }
 try{mfBuild($("mfBox"))}catch(e){}
 if(typeof profile!=="undefined"&&profile.addEventListener)profile.addEventListener("change",()=>{try{mfBuild($("mfBox"))}catch(e){}try{mnBuild()}catch(e){}});
+// ---- Exhaust bank 1 / bank 2: digital graphs in place of the round dials. Real readings only. ----
+var xgB={},xgT0=0;
+const XG_WIN=60,XG=[["Bank 1 · sensor 1 (front)","egt1a","ct1a","o2a","lm1"],["Bank 1 · sensor 2 (rear)","egt1b","ct1b","o2b",null],["Bank 2 · sensor 1 (front)","egt2a","ct2a","o2c","lm2"],["Bank 2 · sensor 2 (rear)","egt2b","ct2b","o2d",null]];
+const XG_IDS=new Set(XG.flatMap(x=>x.slice(1)).filter(Boolean));
+function xgRec(id,v){
+  if(!XG_IDS.has(id))return;const t=Date.now(),b=xgB[id]=xgB[id]||[];b.push([t,v==null||!isFinite(v)?null:v]);
+  while(b.length&&b[0][0]<t-70000)b.shift();
+}
+function xgLive(){const t=$("tabLive");return !!t&&!t.classList.contains("hide")}
+function xgPlot(id,lo,hi,tk,col,lab){
+  const W=420,H=150,L=44,R=8,T=8,B=20,pw=W-L-R,ph=H-T-B,now=Date.now(),Y=v=>T+ph-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*ph;
+  let h='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+lab+', last 60 seconds" style="width:100%;height:auto;display:block">';
+  for(const v of tk)h+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#26313a"/><text x="'+(L-5)+'" y="'+(Y(v)+4)+'" text-anchor="end" fill="#9aa6af" font-size="12" font-weight="700">'+v+'</text>';
+  for(const [f,a] of [[0,"end"],[.5,"middle"],[1,"start"]])h+='<text x="'+(L+pw*(1-f))+'" y="'+(H-5)+'" text-anchor="'+a+'" fill="#9aa6af" font-size="12" font-weight="700">'+(f?XG_WIN*f+" s ago":"now")+'</text>';
+  let g=[],last=0;const fl=()=>{if(g.length>1)h+='<polyline points="'+g.join(" ")+'" fill="none" stroke="'+col+'" stroke-width="2.6" stroke-linejoin="round"/>';g=[]};
+  for(const [t,v] of xgB[id]||[]){if(t<now-XG_WIN*1000)continue;if(v==null||(last&&t-last>15000)){fl();last=0}if(v==null)continue;last=t;g.push((L+pw-(now-t)/(XG_WIN*1000)*pw).toFixed(1)+","+Y(v).toFixed(1))}
+  fl();return h+'</svg>';
+}
+function xgDraw(){
+  const box=$("xgBox");if(!box)return;
+  const on=running;if(on&&!xgT0)xgT0=Date.now();if(!on)xgT0=0;
+  const late=on&&Date.now()-xgT0>20000,have=id=>!!(id&&got[id]),cur=id=>on&&id&&LIVE[id]!=null?LIVE[id]:null;
+  const num=(v,d,u,c)=>'<span style="font:800 44px/1.15 ui-monospace,Menlo,monospace;color:'+(v==null?"#6c7780":c)+'">'+(v==null?"—":v.toFixed(d))+'</span><span style="font:700 16px system-ui;color:#9aa6af"> '+u+'</span>';
+  const lab=t=>'<div style="font:700 13px system-ui;color:#9aa6af;margin-top:4px">'+t+'</div>';
+  const any2=XG.slice(2).some(x=>x.slice(1).some(have));
+  let h="";
+  XG.forEach(([n,eg,ct,o2,lm],i)=>{
+    if(late&&i>1&&!any2)return;
+    const tid=have(eg)?eg:have(ct)?ct:null,sid=have(lm)?lm:have(o2)?o2:null;let b="";
+    if(tid){
+      const v=cur(tid),mx=Math.max(0,...(xgB[tid]||[]).map(p=>p[1]||0)),hi=mx>1150?1800:1200,c=v>=1400?"#ff5a4d":v>=1200?"#ffc400":"#ff8c00";
+      b+=lab(tid===eg?"Exhaust temp":"Converter temp (from the truck's computer)")+num(v,0,"°F",c)+xgPlot(tid,0,hi,hi===1800?[0,600,1200,1800]:[0,400,800,1200],"#ff8c00",n+" temperature");
+    }else b+=lab("Temp")+'<div style="font:700 16px/1.4 system-ui;color:#c4cfd6">'+(late?"This vehicle doesn't send it":on?"Checking…":"Not connected")+'</div>';
+    if(sid){
+      const v=cur(sid),w=sid===lm;
+      b+=lab(w?"Oxygen sensor (lambda, 1.00 is target)":"Oxygen sensor")+num(v,2,w?"λ":"V","#ffd800")+(w?xgPlot(sid,.7,1.3,[.7,.85,1,1.15,1.3],"#ffd800",n+" lambda"):xgPlot(sid,0,1,[0,.25,.5,.75,1],"#ffd800",n+" volts"));
+    }else if(!tid)b+=late?'<div style="font:600 14px system-ui;color:#9aa6af;margin-top:4px">No oxygen sensor reading either</div>':xgPlot("none",0,1200,[0,400,800,1200],"#ff8c00",n);
+    h+='<div style="background:#0f1418;border:1px solid #2b333a;border-radius:12px;padding:10px;min-width:0"><div style="font:800 16px system-ui;color:#e8eef2">'+n+'</div>'+b+'</div>';
+  });
+  box.innerHTML=h;
+}
+xgDraw();setInterval(()=>{if(xgLive())xgDraw()},500);
+profile.addEventListener("change",()=>{xgB={};xgDraw()});
+
 // ---- Find menu: every tool grouped by purpose, with search ----
 const MN_TAB={L:"tabLive",S:"tabSvc",E:"tabEco",C:"tabCan",T:"tabTst",M:"tabMnu"};
 const MN_GROUPS=[
  ["Watch (live)","What is happening right now",[
   ["Live gauges","RPM, speed, temperatures, boost and your custom gauges","L",null,"gauges dashboard rpm speed temp vehicle speed mph"],
+  ["Exhaust graphs","Bank 1 and bank 2: temperature if the vehicle sends it, and the oxygen sensors","L","Exhaust · bank 1 and bank 2","exhaust temp temperature egt bank o2 oxygen sensor graph converter"],
   ["Trouble codes","Read and clear check-engine codes","L","Trouble codes","dtc codes check engine mil clear"],
   ["Normal ranges","What is normal for this truck, to compare against","S","Normal ranges (per truck)","range limits normal"],
   ["Alerts (towing and driving)","Warnings while you tow or drive","S","Alerts (towing and driving)","alert warning tow trailer speed over speed"]]],
