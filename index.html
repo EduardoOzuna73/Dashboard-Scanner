@@ -446,7 +446,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 239</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 240</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -482,7 +482,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <div class="tabs" role="tablist"><button role="tab" id="tabM" aria-selected="false">☰ Find</button><button role="tab" id="tabL" aria-selected="true">Live data</button><button role="tab" id="tabS" aria-selected="false">Service</button><button role="tab" id="tabE" aria-selected="false">Economy</button><button role="tab" id="tabC" aria-selected="false">CANbus</button><button role="tab" id="tabT" aria-selected="false">Tests</button></div>
 <div id="tabMnu" class="hide"></div>
 <div id="tabLive">
-<div class="row"><button class="p goTest">Run component self-test</button><button id="dashStyle" type="button" aria-pressed="true">Dials: needle</button></div>
+<div class="row"><button class="p goTest">Run component self-test</button></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><radialGradient id="gDisc" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#17304a"/><stop offset=".55" stop-color="#0a1522"/><stop offset="1" stop-color="#04080d"/></radialGradient><linearGradient id="gRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe0ec"/><stop offset=".45" stop-color="#3d5062"/><stop offset="1" stop-color="#a9bccb"/></linearGradient></defs></svg>
 <div class="cluster">
 <div class="lamps"><span class="lamp am" id="lp-mil">CHECK ENGINE</span><span class="lamp" id="lp-bat">BATTERY</span><span class="lamp" id="lp-ect">COOLANT HOT</span><span class="lamp am" id="lp-fuel">LOW FUEL</span><span class="lamp gr" id="lp-link">LINK</span></div>
@@ -915,7 +915,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 239. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 240. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -966,7 +966,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 239.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 240.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -1892,37 +1892,15 @@ function anDraw(id){
     const old=$("an-"+id);if(old)old.remove();
     const A=document.createElementNS(NSVG,"g");A.setAttribute("id","an-"+id);A.setAttribute("class","an");
     const E=(t,at,tx)=>{const e=document.createElementNS(NSVG,t);for(const k in at)e.setAttribute(k,at[k]);if(tx!=null)e.textContent=tx;A.appendChild(e);return e};
-    const zs=zonesFor(id);
-    const HUD=anHud();
-    if(HUD){
-      E("circle",{cx:100,cy:100,r:97,fill:"#060a10",stroke:"#16212c","stroke-width":1.5});
-      E("circle",{cx:100,cy:100,r:50,fill:"none",stroke:"#16212c","stroke-width":1});
-    }else{
-    E("circle",{cx:100,cy:100,r:97,fill:"url(#gDisc)",stroke:"url(#gRim)","stroke-width":3});E("circle",{cx:100,cy:100,r:92,fill:"none",stroke:"#03060a","stroke-width":1});E("path",{d:anArc(84,135,405),fill:"none",stroke:"#14212c","stroke-width":10,"stroke-linecap":"round"});
-    if(zs.length)zs.forEach(([a,b,k])=>{const lo=Math.max(a,mn),hi=Math.min(b,mx);if(hi>lo)E("path",{d:anArc(84,ang(lo),ang(hi)),fill:"none",stroke:COL[k],"stroke-width":9,opacity:.3})});
-    else E("path",{d:anArc(84,135,405),fill:"none",stroke:NEON[id]||"#ffb000","stroke-width":9,opacity:.2});
-    }
+    E("circle",{cx:100,cy:100,r:97,fill:"#060a10",stroke:"#16212c","stroke-width":1.5});
+    E("circle",{cx:100,cy:100,r:50,fill:"none",stroke:"#16212c","stroke-width":1});
     let st=STEP[id];if(!(st>0))st=anNice(mx-mn);
-    if(HUD){
-      const MK=E("mask",{id:"hm-"+id,maskUnits:"userSpaceOnUse",x:0,y:0,width:200,height:200}),NT=60;
-      const ml=(r1,r2,a,w,col,par)=>{const e=document.createElementNS(NSVG,"line");e.setAttribute("x1",(100+r1*Math.cos(a)).toFixed(1));e.setAttribute("y1",(100+r1*Math.sin(a)).toFixed(1));e.setAttribute("x2",(100+r2*Math.cos(a)).toFixed(1));e.setAttribute("y2",(100+r2*Math.sin(a)).toFixed(1));e.setAttribute("stroke",col);e.setAttribute("stroke-width",w);par.appendChild(e)};
-      for(let i=0;i<=NT;i++){const a=(135+270*i/NT)*Math.PI/180,mj=i%5===0;ml(mj?62:68,78,a,mj?2.6:1.8,"#fff",MK);ml(mj?62:68,78,a,mj?2.2:1.4,"#1a2733",A)}
-      const tot=Math.round((mx-mn)/st);for(let i=0;i<=tot&&i<60;i++){const v=mn+i*st,a=ang(v)*Math.PI/180;if(big||i===0||i===tot)E("text",{x:(100+90*Math.cos(a)).toFixed(1),y:(100+90*Math.sin(a)+3.5).toFixed(1),"text-anchor":"middle","class":"rt"},id==="rpm"?Math.round(v/10)/100:Math.round(v*100)/100)}
-      [["h1","#19e3ff"],["h2","#ffc400"],["h3","#ff4d6d"]].forEach(([k,c])=>E("path",{id:k+"-"+id,d:anArc(70,135,405),fill:"none",stroke:c,"stroke-width":20,pathLength:100,"stroke-dasharray":"0 200",mask:"url(#hm-"+id+")"}));
-      svg.insertBefore(A,svg.firstChild);
-      const O=$("ndl-"+id);if(O)O.remove();
-      return;
-    }
-    const sub=4,total=Math.round((mx-mn)/st*sub);
-    for(let i=0;i<=total&&i<400;i++){const v=mn+i*st/sub,a=ang(v)*Math.PI/180,major=i%sub===0,r1=major?64:70;
-      E("line",{x1:(100+r1*Math.cos(a)).toFixed(1),y1:(100+r1*Math.sin(a)).toFixed(1),x2:(100+77*Math.cos(a)).toFixed(1),y2:(100+77*Math.sin(a)).toFixed(1),"class":major?"tk":"tk2","stroke-width":major?2.2:1.2});
-      if(major&&(big||i===0||i>=total-sub+1&&Math.abs(v-mx)<st*0.01)){const t=E("text",{x:(100+56*Math.cos(a)).toFixed(1),y:(100+56*Math.sin(a)+3.5).toFixed(1),"text-anchor":"middle","class":"rt"},id==="rpm"?Math.round(v/10)/100:Math.round(v*100)/100)}}
-    E("path",{id:"vg-"+id,d:anArc(84,135,405),fill:"none",stroke:"#7fd8ff","stroke-width":16,"stroke-linecap":"round",pathLength:100,"stroke-dasharray":"0 100",opacity:0});E("path",{id:"va-"+id,d:anArc(84,135,405),fill:"none",stroke:"#7fd8ff","stroke-width":8,"stroke-linecap":"round",pathLength:100,"stroke-dasharray":"0 100",opacity:0});
-    E("rect",{x:63,y:142,width:74,height:32,rx:16,"class":"dvb"});
+    const MK=E("mask",{id:"hm-"+id,maskUnits:"userSpaceOnUse",x:0,y:0,width:200,height:200}),NT=60;
+    const ml=(r1,r2,a,w,col,par)=>{const e=document.createElementNS(NSVG,"line");e.setAttribute("x1",(100+r1*Math.cos(a)).toFixed(1));e.setAttribute("y1",(100+r1*Math.sin(a)).toFixed(1));e.setAttribute("x2",(100+r2*Math.cos(a)).toFixed(1));e.setAttribute("y2",(100+r2*Math.sin(a)).toFixed(1));e.setAttribute("stroke",col);e.setAttribute("stroke-width",w);par.appendChild(e)};
+    for(let i=0;i<=NT;i++){const a=(135+270*i/NT)*Math.PI/180,mj=i%5===0;ml(mj?62:68,78,a,mj?2.6:1.8,"#fff",MK);ml(mj?62:68,78,a,mj?2.2:1.4,"#1a2733",A)}
+    const tot=Math.round((mx-mn)/st);for(let i=0;i<=tot&&i<60;i++){const v=mn+i*st,a=ang(v)*Math.PI/180;if(big||i===0||i===tot)E("text",{x:(100+90*Math.cos(a)).toFixed(1),y:(100+90*Math.sin(a)+3.5).toFixed(1),"text-anchor":"middle","class":"rt"},id==="rpm"?Math.round(v/10)/100:Math.round(v*100)/100)}
+    [["h1","#19e3ff"],["h2","#ffc400"],["h3","#ff4d6d"]].forEach(([k,c])=>E("path",{id:k+"-"+id,d:anArc(70,135,405),fill:"none",stroke:c,"stroke-width":20,pathLength:100,"stroke-dasharray":"0 200",mask:"url(#hm-"+id+")"}));
     svg.insertBefore(A,svg.firstChild);
-    let N=$("ndl-"+id);if(!N){N=document.createElementNS(NSVG,"g");N.setAttribute("id","ndl-"+id);N.setAttribute("class","an ndl");N.setAttribute("transform","rotate(135 100 100)");
-      const P=document.createElementNS(NSVG,"polygon");P.setAttribute("points","176,100 108,96.4 94,100 108,103.6");P.setAttribute("fill","#f4f9fd");P.setAttribute("stroke","#03060a");P.setAttribute("stroke-width","1");N.appendChild(P);
-      const H=document.createElementNS(NSVG,"circle");H.setAttribute("cx",100);H.setAttribute("cy",100);H.setAttribute("r",8.5);H.setAttribute("fill","url(#gDisc)");H.setAttribute("stroke","#9fd0ee");H.setAttribute("stroke-width",2);N.appendChild(H);const D=document.createElementNS(NSVG,"circle");D.setAttribute("cx",100);D.setAttribute("cy",100);D.setAttribute("r",3);D.setAttribute("fill","var(--a)");N.appendChild(D);svg.insertBefore(N,A.nextSibling)}
   }catch(e){}
 }
 function anLayout(on){
@@ -1936,12 +1914,9 @@ function anLayout(on){
       if(!xl){l.textContent=l.getAttribute("data-t")+(u.textContent?" "+u.textContent:"");u.style.display="none"}}
     else{l.setAttribute("y",o[0]);v.setAttribute("y",o[1]);u.setAttribute("y",o[2]);v.style.fontSize=o[3];l.style.fontSize="";l.textContent=l.getAttribute("data-t");u.style.display=""}})}catch(e){}
 }
-function anStyleOn(){try{return localStorage.getItem("dash:style")!=="seg"}catch(e){return true}}
-function anHud(){try{const v=localStorage.getItem("dash:style");return v!=="seg"&&v!=="needle"}catch(e){return true}}
-function anApply(){const on=anStyleOn(),hud=anHud(),b=$("dashStyle");
-  try{const c=document.querySelector("#tabLive .cluster");if(c){c.classList.toggle("analog",on);c.classList.toggle("hud",on&&hud)}}catch(e){}anLayout(on);
-  if(on){try{GAUGES.forEach(g=>anDraw(g[0]))}catch(e){}}
-  if(b){b.textContent=!on?"Dials: bars":hud?"Dials: HUD":"Dials: needle";b.setAttribute("aria-pressed",on?"true":"false")}}
+function anStyleOn(){return true}
+function anHud(){return true}
+function anApply(){try{const c=document.querySelector("#tabLive .cluster");if(c){c.classList.add("analog");c.classList.add("hud")}}catch(e){}anLayout(true);try{GAUGES.forEach(g=>anDraw(g[0]))}catch(e){}}
 GAUGES.forEach(g=>drawScale(g[0]));
 
 // ---- Best-mileage sweet spots: two tiny green dots on the speed and rpm dials ----
@@ -6926,7 +6901,7 @@ $("parAdd").onclick=()=>{const n=$("parNm").value.trim();if(!n)return;const a=pa
 profile.addEventListener("change",()=>{parBuild();$("parOut").textContent="Fill in the wanted values you care about, then tap Make change sheet."});
 parBuild();setInterval(()=>{if(!$("tabSvc").classList.contains("hide"))parRefresh()},1500);
 
-{const b=$("dashStyle");if(b)b.onclick=()=>{try{const cur=!anStyleOn()?"seg":anHud()?"hud":"needle";localStorage.setItem("dash:style",cur==="hud"?"needle":cur==="needle"?"seg":"hud")}catch(e){}anApply()};anApply()}
+anApply()
 // ---- Turbo test ----
 var tbSim={on:false,leak:false,stuck:false,over:false,boost:0,t:0,last:0},tbRec=null,tbV=null,tbAng={eng:0,tb:0,fl:0},tbLast=0,tbPk={peak:0,t:null};
 const TB_BASE={f150:"none",duramax:"diesel",tacoma:"gas",cruze:"gas",equinox:"gas"};
