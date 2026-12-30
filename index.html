@@ -447,7 +447,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 241</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 242</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -916,7 +916,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 241. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 242. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -967,7 +967,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 241.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 242.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -1893,14 +1893,13 @@ function anDraw(id){
     const old=$("an-"+id);if(old)old.remove();
     const A=document.createElementNS(NSVG,"g");A.setAttribute("id","an-"+id);A.setAttribute("class","an");
     const E=(t,at,tx)=>{const e=document.createElementNS(NSVG,t);for(const k in at)e.setAttribute(k,at[k]);if(tx!=null)e.textContent=tx;A.appendChild(e);return e};
-    E("circle",{cx:100,cy:100,r:97,fill:"#060a10",stroke:"#16212c","stroke-width":1.5});
     E("circle",{cx:100,cy:100,r:50,fill:"none",stroke:"#16212c","stroke-width":1});
     let st=STEP[id];if(!(st>0))st=anNice(mx-mn);
     const MK=E("mask",{id:"hm-"+id,maskUnits:"userSpaceOnUse",x:0,y:0,width:200,height:200}),NT=60;
     const ml=(r1,r2,a,w,col,par)=>{const e=document.createElementNS(NSVG,"line");e.setAttribute("x1",(100+r1*Math.cos(a)).toFixed(1));e.setAttribute("y1",(100+r1*Math.sin(a)).toFixed(1));e.setAttribute("x2",(100+r2*Math.cos(a)).toFixed(1));e.setAttribute("y2",(100+r2*Math.sin(a)).toFixed(1));e.setAttribute("stroke",col);e.setAttribute("stroke-width",w);par.appendChild(e)};
-    for(let i=0;i<=NT;i++){const a=(135+270*i/NT)*Math.PI/180,mj=i%5===0;ml(mj?62:68,78,a,mj?2.6:1.8,"#fff",MK);ml(mj?62:68,78,a,mj?2.2:1.4,"#1a2733",A)}
-    const tot=Math.round((mx-mn)/st);for(let i=0;i<=tot&&i<60;i++){const v=mn+i*st,a=ang(v)*Math.PI/180;if(big||i===0||i===tot)E("text",{x:(100+90*Math.cos(a)).toFixed(1),y:(100+90*Math.sin(a)+3.5).toFixed(1),"text-anchor":"middle","class":"rt"},id==="rpm"?Math.round(v/10)/100:Math.round(v*100)/100)}
-    [["h1","#19e3ff"],["h2","#ffc400"],["h3","#ff4d6d"]].forEach(([k,c])=>E("path",{id:k+"-"+id,d:anArc(70,135,405),fill:"none",stroke:c,"stroke-width":20,pathLength:100,"stroke-dasharray":"0 200",mask:"url(#hm-"+id+")"}));
+    for(let i=0;i<=NT;i++){const a=(135+270*i/NT)*Math.PI/180,mj=i%5===0;ml(mj?80:86,97,a,mj?2.6:1.8,"#fff",MK);ml(mj?80:86,97,a,mj?2.2:1.4,"#1a2733",A)}
+    const tot=Math.round((mx-mn)/st);for(let i=0;i<=tot&&i<60;i++){const v=mn+i*st,a=ang(v)*Math.PI/180;if(big||i===0||i===tot)E("text",{x:(100+68*Math.cos(a)).toFixed(1),y:(100+68*Math.sin(a)+3.5).toFixed(1),"text-anchor":"middle","class":"rt"},id==="rpm"?Math.round(v/10)/100:Math.round(v*100)/100)}
+    [["h1","#19e3ff"],["h2","#ffc400"],["h3","#ff4d6d"]].forEach(([k,c])=>E("path",{id:k+"-"+id,d:anArc(89,135,405),fill:"none",stroke:c,"stroke-width":20,pathLength:100,"stroke-dasharray":"0 200",mask:"url(#hm-"+id+")"}));
     svg.insertBefore(A,svg.firstChild);
   }catch(e){}
 }
