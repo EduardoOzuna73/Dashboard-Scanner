@@ -441,7 +441,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 234</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 235</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -532,6 +532,8 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 <div id="tzBox"></div>
 <h2>Full car check</h2>
 <div id="fcBox"></div>
+<h2>Self-test results (Mode 06)</h2>
+<div id="m6Box"></div>
 <h2>Service tools</h2>
 <div class="row"><button class="p goTest">Run component self-test</button></div>
 <p class="note" id="svc"></p>
@@ -904,7 +906,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 234. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 235. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -955,7 +957,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 234.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 235.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -2660,7 +2662,7 @@ secNav("tabSvc","sec:svc2",{
   "Service tools":"Service tools","Cylinder test":"Cylinder test","Normal ranges (per truck)":"Normal ranges",
   "My sensors (custom readings)":"My sensors","Injector set (one gauge per injector)":"Injector set","My functions":"My functions","Vehicle parameters":"Parameters",
   "Exhaust system and forced regen":"Forced regen","Turbo":"Turbo","More tests":"System tests","Alerts (towing and driving)":"Alerts","Vehicle info (Mode 09)":"Vehicle info","Shop report":"Shop report","Air flow and throttle check":"Air flow + throttle","Fuel savings check":"Fuel savings","Transmission test":"Transmission","Catalyst test":"Catalyst test","Brake system (wheel speed, transmission speed, ABS)":"Brake system"
-},{"Forced regen (diesel)":1},0,true);
+},{"Forced regen (diesel)":1,"Self-test results (Mode 06)":1},0,true);
 secNav("tabCan","sec:can",{"CANbus tools":"CANbus tools","Network map":"Network map","Module directory":"Module directory","Find modules":"Find modules","Bus monitor":"Bus monitor"},{},1);
 secNav("tabTst","sec:tst",{
   "Component self-test":"Self-test","Climate control":"Climate","Door panel":"Doors","Lighting tests":"Lighting",
@@ -4403,6 +4405,118 @@ function fcMount(){
   const o=document.createElement("div");o.id="fcOut";c.appendChild(o);
 }
 fcMount();
+
+
+// ---- Mode 06: the car's own self-test numbers (read only) ----
+var m6Busy=false;
+function m6Name(m){
+  if(m>=1&&m<=8){const b=m<=4?1:2,sn=((m-1)%4)+1;return"Oxygen sensor test: bank "+b+", sensor "+sn}
+  if(m>=0x21&&m<=0x24)return"Catalytic converter test: bank "+(m-0x20);
+  if(m>=0x39&&m<=0x3C)return"EVAP leak test ("+["0.020 in","0.040 in","0.090 in","0.150 in"][m-0x39]+" hole size)";
+  if(m>=0x41&&m<=0x48){const b=m<=0x44?1:2,sn=((m-0x41)%4)+1;return"Oxygen sensor heater test: bank "+b+", sensor "+sn}
+  if(m===0x81||m===0x82)return"Fuel system test: bank "+(m-0x80);
+  if(m===0xA0)return"Misfire test: all cylinders";
+  if(m>=0xA1&&m<=0xAC)return"Misfire test: cylinder "+(m-0xA0);
+  return"Self-test group "+hx2(m)+" (this app has no name for it)";
+}
+function m6Hex(r){
+  let out="";
+  for(const ln of String(r).split(/[\r\n]+/)){
+    let l=ln.trim().toUpperCase();if(!l||/SEARCHING|NO DATA|STOPPED|UNABLE|ERROR|\?|BUS/.test(l))continue;
+    l=l.replace(/^[0-9A-F]:\s*/,"");
+    if(/^[0-9A-F]{3}$/.test(l))continue;
+    out+=l.replace(/[^0-9A-F]/g,"");
+  }
+  return out;
+}
+function m6Bytes(r){
+  const h=m6Hex(r),i=h.indexOf("46");if(i<0)return null;
+  const o=[];for(let j=i+2;j+1<h.length;j+=2)o.push(parseInt(h.substr(j,2),16));return o;
+}
+function m6Recs(b,mid){
+  const R=[];
+  if(!b||b.length<8)return R;
+  let ok=b.length>=9;
+  for(let i=0;i+9<=b.length;i+=9){if(b[i]!==mid){ok=false;break}}
+  if(ok){for(let i=0;i+9<=b.length;i+=9)R.push(b.slice(i+1,i+9));return R}
+  if(b[0]===mid){const c=b.slice(1);for(let i=0;i+8<=c.length;i+=8)R.push(c.slice(i,i+8))}
+  return R;
+}
+function m6Judge(r){
+  const sg=r[1]>=0x80,w=v=>sg&&v>=0x8000?v-0x10000:v;
+  const v=w(r[2]*256+r[3]),lo=w(r[4]*256+r[5]),hi=w(r[6]*256+r[7]);
+  const noHi=(!sg&&(r[6]*256+r[7])===0xFFFF)||(sg&&hi===0x7FFF),noLo=lo===0&&!sg;
+  let st="pass",why="";
+  if(!noHi&&v>hi){st="fail";why="above the limit"}
+  else if(!noLo&&v<lo){st="fail";why="below the limit"}
+  else if(!noHi&&hi>0&&v>=hi*0.85){st="close";why="within 15% of the upper limit"}
+  else if(!noLo&&lo>0&&v<=lo*1.15){st="close";why="within 15% of the lower limit"}
+  return{tid:r[0],uas:r[1],v,lo,hi,noHi,noLo,st,why};
+}
+function m6Msg(t){const m=$("m6Msg");if(m)m.textContent=t}
+async function m6Run(){
+  if(m6Busy)return;
+  if(!running||!wch){m6Msg("Connect the adapter first (key ON), then tap the button.");return}
+  m6Busy=true;paused=true;const go=$("m6Go");if(go)go.disabled=true;
+  const out=$("m6Out");if(out)out.textContent="";
+  const mids=[],res=[];let note="";
+  try{
+    await busy.catch(()=>{});
+    m6Msg("Step 1: asking which self-tests this car keeps…");
+    for(const base of [0,0x20,0x40,0x60,0x80,0xA0,0xC0,0xE0]){
+      let b=null;try{b=m6Bytes(await send("06"+hx2(base),5000))}catch(e){}
+      if(!b||b.length<5||b[0]!==base){if(base===0)note="This car did not answer Mode 06. Many cars from before about 2008 do not support it, and diesels and heavy trucks often use different tests.";break}
+      for(let i=0;i<32;i++)if(b[1+(i>>3)]&(0x80>>(i&7)))mids.push(base+i+1);
+      if(!(b[4]&1))break;
+    }
+    const list=mids.filter(m=>m%0x20!==0);
+    if(!list.length&&!note)note="This car says it has no Mode 06 self-test data.";
+    let n=0;
+    for(const m of list){
+      n++;m6Msg("Step 2: reading test "+n+" of "+list.length+"…");
+      let b=null;try{b=m6Bytes(await send("06"+hx2(m),5000))}catch(e){}
+      const R=m6Recs(b,m);
+      if(R.length)res.push({mid:m,tests:R.map(m6Judge)});
+    }
+  }catch(e){m6Msg("Stopped: "+(e&&e.message||e))}
+  finally{paused=false;m6Busy=false;if(go)go.disabled=false}
+  m6Show(res,note);
+}
+function m6Show(res,note){
+  const o=$("m6Out");if(!o)return;o.textContent="";
+  const rk={fail:2,close:1,pass:0};
+  for(const r of res)r.st=r.tests.reduce((a,t)=>rk[t.st]>rk[a]?t.st:a,"pass");
+  res.sort((a,b)=>rk[b.st]-rk[a.st]||a.mid-b.mid);
+  const nf=res.filter(r=>r.st==="fail").length,nc=res.filter(r=>r.st==="close").length;
+  const h=document.createElement("div");h.style.cssText="font:800 17px/1.3 system-ui;color:#fff;margin:8px 0 2px";
+  h.textContent=!res.length?"No self-test numbers from this car":nf?nf+" test"+(nf>1?"s":"")+" over the limit":nc?nc+" test"+(nc>1?"s":"")+" close to the limit":"All "+res.length+" self-test groups are inside their limits";
+  o.appendChild(h);
+  const sub=document.createElement("div");sub.style.cssText="font:600 12px/1.45 system-ui;color:#9aa6af;margin-bottom:6px";
+  sub.textContent=note||("Read "+new Date().toLocaleTimeString()+". The numbers are the car's own raw values. The units differ by test, so compare each number only with its own limits. A test that is close to its limit is a warning sign, not proof of a fault.");
+  o.appendChild(sub);
+  const COL={fail:"#ff6b5e",close:"#ffc247",pass:"#4fd08a"},LAB={fail:"OVER LIMIT",close:"CLOSE TO LIMIT",pass:"OK"};
+  const card=r=>{
+    const d=document.createElement("details");d.open=r.st!=="pass";d.style.cssText="border-left:4px solid "+COL[r.st]+";background:#10161b;border-radius:8px;padding:8px 10px;margin:0 0 6px";
+    const sm=document.createElement("summary");sm.style.cssText="font:800 14px/1.35 system-ui;color:#fff;cursor:pointer";
+    sm.textContent=m6Name(r.mid)+"  ·  "+LAB[r.st];sm.style.color=r.st==="pass"?"#dfe7ec":"#fff";d.appendChild(sm);
+    for(const t of r.tests){
+      const x=document.createElement("div");x.style.cssText="font:600 13px/1.5 system-ui;color:#c4cfd6;margin-top:3px";
+      x.textContent="Test "+hx2(t.tid)+": value "+t.v+"   (lowest allowed "+(t.noLo?"none":t.lo)+", highest allowed "+(t.noHi?"none":t.hi)+")"+(t.why?"  →  "+t.why:"");
+      x.style.color=t.st==="fail"?COL.fail:t.st==="close"?COL.close:"#c4cfd6";d.appendChild(x)}
+    o.appendChild(d)};
+  res.filter(r=>r.st!=="pass").forEach(card);
+  const ok=res.filter(r=>r.st==="pass");
+  if(ok.length){const w=document.createElement("details");const sm=document.createElement("summary");sm.style.cssText="font:800 14px system-ui;color:#4fd08a;margin:10px 0 4px;cursor:pointer";sm.textContent="Inside their limits ("+ok.length+")";w.appendChild(sm);ok.forEach(r=>{const dd=document.createElement("div");w.appendChild(dd);card(r);dd.replaceWith(o.lastChild)});o.appendChild(w)}
+  m6Msg("Done.");
+}
+function m6Mount(){
+  const c=$("m6Box");if(!c)return;c.textContent="";
+  const n=document.createElement("p");n.className="note";n.textContent="Reads the numbers the car's computer keeps from its own self-tests: misfires per cylinder, catalytic converter, oxygen sensors, EVAP. It shows how close each one is to failing, even with the check engine light off. Read only. Best after the engine has run and warmed up; some cars only fill these in after a drive.";c.appendChild(n);
+  const r=document.createElement("div");r.className="row";const b=document.createElement("button");b.type="button";b.id="m6Go";b.className="needs p";b.textContent="▶ Read self-test results";b.style.cssText="width:100%;padding:14px;font:800 17px system-ui;border-radius:12px";b.onclick=m6Run;b.disabled=!running;r.appendChild(b);c.appendChild(r);
+  const m=document.createElement("div");m.id="m6Msg";m.style.cssText="font:700 14px/1.4 system-ui;color:#ffb400;margin:4px 0";c.appendChild(m);
+  const o=document.createElement("div");o.id="m6Out";c.appendChild(o);
+}
+m6Mount();
 
 // ---- Tire size and true speed ----
 var tzCfg={f:"",n:""},tzK=1;
