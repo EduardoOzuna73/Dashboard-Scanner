@@ -452,7 +452,9 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 #dbMain{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(0,1.12fr);align-items:center;gap:8px}
 .dbd svg{display:block;width:100%;height:auto;font-family:system-ui,-apple-system,sans-serif}
 #dbExh{display:flex;gap:14px;min-width:0;padding:4px 2px}.dbbk{flex:1;min-width:0}.dbbk+.dbbk{border-left:1px solid #1d4153;padding-left:14px}
-.dbbh{font-weight:800;font-size:15px;letter-spacing:.1em;text-align:center;color:#dff1fb;padding-bottom:2px}
+.dbbh{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:15px;letter-spacing:.04em;color:#dff1fb;white-space:nowrap}.dbbh b{font-size:27px;line-height:1.1;letter-spacing:-.01em}.dbbh small{font-size:14px;margin-left:2px;color:#a9c4d4}
+.dbbt{display:flex;justify-content:space-between;gap:6px;font-weight:600;font-size:12px;color:#a9c4d4;white-space:nowrap}
+#dbExh{flex-wrap:wrap;row-gap:4px}.dbev{flex:0 0 100%;text-align:center;font-weight:800;font-size:15px;line-height:1.25}.dbxl i,.dbal i{font-style:normal}
 .dbx{padding:4px 0}.dbxl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-weight:600;font-size:13px;color:#a9c4d4}.dbxl b{font-weight:800}
 .dbxn{font-weight:700;white-space:nowrap;font-size:30px;line-height:1.08;letter-spacing:-.01em}.dbxn small,.dban small,.dbsn small{font-size:14px;font-weight:600;letter-spacing:0;color:#a9c4d4;margin-left:4px}
 .dbxs{font-weight:600;font-size:12px;line-height:1.2;color:#8fb0c4;text-align:right;padding-bottom:3px}.dbtr{display:block;width:100%;margin-top:2px}
@@ -467,7 +469,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 body.dbfs{overflow:hidden}body.dbfs #tabLive .cluster{position:fixed;left:0;top:0;z-index:900;margin:0;transform-origin:0 0;max-width:none;box-sizing:border-box}body.dbfs::before{content:"";position:fixed;inset:0;background:#05080b;z-index:899}body.dbfs .tabs{display:none}
 .dbsl{font-weight:600;font-size:12px;color:#a9c4d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbsn{font-weight:700;font-size:23px;line-height:1.2;white-space:nowrap}
 #dbMsg .mc{background:none;border-left:0;border-top:1px solid #1d4153;border-radius:0;margin:6px 0 0;padding:9px 4px 2px;font-size:15px;text-align:center}#dbMsg .mc.a{color:#ffc247}#dbMsg .mc.r{color:#ff8a7f}
-@media(min-width:941px){.dbxn{font-size:25px}.dbxn small{font-size:12px;margin-left:2px}}
+@media(min-width:941px){.dbbh{font-size:14px;letter-spacing:0}.dbbh b{font-size:22px}.dbbh small{font-size:12px}.dbbt{font-size:11.5px}.dbxl i{display:none}.dbxl{flex-wrap:nowrap;white-space:nowrap;gap:4px;font-size:12px}.dbx{padding:2px 0}.dbxn{font-size:25px}.dbxn small{font-size:12px;margin-left:2px}}
 @media(max-width:940px){#dbMain{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#dbExh{grid-column:1/-1;order:3;border-top:1px solid #1d4153;padding:10px 8px}}
 @media(max-width:560px){#tabLive .cluster{padding:7px;border-radius:30px 30px 20px 20px}#dbDash{padding:10px 10px 8px;border-radius:24px 24px 14px 14px}#dbMain{gap:0}#dbExh{gap:12px;padding:8px 2px}.dbbk+.dbbk{padding-left:12px}#dbAux{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 20px}.dbs{padding:0 5px}.dbsn{font-size:20px}#dbTop .lamp{font-size:12px;padding:3px 6px}.dbd svg text{stroke-width:0}}
 </style>
@@ -475,7 +477,7 @@ body.dbfs{overflow:hidden}body.dbfs #tabLive .cluster{position:fixed;left:0;top:
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 252</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 253</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -891,6 +893,7 @@ const PIDS=[
  ["10","maf",d=>(d[0]*256+d[1])/100,1],
  ["06","stft",d=>(d[0]-128)*100/128,1],
  ["07","ltft",d=>(d[0]-128)*100/128,1],
+ ["08","stft2",d=>(d[0]-128)*100/128,1],["09","ltft2",d=>(d[0]-128)*100/128,1],
  ["2F","fuel",d=>d[0]*100/255,0],
  ["5E","frate",d=>(d[0]*256+d[1])/20,1],
  ["01","mil",d=>(d[0]&128)?1:0,0],
@@ -911,7 +914,7 @@ const PIDS=[
 ];
 const unsupported=new Set(),got={},MULTI=new Set(["frail"]);
 let cyc=0;
-const SLOW=new Set(["3C","3D","3E","3F","33","70","71","74","05","0F","42","46","06","07","2F","5E","01","78","79","14","15","18","19","4C","47","5C","4A","5A","45"]);
+const SLOW=new Set(["08","09","3C","3D","3E","3F","33","70","71","74","05","0F","42","46","06","07","2F","5E","01","78","79","14","15","18","19","4C","47","5C","4A","5A","45"]);
 function show(id,val,dp,bar,max){
   if(val==null&&MULTI.has(id)&&got[id])return;
   LIVE[id]=val;xgRec(id,val);
@@ -936,7 +939,7 @@ async function loop(){
     for(const [pid,id,fn,dp,bar,max] of PIDS){
       if(!running)return;
       while(paused&&running)await new Promise(r=>setTimeout(r,150));
-      if(unsupported.has(pid)||(SLOW.has(pid)&&cyc%4!==1&&!((fgOn||recOn||(xtS&&xtS.run&&xtS.id==="fuel"))&&/^(06|07|14|15|18|19|2F)$/.test(pid))&&!(xgLive()&&/^(06|07|14|15|18|19)$/.test(pid)))){continue}
+      if(unsupported.has(pid)||(SLOW.has(pid)&&cyc%4!==1&&!((fgOn||recOn||(xtS&&xtS.run&&xtS.id==="fuel"))&&/^(06|07|14|15|18|19|2F)$/.test(pid))&&!(xgLive()&&/^(06|07|08|09|14|15|18|19)$/.test(pid)))){continue}
       sentN++;try{
         const r=await send("01"+pid,2500),d=parse(r,pid);
         if(!d){if(/NO DATA|UNABLE|ERROR|\?/.test(r)&&!got[id]){unsupported.add(pid);naFor(pid)}show(id,null,dp,bar,max)}
@@ -949,7 +952,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 252. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 253. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -1000,7 +1003,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 252.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 253.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -8957,16 +8960,34 @@ function dbLine(b,lo,hi,col,H,id){
   fl();return h+"</svg>";
 }
 function dbSet(id,h){const e=$(id);if(e&&e._h!==h){e._h=h;e.innerHTML=h}}
+// Fuel trim for each bank: short + long, averaged over 10 seconds so the comparison does not jump around.
+var dbTB=[[],[]];
+function dbEven(any2){
+  const now=Date.now(),ids=[["stft","ltft"],["stft2","ltft2"]],o=ids.map((q,i)=>{
+    const s=running&&LIVE[q[0]]!=null?LIVE[q[0]]:null,l=running&&LIVE[q[1]]!=null?LIVE[q[1]]:null,b=dbTB[i];if(!running)b.length=0;
+    if(s!=null&&l!=null)b.push([now,s+l]);while(b.length&&b[0][0]<now-10000)b.shift();
+    return{s,l,t:s!=null&&l!=null&&b.length?b.reduce((a,p)=>a+p[1],0)/b.length:null,span:b.length?b[b.length-1][0]-b[0][0]:0}});
+  let m="",c="#8fb0c4";
+  if(!running)m="Connect to compare the banks";
+  else if(!any2)m="";
+  else if(o[0].t==null||o[1].t==null)m=Date.now()-dbT0>20000?"Can't compare: "+(o[0].t==null?"bank 1":"bank 2")+" trim not sent":"Checking both banks";
+  else if(!(LIVE.rpm>=400))m="Start the engine to compare the banks";
+  else if(!(LIVE.ect>=160))m="Warm the engine up to compare the banks";
+  else if(o[0].span<6000||o[1].span<6000)m="Comparing the banks";
+  else{const d=Math.abs(o[0].t-o[1].t),low=o[0].t<o[1].t?1:2;if(d<=5){m="BANKS EVEN: "+d.toFixed(1)+"% apart";c="#3ddc84"}else{m=(d<=10?"BANKS A LITTLE OFF: ":"BANKS NOT EVEN: ")+d.toFixed(1)+"% apart, bank "+low+" reads richer";c=d<=10?"#ffc247":"#ff5a4d"}}
+  return{o,m,c};
+}
+const dbPc=v=>v==null?"--":(v>0.04?"+":"")+v.toFixed(1);
 function dbExh(){
   if(running&&!dbT0)dbT0=Date.now();if(!running)dbT0=0;
-  const late=running&&Date.now()-dbT0>20000,have=id=>!!(id&&got[id]),cur=id=>running&&id&&LIVE[id]!=null?LIVE[id]:null,any2=XG.slice(2).some(x=>x.slice(1).some(have));
-  let h="";
+  const late=running&&Date.now()-dbT0>20000,have=id=>!!(id&&got[id]),cur=id=>running&&id&&LIVE[id]!=null?LIVE[id]:null,any2=XG.slice(2).some(x=>x.slice(1).some(have))||have("stft2")||have("ltft2"),E=dbEven(any2);
+  let h=E.m?'<div class="dbev" style="color:'+E.c+'">'+E.m+'</div>':"";
   for(const bk of [0,1]){
     if(late&&bk&&!any2)continue;
-    h+='<div class="dbbk"><div class="dbbh">BANK '+(bk+1)+'</div>';
+    h+='<div class="dbbk"><div class="dbbh"><span>BANK '+(bk+1)+'</span><b style="color:'+(E.o[bk].t==null?"#5d7988":Math.abs(E.o[bk].t)<=10?"#fff":"#ffc247")+'">'+dbPc(E.o[bk].t)+'<small>%</small></b></div><div class="dbbt"><span>Short '+dbPc(E.o[bk].s)+'</span><span>Long '+dbPc(E.o[bk].l)+'</span></div>';
     XG.slice(bk*2,bk*2+2).forEach(([n,eg,ct,o2,lm],i)=>{
       const tid=have(eg)?eg:have(ct)?ct:null,sid=have(lm)?lm:have(o2)?o2:null,wd=sid&&sid===lm,tv=cur(tid),sv=cur(sid),w=sv==null?["",""]:xgWord(sid,!i,wd),tc=tv>=1400?"#ff5a4d":tv>=1200?"#ffc247":DB_OR;
-      h+='<div class="dbx"><div class="dbxl"><span>'+(i?"REAR":"FRONT")+' O2</span><b style="color:'+w[1]+'">'+w[0]+'</b></div><div class="dbxr"><div class="dbxn" style="color:'+(sv==null?"#5d7988":DB_CY)+'">'+(sv==null?"--":sv.toFixed(2))+'<small>'+(wd?"λ":"V")+'</small></div>'+(tid?'<div class="dbxn" style="color:'+(tv==null?"#5d7988":tc)+'">'+(tv==null?"--":Math.round(tv))+'<small>°F</small></div>':'<div class="dbxs">Temp<br>'+(late?"not sent":running?"checking":"--")+'</div>')+'</div>'+dbLine(xgB[sid],wd?.7:0,wd?1.3:1,DB_CY,tid?28:40,"o"+bk+i);
+      h+='<div class="dbx"><div class="dbxl"><span>'+(i?"REAR":"FRONT")+'<i> O2</i></span><b style="color:'+w[1]+'">'+w[0]+'</b></div><div class="dbxr"><div class="dbxn" style="color:'+(sv==null?"#5d7988":DB_CY)+'">'+(sv==null?"--":sv.toFixed(2))+'<small>'+(wd?"λ":"V")+'</small></div>'+(tid?'<div class="dbxn" style="color:'+(tv==null?"#5d7988":tc)+'">'+(tv==null?"--":Math.round(tv))+'<small>°F</small></div>':'<div class="dbxs">Temp<br>'+(late?"not sent":running?"checking":"--")+'</div>')+'</div>'+dbLine(xgB[sid],wd?.7:0,wd?1.3:1,DB_CY,tid?28:40,"o"+bk+i);
       if(tid){const mx=Math.max(0,...(xgB[tid]||[]).map(p=>p[1]||0));h+=dbLine(xgB[tid],0,mx>1150?1800:1200,tc,26,"t"+bk+i)}
       h+='</div>';
     });
@@ -9005,7 +9026,7 @@ function dbTrimCells(k,cols){
     const bad=n.v!=null&&n.w!=="NORMAL",c=bad?n.wc:DB_CY,r=n.r||[-10,10],w=n.v==null?"":n.w==="LOW"?"CUTTING FUEL":n.w==="HIGH"?"ADDING FUEL":"NORMAL";
     let q=[],p="";const fl=()=>{if(q.length>1){const t=q.join(" ");p+='<polygon points="'+q[0].split(",")[0]+","+H/2+" "+t+" "+q[q.length-1].split(",")[0]+","+H/2+'" fill="'+c+'" fill-opacity=".2"/><polyline points="'+t+'" fill="none" stroke="'+c+'" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'}q=[]};
     for(const [t,v] of b){if(v==null){fl();continue}q.push((W-(now-t)/60000*W).toFixed(1)+","+Y(v).toFixed(1))}fl();
-    h+='<div class="dbs dbt" style="grid-column:span '+(cols<=3?cols*2:free*2/T.length)+'"><div class="dbal"><span>'+(id==="stft"?"SHORT TRIM":"LONG TRIM")+'</span><b style="color:'+n.wc+'">'+w+'</b></div><div class="dbtg"><div class="dbsn" style="color:'+(n.v==null?"#5d7988":bad?c:"#fff")+'">'+n.txt+'<small>%</small></div><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+(id==="stft"?"Short":"Long")+' fuel trim, last 60 seconds"><rect x="0" width="'+W+'" y="'+Y(r[1])+'" height="'+(Y(r[0])-Y(r[1]))+'" fill="#3ddc84" fill-opacity=".12"/><line x1="0" x2="'+W+'" y1="'+H/2+'" y2="'+H/2+'" stroke="#4d7285" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>'+p+'</svg></div></div>';
+    h+='<div class="dbs dbt" style="grid-column:span '+(cols<=3?cols*2:free*2/T.length)+'"><div class="dbal"><span>'+(id==="stft"?"SHORT TRIM":"LONG TRIM")+'<i> · B1</i></span><b style="color:'+n.wc+'">'+w+'</b></div><div class="dbtg"><div class="dbsn" style="color:'+(n.v==null?"#5d7988":bad?c:"#fff")+'">'+n.txt+'<small>%</small></div><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+(id==="stft"?"Short":"Long")+' fuel trim, last 60 seconds"><rect x="0" width="'+W+'" y="'+Y(r[1])+'" height="'+(Y(r[0])-Y(r[1]))+'" fill="#3ddc84" fill-opacity=".12"/><line x1="0" x2="'+W+'" y1="'+H/2+'" y2="'+H/2+'" stroke="#4d7285" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>'+p+'</svg></div></div>';
   }
   return h;
 }
