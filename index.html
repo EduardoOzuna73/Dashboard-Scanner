@@ -462,7 +462,7 @@ h3.sh{border-left:3px solid #7fd8ff;padding-left:10px;color:#d2e6f3}
 .dbal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px;font-weight:600;font-size:13px;color:#a9c4d4}.dbal b{font-weight:800}.dban{font-weight:700;font-size:32px;line-height:1.12}
 .dbseg{display:flex;gap:2px;margin-top:4px}.dbseg i{flex:1;height:10px;transform:skewX(-14deg);border-radius:1px}
 #dbTop .fanic:not(.on){display:none}#dbSw{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px}#dbSw .lamps{margin:0}#dbSw .lamps:empty{display:none}#dbSw .lamp{font:700 13px system-ui}
-#dbStrip{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));border-top:1px solid #1d4153;padding:8px 0 2px;gap:6px 0}.dbs{min-width:0;padding:0 8px;grid-column:span 2}
+#dbStrip{border-top:1px solid #1d4153;padding:8px 0 2px}.dbgr{display:grid;gap:6px 0}.dbgr+.dbgr{margin-top:6px}.dbs{min-width:0;padding:0 8px;grid-column:span 2}
 .dbtg{display:flex;align-items:center;gap:10px}.dbtg svg{flex:1;min-width:0;height:44px;background:#06121a;border:1px solid #1d4153;box-sizing:border-box}.dbt .dbsn{min-width:82px}
 .dbxr{display:flex;align-items:flex-end;justify-content:space-between;gap:6px}
 #dbFs{font:700 13px system-ui;padding:6px 14px;min-height:36px;border-radius:18px;background:#0f2a3b;border:1px solid #2f5a70;color:#dff1fb}
@@ -477,7 +477,7 @@ body.dbfs{overflow:hidden}body.dbfs #tabLive .cluster{position:fixed;left:0;top:
 <body>
 <main>
 <h1>Truck dashboard</h1>
-<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 253</div>
+<div id="appVer" style="font:700 12px system-ui;color:#9fb0bc;margin:-4px 0 8px">Version 254</div>
 <p class="sub">Live data and trouble codes over Bluetooth LE. Open this page in the Bluefy browser.</p>
 
 <div class="bar">
@@ -952,7 +952,7 @@ async function loop(){
   }
 }
 async function connect(ev,wide){
-  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 253. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
+  const WIDE=wide===true||wide==="j";blog("Connect tapped. Version 254. bluetooth API: "+(navigator.bluetooth?"yes":"NO")+". Browser: "+(navigator.userAgent||"").slice(0,90));
   if(!navigator.bluetooth){let fr=false;try{fr=window.self!==window.top}catch(e){fr=true}const ua=navigator.userAgent||"";
     setStatus(fr?"Bluetooth is blocked here because this page is shown inside another page (for example the Claude app or a preview). Open the page's own link in the Bluefy browser, not inside Claude. If Bluefy shows this same message, tell me and I'll send the file to open directly.":/Bluefy/i.test(ua)?"Bluefy reports no Bluetooth. Turn Bluetooth on in the iPad's Settings, allow Bluefy to use it, then reload.":"This browser can't use Bluetooth (Safari and Chrome can't on iPad). Open this page in the Bluefy browser.","err");return}
   try{
@@ -1003,7 +1003,7 @@ async function connect(ev,wide){
   }
 }
 function ui(on){$("connect").disabled=on;$("connect2").disabled=on;$("disconnect").disabled=!on;$("readDtc").disabled=!on;$("clearDtc").disabled=!on;document.querySelectorAll(".needs").forEach(b=>b.disabled=!on)}
-$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 253.");
+$("connect").onclick=ev=>connect(ev,false);$("connect2").onclick=ev=>connect(ev,true);$("blogBtn").onclick=()=>{const e=$("blog");const sh=e.style.display==="none";e.style.display=sh?"block":"none";$("blogBtn").textContent=sh?"Hide connection log":"Show connection log";e.textContent=BL.join("\n")||"(nothing yet)"};blog("Page loaded. Version 254.");
 $("disconnect").onclick=()=>{if(jMode){try{wrRaw("\r")}catch(e){}jMode=false;jDone()}running=false;try{dev&&dev.gatt.disconnect()}catch(e){}ui(false)};
 
 function decodeDtc(hex){
@@ -9002,8 +9002,10 @@ function dbAux(){
     h+='<div class="dba"><div class="dbal"><span>'+({ect:"COOLANT",oilt:"OIL TEMP",fuel:"FUEL",volt:"BATTERY"})[id]+'</span><b style="color:'+(n.na?"#8fb0c4":n.wc)+'">'+(n.na?"NOT SENT":n.w)+'</b></div><div class="dban" style="color:'+(n.v==null?"#5d7988":"#fff")+'">'+n.txt+'<small>'+g[2]+'</small></div><div class="dbseg">'+s+'</div></div>'}
   dbSet("dbAux",h);
 }
+// Top row goes in related order: air, throttle, fuel. Engine load and any sensors you add sit below, beside the trims.
+const DB_ROW=["iat","maf","tps","tcmd","tpsb","ped","fpr","frail"];
 function dbStrip(){
-  const ww=$("dbStrip").clientWidth,cols=ww>=860?8:ww>=560?6:3;let h="",cnt=0;const now=Date.now();
+  const ww=$("dbStrip").clientWidth,cols=ww>=860?8:ww>=560?6:3,A={},B=[],now=Date.now();
   for(const g of GAUGES){
     const id=g[0];if(DB_SKIP.has(id)||!$("rg-"+id))continue;const n=dbInfo(g),b=dbB[id]=dbB[id]||[];
     if(running&&(!b.length||now-b[b.length-1][0]>=450))b.push([now,n.v]);while(b.length&&b[0][0]<now-60000)b.shift();
@@ -9011,9 +9013,11 @@ function dbStrip(){
     let lo=g[3],hi=g[4];const vs=b.filter(p=>p[1]!=null).map(p=>p[1]);
     if(vs.length&&!/^[sl]tft$/.test(id)){const mx=Math.max(...vs),mn=Math.min(...vs),m=Math.max((hi-lo)*.2,(mx-mn)*1.25);lo=(mx+mn-m)/2;hi=lo+m}
     const bad=n.v!=null&&n.w&&n.w!=="NORMAL";
-    cnt++;h+='<div class="dbs"><div class="dbsl">'+dbEsc(g[1]).toUpperCase()+'</div><div class="dbsn" style="color:'+(n.v==null?"#5d7988":bad?n.wc:"#fff")+'">'+n.txt+'<small>'+dbEsc(g[2])+'</small></div>'+dbLine(b,lo,hi,bad?n.wc:DB_CY,20,"s"+id)+'</div>';
+    const h='<div class="dbs"><div class="dbsl">'+dbEsc(g[1]).toUpperCase()+'</div><div class="dbsn" style="color:'+(n.v==null?"#5d7988":bad?n.wc:"#fff")+'">'+n.txt+'<small>'+dbEsc(g[2])+'</small></div>'+dbLine(b,lo,hi,bad?n.wc:DB_CY,20,"s"+id)+'</div>';
+    if(DB_ROW.includes(id))A[id]=h;else if(id==="load")B.unshift(h);else B.push(h);
   }
-  $("dbStrip").style.gridTemplateColumns="repeat("+cols*2+",minmax(0,1fr))";dbSet("dbStrip",h+dbTrimCells(cnt,cols));
+  const top=DB_ROW.map(i=>A[i]).filter(Boolean),tc=cols===8?Math.max(top.length,1):cols===6?4:3,G=(n,x)=>'<div class="dbgr" style="grid-template-columns:repeat('+n*2+',minmax(0,1fr))">'+x+'</div>';
+  dbSet("dbStrip",G(tc,top.join(""))+G(cols,B.join("")+dbTrimCells(B.length,cols)));
 }
 // Fuel trims: fill the space right of the last small reading. Zero line in the middle, normal range shaded.
 function dbTrimCells(k,cols){
